@@ -1,11 +1,11 @@
 // ADR-001 (Етапи 2–3): серверні маршрути поштового підтвердження входу (9-й спосіб email_code),
 // безпечна сторінка GET /email-actie, одноразове погашення URL-токенів, show-on-demand,
 // вибір каналів дублювання коду та керування блокуваннями й чергою доставки.
-import { createHash, createHmac, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createHash, createHmac, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import { resolveTxt } from 'node:dns/promises';
 import { error, json } from '../server/platform';
 import { auditControle, auditToevoegen } from '../server/platform/audit';
-import { huidigeContext } from '../server/platform/context';
+import { alsSysteem, huidigeContext } from '../server/platform/context';
 import { getPool } from '../server/platform/pg';
 import type { RouterContext, RouterMiddleware, RouterResponse } from '../server/platform/router';
 import { ipVan, type AanmeldWegDeps } from './aanmelden-methoden';
@@ -48,10 +48,12 @@ import {
   EMAIL_CODE_VLAG,
   emailSleutelsGereed,
   filterEmailAuditDetails,
+  isEmailAdresBevestigdVoorAanmelden,
   leesEmailKanaalGereedheid,
   type EmailBezorgingProfielId,
 } from './email-bevestiging-kern';
 import { controleerEmailDomeinTypfout, leesEmailContextBeleid } from './email-bevestiging-sjablonen';
+import { gebruikerVeldenZetten } from './gebruiker-schrijven';
 
 type SessionOk = {
   service: string;
@@ -168,6 +170,63 @@ async function zoekGebruikerOpEmail(email: string): Promise<{ id: string; email:
   };
 }
 
+async function zoekActieveConnectUitnodigingVoorEmail(
+  email: string,
+  userId?: string,
+): Promise<{ familieEigenaarId: string } | null> {
+  const schoon = email.trim().toLowerCase();
+  if (!schoon && !userId) return null;
+  try {
+    const r = await getPool('systeem').query<{ familie_eigenaar_id: string }>(
+      `SELECT familie_eigenaar_id
+         FROM app.connect_familie_leden
+        WHERE status = 'uitgenodigd'
+          AND (uitnodiging_verloopt_op IS NULL OR uitnodiging_verloopt_op > now())
+          AND (
+            ($1 <> '' AND lower(uitnodiging_email) = $1)
+            OR ($2 <> '' AND user_id = $2)
+          )
+        ORDER BY bijgewerkt_op DESC
+        LIMIT 1`,
+      [schoon, String(userId || '').trim()],
+    );
+    return r.rows[0]?.familie_eigenaar_id
+      ? { familieEigenaarId: String(r.rows[0].familie_eigenaar_id) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function maakPendingGebruikerVoorConnectUitnodiging(
+  email: string,
+): Promise<{ id: string; email: string; role: string; status: string } | null> {
+  const schoon = email.trim().toLowerCase();
+  if (!schoon || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(schoon)) return null;
+  const nu = Date.now();
+  const nieuwId = `u-${randomUUID()}`;
+  const naam = schoon.split('@')[0] || schoon;
+  const record = {
+    id: nieuwId,
+    userId: nieuwId,
+    email: schoon,
+    sub: `email_code:${createHash('sha256').update(schoon, 'utf8').digest('hex').slice(0, 24)}`,
+    name: naam,
+    picture: '',
+    providerPicture: '',
+    role: 'member',
+    status: 'pending',
+    accessLevel: 'full',
+    createdAt: nu,
+    updatedAt: nu,
+  };
+  await getPool('systeem').query(
+    `INSERT INTO app.records (tbl, id, data) VALUES ('users', $1, $2::jsonb)`,
+    [nieuwId, JSON.stringify(record)],
+  );
+  return { id: nieuwId, email: schoon, role: 'member', status: 'pending' };
+}
+
 export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record<string, RouterMiddleware[]> {
   const r = (fn: (rc: RouterContext) => Promise<RouterResponse>): RouterMiddleware[] => [
     fn as unknown as RouterMiddleware,
@@ -262,6 +321,15 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       return error('ANDERE_BROWSER', 403);
     }
 
+    // Успішна перевірка 6-значного поштового коду підтверджує володіння поштовою скринькою без підвищення ролі чи обходу статусу pending.
+    await alsSysteem(() =>
+      gebruikerVeldenZetten(uit.userId, {
+        emailVerified: true,
+        emailBevestigdOp: Date.now(),
+        updatedAt: Date.now(),
+      }),
+    ).catch(() => false);
+
     const klaar = await deps.aanmeld.voltooien(rc, {
       transactieId: uit.transactieId,
       userId: uit.userId,
@@ -302,10 +370,10 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       const startMs = Date.now();
       const d = lichaam(rc);
       const email = str(d.email, 254).toLowerCase();
-      const transactieId = str(d.transactieId, 120);
+      const transactieId = str(d.transactieId ?? d.pogingId, 120);
       const taal: 'uk' | 'nl' = d.locale === 'nl' ? 'nl' : 'uk';
       const ruweContext = str(d.context, 40) as EmailCodeContext;
-      const context: EmailCodeContext = CONTEXTEN.has(ruweContext) ? ruweContext : 'nieuw_apparaat';
+      let context: EmailCodeContext = CONTEXTEN.has(ruweContext) ? ruweContext : 'nieuw_apparaat';
 
       if (!email || !email.includes('@') || !transactieId) {
         await wachtMinimaal(startMs, 120);
@@ -315,14 +383,31 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       const bindingOk = await deps.aanmeld.bindingKlopt(rc, transactieId, 'email_code').catch(() => false);
       if (!bindingOk) return error('ANDERE_BROWSER', 403);
 
-      const gebruiker = await zoekGebruikerOpEmail(email);
+      let gebruiker = await zoekGebruikerOpEmail(email);
+      const uitnodiging = await zoekActieveConnectUitnodigingVoorEmail(email, gebruiker?.id);
+      if (!gebruiker && uitnodiging) {
+        gebruiker = await maakPendingGebruikerVoorConnectUitnodiging(email);
+      }
       if (!gebruiker) {
         createHmac('sha256', randomBytes(32)).update(email, 'utf8').digest('hex');
         await wachtMinimaal(startMs, 120);
         return json({ ok: true, verzonden: true });
       }
 
-      const vlagAan = await deps.aanmeld.vlagAan(gebruiker.id, EMAIL_CODE_VLAG).catch(() => false);
+      if (
+        !CONTEXTEN.has(ruweContext) &&
+        (gebruiker.status === 'pending' || gebruiker.status === 'new') &&
+        !(await isEmailAdresBevestigdVoorAanmelden(gebruiker.id, gebruiker.email))
+      ) {
+        context = 'registratie';
+      }
+
+      const vlagEigen = await deps.aanmeld.vlagAan(gebruiker.id, EMAIL_CODE_VLAG).catch(() => false);
+      const vlagViaUitnodiger =
+        !vlagEigen && uitnodiging
+          ? await deps.aanmeld.vlagAan(uitnodiging.familieEigenaarId, EMAIL_CODE_VLAG).catch(() => false)
+          : false;
+      const vlagAan = vlagEigen || vlagViaUitnodiger;
       const vertrouwdApparaat = await isVertrouwdApparaatVoorGebruiker(
         rc.event as unknown as Record<string, unknown>,
         gebruiker.id,

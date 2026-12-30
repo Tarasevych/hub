@@ -242,6 +242,10 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   /* De keuze van het vinkje wordt bewaard op het APPARAAT (src/aanmelden-onthouden.ts), niet in dit tabblad. */
   const kiesOnthouden=(waarde:boolean)=>{setRememberBrowser(zetAanmeldenOnthouden(waarde))};
   const[gateFotoFout,setGateFotoFout]=useState('');
+  const[connectAanvaardCode,setConnectAanvaardCode]=useState(()=>{
+    try{return new URLSearchParams(location.search).get('uitnodiging')||''}catch{return''}
+  });
+  const[connectAanvaardBezig,setConnectAanvaardBezig]=useState(false);
   const huidigUserIdRef=useRef<string|null>(user?.id??null);
   huidigUserIdRef.current=user?.id??null;
   const stateRef=useRef<IdentityState>(state);
@@ -894,6 +898,27 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       say('Запит на доступ надіслано. Після схвалення простір відкриється на всіх сервісах.','De toegangsaanvraag is verzonden. Na goedkeuring wordt de ruimte in alle diensten geopend.');
     }catch{say('Не вдалося надіслати запит. Дані не втрачено.','De aanvraag kon niet worden verzonden. Er zijn geen gegevens verloren.')}
   };
+  const aanvaardConnectUitnodiging=async()=>{
+    const code=connectAanvaardCode.trim();
+    if(!code||connectAanvaardBezig)return;
+    setConnectAanvaardBezig(true);
+    try{
+      await api.post('/api/verbinden/familie/aanvaarden',{
+        service:'connect',
+        tabContext:tabContext(),
+        sourceOrigin,
+        code,
+        uitnodigingCode:code,
+      });
+      setConnectAanvaardCode('');
+      await bootstrap();
+      say('Запрошення до родинного Connect прийнято. Простір відкрито.','De gezinsuitnodiging voor Connect is aanvaard. De ruimte is geopend.');
+    }catch{
+      say('Код запрошення Connect недійсний, прострочений або призначений для іншої електронної адреси.','De Connect-uitnodigingscode is ongeldig, verlopen of bestemd voor een ander e-mailadres.');
+    }finally{
+      setConnectAanvaardBezig(false);
+    }
+  };
 
   const cachedView:CachedRouteView|''=state==='checking'&&initialSessionHint==='known'?cachedRouteView(service,tab):'';
   const rememberedMailKey=viewAccountForService('mail');
@@ -955,6 +980,34 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         <strong>{user.name}</strong>
         <small>{user.email}</small>
         <p>{body}</p>
+        {service==='connect'&&(state==='new'||state==='pending')&&(
+          <form
+            className='access-gate-herstel'
+            data-connect-poort-aanvaarden='1'
+            onSubmit={e=>{
+              e.preventDefault();
+              void aanvaardConnectUitnodiging();
+            }}
+          >
+            <strong>{tr('Маєте код родинного запрошення Connect?','Hebt u een Connect-gezinsuitnodigingscode?')}</strong>
+            <small>{tr('Введіть одноразовий код від власника родини, щоб підтвердити участь і відкрити кабінет Connect.','Voer de eenmalige code van de gezinseigenaar in om uw deelname te bevestigen en Connect te openen.')}</small>
+            <input
+              value={connectAanvaardCode}
+              aria-label={tr('Код запрошення Connect','Connect-uitnodigingscode')}
+              placeholder={tr('Вставте одноразовий код','Plak de eenmalige code')}
+              onChange={e=>setConnectAanvaardCode(e.target.value)}
+              data-connect-aanvaard-invoer='1'
+            />
+            <button
+              type='submit'
+              disabled={!connectAanvaardCode.trim()||connectAanvaardBezig}
+              data-connect-uitnodiging-aanvaarden='1'
+            >
+              <KeyRound/>
+              {tr('Прийняти запрошення','Uitnodiging aanvaarden')}
+            </button>
+          </form>
+        )}
         {state==='new'&&<button onClick={()=>void requestAccess()}><KeyRound/>{tr('Запитати доступ','Toegang aanvragen')}</button>}
         {state==='pending'&&<button onClick={()=>void bootstrap()}><ShieldCheck/>{tr('Перевірити статус','Status controleren')}</button>}
         {state==='recoverable'&&(

@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {db} from '../server/platform';
-import {COOKIE_SCOPE, ECOSYSTEM_COOKIE} from './uitrol-identiteit';
+import {COOKIE_SCOPE, ECOSYSTEM_COOKIE, PUBLIC_DOMAIN, SERVICE_HOSTS} from './uitrol-identiteit';
 import {handoffBindingVanBrowser, handoffBindingVoorAanmaken, metBindingCookie} from './overdracht-binding';
 
 const HANDOFF_MS=120000;
@@ -8,7 +8,7 @@ const OWNER_SESSION_TABLE='owner_service_sessions_v1';
 const OWNER_TAB_SESSION_TABLE='owner_tab_sessions_v1';
 const OWNER_IDLE_MS=7*24*60*60*1000;
 const OWNER_ABSOLUTE_MS=30*24*60*60*1000;
-const SERVICE_ORIGINS={hub:'https://hub.tarasevych.com',identity:'https://id.tarasevych.com',ai:'https://ai.tarasevych.com',mail:'https://mail.tarasevych.com',cloud:'https://cloud.tarasevych.com',github:'https://github.tarasevych.com',crm:'https://crm.tarasevych.com',huis:'https://huis.tarasevych.com',connect:'https://connect.tarasevych.com',api:'https://api.tarasevych.com',admin:'https://admin.tarasevych.com',mcp:'https://mcp.tarasevych.com'} as const;
+const SERVICE_ORIGINS={hub:`https://${SERVICE_HOSTS.hub}`,identity:`https://${SERVICE_HOSTS.identity}`,ai:`https://${SERVICE_HOSTS.ai}`,mail:`https://${SERVICE_HOSTS.mail}`,cloud:`https://${SERVICE_HOSTS.cloud}`,github:`https://${SERVICE_HOSTS.github}`,crm:`https://${SERVICE_HOSTS.crm}`,huis:`https://${SERVICE_HOSTS.huis}`,connect:`https://${SERVICE_HOSTS.connect}`,api:`https://${SERVICE_HOSTS.api}`,admin:`https://${SERVICE_HOSTS.admin}`,mcp:`https://${SERVICE_HOSTS.mcp}`} as const;
 type ServiceId=keyof typeof SERVICE_ORIGINS;
 type SessionMeta={grantId?:string;authenticatedAt?:number;absoluteExpiresAt?:number;authMethod?:string};
 type SessionAuth={errorCode:string}|{user:{id:string;email?:string;name?:string;role?:string;status:string};session?:SessionMeta;tabSession?:SessionMeta|null};
@@ -30,7 +30,7 @@ const rawHostOf=(event:Record<string,unknown>)=>String(headers(event).host||'').
 const hostOf=(event:Record<string,unknown>)=>{const raw=rawHostOf(event);if(raw.startsWith('[')){const i=raw.indexOf(']');return i>=0?raw.slice(0,i+1):raw;}return raw.split(':')[0];};
 const portOfRawHost=(rawHost:string)=>{if(!rawHost)return'';if(rawHost.startsWith('[')){const i=rawHost.indexOf(']');return i>=0&&rawHost[i+1]===':'?rawHost.slice(i+2):'';}const parts=rawHost.split(':');return parts.length===2&&/^\d{1,5}$/.test(parts[1])?parts[1]:'';};
 const asService=(value:unknown):ServiceId|null=>{const candidate=String(value||'') as ServiceId;return candidate in SERVICE_ORIGINS?candidate:null};
-const lokaalSubService=(host:string):ServiceId|null=>{if(!host.endsWith('.localhost'))return null;const sub=host.slice(0,-'.localhost'.length);if(!sub||sub.includes('.'))return null;const match=Object.entries(SERVICE_ORIGINS).find(([,origin])=>new URL(origin).hostname.split('.')[0]===sub);return match?asService(match[0]):null;};
+const lokaalSubService=(host:string):ServiceId|null=>{const suffix=host.endsWith('.localhost')?'.localhost':(PUBLIC_DOMAIN&&PUBLIC_DOMAIN!=='tarasevych.com'&&host.endsWith(`.${PUBLIC_DOMAIN}`)?`.${PUBLIC_DOMAIN}`:'');if(!suffix)return null;const sub=host.slice(0,-suffix.length);if(!sub||sub.includes('.'))return null;const match=Object.entries(SERVICE_ORIGINS).find(([,origin])=>new URL(origin).hostname.split('.')[0]===sub);return match?asService(match[0]):null;};
 const LOKAAL_LOOPBACK_IPS=new Set(['127.0.0.1','::1','::ffff:127.0.0.1']);
 const LOKAAL_ECOSYSTEM_COOKIE=ECOSYSTEM_COOKIE.replace(/^__Secure-/,'');
 const isLokaalKnownHost=(host:string)=>host==='127.0.0.1'||host==='localhost'||host==='[::1]'||Boolean(lokaalSubService(host));
@@ -65,6 +65,10 @@ const lokaalTargetOrigin=(event:Record<string,unknown>,target:ServiceId):string=
   if(h==='127.0.0.1'||h==='[::1]')return `http://${raw}`;
   const port=portOfRawHost(raw);
   const portPart=port?`:${port}`:'';
+  if(PUBLIC_DOMAIN&&PUBLIC_DOMAIN!=='tarasevych.com'&&h.endsWith(`.${PUBLIC_DOMAIN}`)){
+    const prefix=new URL(SERVICE_ORIGINS[target]).hostname.split('.')[0];
+    return `http://${prefix}.${PUBLIC_DOMAIN}${portPart}`;
+  }
   if(target==='identity')return `http://localhost${portPart}`;
   const prefix=new URL(SERVICE_ORIGINS[target]).hostname.split('.')[0];
   return `http://${prefix}.localhost${portPart}`;
@@ -84,7 +88,8 @@ export function createOwnerHandoffRoutes(deps:{
       if('errorCode'in auth)return deps.fail(auth.errorCode,auth.errorCode.includes('EXPIRED')?410:401);
       const target=asService(deps.body(ctx.body).target);
       if(!target)return deps.fail('Unsupported target service',400);
-      if(auth.user.status!=='approved'&&target!=='identity')return deps.fail('Approved access required',403);
+      const magUitnodigingOpConnect=(auth.user.status==='pending'||auth.user.status==='new')&&target==='connect';
+      if(auth.user.status!=='approved'&&target!=='identity'&&!magUitnodigingOpConnect)return deps.fail('Approved access required',403);
       const tab=String(deps.body(ctx.body).tab||'');
       const safeTab=/^[a-z][a-z0-9_-]{0,40}$/.test(tab)?tab:'';
       const code=randomBytes(32).toString('base64url');
@@ -168,12 +173,13 @@ export function createOwnerHandoffRoutes(deps:{
       if(!('errorCode'in existing))return deps.fail('OWNER_HANDOFF_ACCOUNT_MISMATCH',409);
       const[raw]=await db.get<{email:string;name?:string;role:string;status:string}>('users',[handoff.userId]);
       if(!raw)return deps.fail('OWNER_USER_NOT_FOUND',404);
-      // Allowlist: для всіх сервісів, окрім identity, потрібен статус approved.
+      // Allowlist: для всіх сервісів, окрім identity та входу за сімейним запрошенням на connect, потрібен статус approved.
+      const magUitnodigingOpConnect=(raw.status==='pending'||raw.status==='new')&&service==='connect';
       if(
         raw.status==='blocked'||
         raw.status==='deleted'||
         Number((raw as {retiredAt?:number}).retiredAt||0)>0||
-        (raw.status!=='approved'&&service!=='identity')
+        (raw.status!=='approved'&&service!=='identity'&&!magUitnodigingOpConnect)
       )return deps.fail('OWNER_HANDOFF_INVALID',401);
       // Audit-fix 10: echte revocationEpoch (vroeger 0) en geen inwisseling van codes van vóór "overal afmelden".
       const stand=await intrekkingsstand(handoff.userId);

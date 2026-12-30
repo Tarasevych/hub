@@ -1,11 +1,14 @@
 -- 0394 — Пілот «Connect для родини» (P0–P1, CONNECT-001, 30.12.2026):
 --   1. Типово вимкнений прапорець connect-familie-v1 (aan = false, standaard = false).
 --   2. Розширення CHECK doel_dienst у app.eigen_domein_routes для окремої служби 'connect' (connect.<domein>).
---   3. Адитивні таблиці Connect під примусовим рядковим захистом (ENABLE + FORCE ROW LEVEL SECURITY):
+--   3. Адитивні таблиці Connect під примусовим рядковим захистом (ENABLE + FORCE ROW LEVEL SECURITY)
+--      без обходу current_user <> 'mijnruimte_app' та з роздільними політиками читання і запису:
 --      ворота й ризики пілоту (T18, T20, T48), фізичні активи Edge Box (T23), інциденти й простої (T29),
 --      родинні ролі та згоди з 0 % комісії платформи (T03, T36, T58, T62), поіменні транспортні доступи пристроїв
---      без відкритих секретів (T05, T15, T62), локальні паузи вузла (T04, T08, T14), спільні пули квот і бронювання
---      під SELECT ... FOR UPDATE (T02, T49), строкові частки вузлів (T63) та ідемпотентні інтервали трафіку (T13, T16).
+--      без відкритих секретів із глобальною унікальністю активного slot_poort (T05, T15, T62), локальні паузи вузла (T04, T08, T14),
+--      спільні пули квот зі стелею verbruikt_bytes + gereserveerd_bytes <= limiet_bytes і бронювання
+--      під SELECT ... FOR UPDATE (T02, T49), строкові частки вузлів із видимістю для активного оператора й господаря (T63)
+--      та повторостійкі інтервали трафіку (T13, T16).
 
 INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard, percentage, gebruikers)
 VALUES (
@@ -138,18 +141,24 @@ CREATE TABLE IF NOT EXISTS app.connect_toegangen (
 CREATE INDEX IF NOT EXISTS connect_toegangen_user_idx
   ON app.connect_toegangen (user_id, familie_eigenaar_id, status);
 
--- 6. Локальні паузи домашнього вузла та пріоритет домашнього каналу з ідемпотентною синхронізацією після повернення API (T04, T08, T14).
+CREATE UNIQUE INDEX IF NOT EXISTS connect_toegangen_actieve_slot_poort_uniek
+  ON app.connect_toegangen (slot_poort)
+  WHERE status <> 'ingetrokken' AND slot_poort IS NOT NULL;
+
+-- 6. Локальні паузи домашнього вузла та пріоритет домашнього каналу з повторостійкою синхронізацією після повернення API (T04, T08, T14).
 CREATE TABLE IF NOT EXISTS app.connect_knooppunt_pauzes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL,
   familie_eigenaar_id text NOT NULL,
   ruimte text NOT NULL DEFAULT 'prive' CHECK (ruimte IN ('prive', 'technisch')),
   knooppunt_id text NOT NULL CHECK (length(knooppunt_id) BETWEEN 2 AND 80),
+  actief boolean NOT NULL DEFAULT true,
   gepauzeerd_op_utc timestamptz NOT NULL,
   hervat_op_utc timestamptz,
   reden text NOT NULL CHECK (length(reden) BETWEEN 1 AND 300),
   thuis_voorrang_actief boolean NOT NULL DEFAULT false,
   verloopt_op_utc timestamptz,
+  verloopt_op timestamptz GENERATED ALWAYS AS (verloopt_op_utc) STORED,
   bron_gebeurtenis_id text NOT NULL CHECK (length(bron_gebeurtenis_id) BETWEEN 2 AND 120),
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
   UNIQUE (knooppunt_id, bron_gebeurtenis_id)
@@ -171,7 +180,7 @@ CREATE TABLE IF NOT EXISTS app.connect_quota_pools (
   verbruikt_bytes bigint NOT NULL DEFAULT 0 CHECK (verbruikt_bytes >= 0),
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
   bijgewerkt_op timestamptz NOT NULL DEFAULT now(),
-  CHECK (gereserveerd_bytes <= limiet_bytes),
+  CHECK (verbruikt_bytes >= 0 AND gereserveerd_bytes >= 0 AND verbruikt_bytes + gereserveerd_bytes <= limiet_bytes),
   CHECK (periode_eind > periode_start),
   UNIQUE (user_id, ruimte, periode_sleutel)
 );
@@ -203,6 +212,7 @@ CREATE TABLE IF NOT EXISTS app.connect_knooppunt_leases (
   lease_sleutel text NOT NULL CHECK (length(lease_sleutel) BETWEEN 4 AND 120),
   lease_bytes bigint NOT NULL CHECK (lease_bytes > 0),
   verbruikt_bytes bigint NOT NULL DEFAULT 0 CHECK (verbruikt_bytes >= 0 AND verbruikt_bytes <= lease_bytes),
+  interval_gedekt_bytes bigint NOT NULL DEFAULT 0 CHECK (interval_gedekt_bytes >= 0 AND interval_gedekt_bytes <= lease_bytes),
   status text NOT NULL DEFAULT 'actief' CHECK (status IN ('actief', 'bevroren', 'afgestemd')),
   verloopt_op timestamptz NOT NULL,
   afgestemd_op timestamptz,
@@ -213,7 +223,7 @@ CREATE TABLE IF NOT EXISTS app.connect_knooppunt_leases (
 CREATE INDEX IF NOT EXISTS connect_knooppunt_leases_pool_idx
   ON app.connect_knooppunt_leases (pool_id, knooppunt_id, status);
 
--- 10. Ідемпотентні інтервали споживання трафіку за (knooppunt_id, boot_id, volgnummer) зі стійкістю до скидання лічильника в 0 (T13, T16).
+-- 10. Повторостійкі інтервали споживання трафіку за (knooppunt_id, boot_id, volgnummer) зі стійкістю до скидання лічильника в 0 (T13, T16).
 CREATE TABLE IF NOT EXISTS app.connect_gebruik_intervallen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   pool_id uuid NOT NULL REFERENCES app.connect_quota_pools(id) ON DELETE CASCADE,
@@ -236,247 +246,877 @@ CREATE TABLE IF NOT EXISTS app.connect_gebruik_intervallen (
 CREATE INDEX IF NOT EXISTS connect_gebruik_intervallen_pool_idx
   ON app.connect_gebruik_intervallen (pool_id, periode_start DESC);
 
+-- Скасування будь-яких типових прав PUBLIC для всіх 10 таблиць Connect.
+REVOKE ALL ON TABLE app.connect_risicos_en_poorten FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_actieven FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_incidenten FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_familie_leden FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_toegangen FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_knooppunt_pauzes FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_quota_pools FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_allocaties FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_knooppunt_leases FROM PUBLIC;
+REVOKE ALL ON TABLE app.connect_gebruik_intervallen FROM PUBLIC;
+
+-- Захисні тригери цілісності полів при UPDATE під роллю без BYPASSRLS:
+--   1. connect_familie_leden: забороняє змінювати familie_eigenaar_id чи ruimte та забороняє учаснику
+--      самовільно підвищувати свою роль, ліміт лінії або переводити запис у статус 'actief'.
+CREATE OR REPLACE FUNCTION app.connect_familie_leden_bewaak_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  heeft_bypass boolean;
+  huidig_user text;
+BEGIN
+  IF NEW.familie_eigenaar_id IS DISTINCT FROM OLD.familie_eigenaar_id
+     OR NEW.ruimte IS DISTINCT FROM OLD.ruimte THEN
+    RAISE EXCEPTION 'connect_familie_leden: familie_eigenaar_id en ruimte zijn onveranderlijk';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)
+  ) INTO heeft_bypass;
+
+  IF NOT heeft_bypass THEN
+    huidig_user := NULLIF(current_setting('app.user_id', true), '');
+    IF huidig_user IS DISTINCT FROM OLD.familie_eigenaar_id THEN
+      IF NEW.user_id IS DISTINCT FROM OLD.user_id
+         OR NEW.rol IS DISTINCT FROM OLD.rol
+         OR NEW.lijn_limiet_bytes IS DISTINCT FROM OLD.lijn_limiet_bytes
+         OR NEW.uitnodiging_code_hash IS DISTINCT FROM OLD.uitnodiging_code_hash THEN
+        RAISE EXCEPTION 'connect_familie_leden: deelnemer mag alleen eigen toestemming of uittreding bijwerken';
+      END IF;
+      IF OLD.status <> 'actief' AND NEW.status = 'actief' THEN
+        RAISE EXCEPTION 'connect_familie_leden: deelnemer mag uitnodiging niet zelfstandig activeren zonder codecontrole';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS connect_familie_leden_bewaak_update_trg ON app.connect_familie_leden;
+CREATE TRIGGER connect_familie_leden_bewaak_update_trg
+  BEFORE UPDATE ON app.connect_familie_leden
+  FOR EACH ROW
+  EXECUTE FUNCTION app.connect_familie_leden_bewaak_update();
+
+--   2. connect_quota_pools: забороняє змінювати власника пулу, простір, період або стелю limiet_bytes
+--      будь-кому, крім самого власника пулу (оператор може змінювати лише лічильники звірки в межах стелі).
+CREATE OR REPLACE FUNCTION app.connect_quota_pools_bewaak_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  heeft_bypass boolean;
+  huidig_user text;
+BEGIN
+  IF NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.ruimte IS DISTINCT FROM OLD.ruimte
+     OR NEW.periode_sleutel IS DISTINCT FROM OLD.periode_sleutel THEN
+    RAISE EXCEPTION 'connect_quota_pools: eigenaar, ruimte en periode_sleutel zijn onveranderlijk';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)
+  ) INTO heeft_bypass;
+
+  IF NOT heeft_bypass THEN
+    huidig_user := NULLIF(current_setting('app.user_id', true), '');
+    IF huidig_user IS DISTINCT FROM OLD.user_id
+       AND NEW.limiet_bytes IS DISTINCT FROM OLD.limiet_bytes THEN
+      RAISE EXCEPTION 'connect_quota_pools: alleen de pooleigenaar mag limiet_bytes wijzigen';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS connect_quota_pools_bewaak_update_trg ON app.connect_quota_pools;
+CREATE TRIGGER connect_quota_pools_bewaak_update_trg
+  BEFORE UPDATE ON app.connect_quota_pools
+  FOR EACH ROW
+  EXECUTE FUNCTION app.connect_quota_pools_bewaak_update();
+
 -- Примусова ізоляція рядків (FORCE ROW LEVEL SECURITY) для всіх 10 таблиць Connect (T15, T69*).
+-- Жодних винятків за current_user <> 'mijnruimte_app': роль mijnruimte_system має BYPASSRLS,
+-- а будь-яка інша роль без BYPASSRLS і без контексту app.user_id бачить рівно 0 рядків.
+
+-- 1. app.connect_risicos_en_poorten
 ALTER TABLE app.connect_risicos_en_poorten ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_risicos_en_poorten FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_risicos_en_poorten_isolatie ON app.connect_risicos_en_poorten;
-CREATE POLICY connect_risicos_en_poorten_isolatie ON app.connect_risicos_en_poorten
+DROP POLICY IF EXISTS connect_risicos_en_poorten_lezen ON app.connect_risicos_en_poorten;
+DROP POLICY IF EXISTS connect_risicos_en_poorten_invoegen ON app.connect_risicos_en_poorten;
+DROP POLICY IF EXISTS connect_risicos_en_poorten_bijwerken ON app.connect_risicos_en_poorten;
+DROP POLICY IF EXISTS connect_risicos_en_poorten_verwijderen ON app.connect_risicos_en_poorten;
+
+CREATE POLICY connect_risicos_en_poorten_lezen ON app.connect_risicos_en_poorten
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      user_id = NULLIF(current_setting('app.user_id', true), '')
-      AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      user_id = NULLIF(current_setting('app.user_id', true), '')
-      AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-    )
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
   );
 
+CREATE POLICY connect_risicos_en_poorten_invoegen ON app.connect_risicos_en_poorten
+  FOR INSERT
+  WITH CHECK (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  );
+
+CREATE POLICY connect_risicos_en_poorten_bijwerken ON app.connect_risicos_en_poorten
+  FOR UPDATE
+  USING (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  )
+  WITH CHECK (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  );
+
+CREATE POLICY connect_risicos_en_poorten_verwijderen ON app.connect_risicos_en_poorten
+  FOR DELETE
+  USING (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  );
+
+-- 2. app.connect_actieven
 ALTER TABLE app.connect_actieven ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_actieven FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_actieven_isolatie ON app.connect_actieven;
-CREATE POLICY connect_actieven_isolatie ON app.connect_actieven
+DROP POLICY IF EXISTS connect_actieven_lezen ON app.connect_actieven;
+DROP POLICY IF EXISTS connect_actieven_invoegen ON app.connect_actieven;
+DROP POLICY IF EXISTS connect_actieven_bijwerken ON app.connect_actieven;
+DROP POLICY IF EXISTS connect_actieven_verwijderen ON app.connect_actieven;
+
+CREATE POLICY connect_actieven_lezen ON app.connect_actieven
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id, betaler_user_id, operator_user_id)
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id)
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id, betaler_user_id, operator_user_id)
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_actieven.eigenaar_user_id
+          AND l.ruimte = app.connect_actieven.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol IN ('gastheer', 'operator')
+      )
     )
   );
 
+CREATE POLICY connect_actieven_invoegen ON app.connect_actieven
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND eigenaar_user_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+CREATE POLICY connect_actieven_bijwerken ON app.connect_actieven
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id)
+  )
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id)
+  );
+
+CREATE POLICY connect_actieven_verwijderen ON app.connect_actieven
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND eigenaar_user_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+-- 3. app.connect_incidenten
 ALTER TABLE app.connect_incidenten ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_incidenten FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_incidenten_isolatie ON app.connect_incidenten;
-CREATE POLICY connect_incidenten_isolatie ON app.connect_incidenten
+DROP POLICY IF EXISTS connect_incidenten_lezen ON app.connect_incidenten;
+DROP POLICY IF EXISTS connect_incidenten_invoegen ON app.connect_incidenten;
+DROP POLICY IF EXISTS connect_incidenten_bijwerken ON app.connect_incidenten;
+DROP POLICY IF EXISTS connect_incidenten_verwijderen ON app.connect_incidenten;
+
+CREATE POLICY connect_incidenten_lezen ON app.connect_incidenten
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
       user_id = NULLIF(current_setting('app.user_id', true), '')
-      AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      user_id = NULLIF(current_setting('app.user_id', true), '')
-      AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.id = app.connect_incidenten.actief_id
+          AND a.ruimte = app.connect_incidenten.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.eigenaar_user_id, a.gastheer_user_id)
+      )
     )
   );
 
+CREATE POLICY connect_incidenten_invoegen ON app.connect_incidenten
+  FOR INSERT
+  WITH CHECK (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_actieven a
+      WHERE a.id = app.connect_incidenten.actief_id
+        AND a.ruimte = app.connect_incidenten.ruimte
+        AND NULLIF(current_setting('app.user_id', true), '') IN (a.eigenaar_user_id, a.gastheer_user_id)
+    )
+  );
+
+CREATE POLICY connect_incidenten_bijwerken ON app.connect_incidenten
+  FOR UPDATE
+  USING (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  )
+  WITH CHECK (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  );
+
+CREATE POLICY connect_incidenten_verwijderen ON app.connect_incidenten
+  FOR DELETE
+  USING (
+    user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+  );
+
+-- 4. app.connect_familie_leden
 ALTER TABLE app.connect_familie_leden ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_familie_leden FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_familie_leden_isolatie ON app.connect_familie_leden;
-CREATE POLICY connect_familie_leden_isolatie ON app.connect_familie_leden
+DROP POLICY IF EXISTS connect_familie_leden_lezen ON app.connect_familie_leden;
+DROP POLICY IF EXISTS connect_familie_leden_invoegen ON app.connect_familie_leden;
+DROP POLICY IF EXISTS connect_familie_leden_bijwerken ON app.connect_familie_leden;
+DROP POLICY IF EXISTS connect_familie_leden_verwijderen ON app.connect_familie_leden;
+
+CREATE POLICY connect_familie_leden_lezen ON app.connect_familie_leden
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+  );
+
+CREATE POLICY connect_familie_leden_invoegen ON app.connect_familie_leden
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+CREATE POLICY connect_familie_leden_bijwerken ON app.connect_familie_leden
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR (
+        user_id = NULLIF(current_setting('app.user_id', true), '')
+        AND status = 'actief'
+      )
     )
   )
   WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR (
+        user_id = NULLIF(current_setting('app.user_id', true), '')
+        AND status IN ('actief', 'uitgetreden')
+        AND rol <> 'eigenaar'
+      )
     )
   );
 
+CREATE POLICY connect_familie_leden_verwijderen ON app.connect_familie_leden
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+-- 5. app.connect_toegangen
 ALTER TABLE app.connect_toegangen ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_toegangen FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_toegangen_isolatie ON app.connect_toegangen;
-CREATE POLICY connect_toegangen_isolatie ON app.connect_toegangen
+DROP POLICY IF EXISTS connect_toegangen_lezen ON app.connect_toegangen;
+DROP POLICY IF EXISTS connect_toegangen_invoegen ON app.connect_toegangen;
+DROP POLICY IF EXISTS connect_toegangen_bijwerken ON app.connect_toegangen;
+DROP POLICY IF EXISTS connect_toegangen_verwijderen ON app.connect_toegangen;
+
+CREATE POLICY connect_toegangen_lezen ON app.connect_toegangen
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
-    )
-  )
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+  );
+
+CREATE POLICY connect_toegangen_invoegen ON app.connect_toegangen
+  FOR INSERT
   WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_toegangen.familie_eigenaar_id
+          AND l.ruimte = app.connect_toegangen.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol IN ('familie', 'gastheer')
+      )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_toegangen.familie_eigenaar_id
+          AND a.ruimte = app.connect_toegangen.ruimte
+          AND a.gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND a.status <> 'ingetrokken'
+      )
     )
   );
 
+CREATE POLICY connect_toegangen_bijwerken ON app.connect_toegangen
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+  )
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR (
+        user_id = NULLIF(current_setting('app.user_id', true), '')
+        AND (
+          EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = app.connect_toegangen.familie_eigenaar_id
+              AND l.ruimte = app.connect_toegangen.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND (
+                (l.status = 'actief' AND l.rol IN ('familie', 'gastheer'))
+                OR (app.connect_toegangen.status = 'ingetrokken' AND l.status IN ('actief', 'uitgetreden', 'ingetrokken'))
+              )
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = app.connect_toegangen.familie_eigenaar_id
+              AND a.ruimte = app.connect_toegangen.ruimte
+              AND a.gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND a.status <> 'ingetrokken'
+          )
+        )
+      )
+    )
+  );
+
+CREATE POLICY connect_toegangen_verwijderen ON app.connect_toegangen
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+  );
+
+-- 6. app.connect_knooppunt_pauzes
 ALTER TABLE app.connect_knooppunt_pauzes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_knooppunt_pauzes FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_knooppunt_pauzes_isolatie ON app.connect_knooppunt_pauzes;
-CREATE POLICY connect_knooppunt_pauzes_isolatie ON app.connect_knooppunt_pauzes
+DROP POLICY IF EXISTS connect_knooppunt_pauzes_lezen ON app.connect_knooppunt_pauzes;
+DROP POLICY IF EXISTS connect_knooppunt_pauzes_invoegen ON app.connect_knooppunt_pauzes;
+DROP POLICY IF EXISTS connect_knooppunt_pauzes_bijwerken ON app.connect_knooppunt_pauzes;
+DROP POLICY IF EXISTS connect_knooppunt_pauzes_verwijderen ON app.connect_knooppunt_pauzes;
+
+CREATE POLICY connect_knooppunt_pauzes_lezen ON app.connect_knooppunt_pauzes
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
-        OR EXISTS (
-          SELECT 1 FROM app.connect_familie_leden l
-          WHERE l.familie_eigenaar_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
-            AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
-            AND l.status = 'actief'
-        )
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND l.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+      )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+          AND a.status <> 'ingetrokken'
+      )
+    )
+  );
+
+CREATE POLICY connect_knooppunt_pauzes_invoegen ON app.connect_knooppunt_pauzes
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND l.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol IN ('gastheer', 'operator')
+      )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+          AND a.status <> 'ingetrokken'
+      )
+    )
+  );
+
+CREATE POLICY connect_knooppunt_pauzes_bijwerken ON app.connect_knooppunt_pauzes
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND l.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol IN ('gastheer', 'operator')
+      )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+          AND a.status <> 'ingetrokken'
       )
     )
   )
   WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, familie_eigenaar_id)
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND l.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol IN ('gastheer', 'operator')
+      )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
+          AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+          AND a.status <> 'ingetrokken'
+      )
     )
   );
 
+CREATE POLICY connect_knooppunt_pauzes_verwijderen ON app.connect_knooppunt_pauzes
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND familie_eigenaar_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+-- 7. app.connect_quota_pools
 ALTER TABLE app.connect_quota_pools ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_quota_pools FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_quota_pools_isolatie ON app.connect_quota_pools;
-CREATE POLICY connect_quota_pools_isolatie ON app.connect_quota_pools
+DROP POLICY IF EXISTS connect_quota_pools_lezen ON app.connect_quota_pools;
+DROP POLICY IF EXISTS connect_quota_pools_invoegen ON app.connect_quota_pools;
+DROP POLICY IF EXISTS connect_quota_pools_bijwerken ON app.connect_quota_pools;
+DROP POLICY IF EXISTS connect_quota_pools_verwijderen ON app.connect_quota_pools;
+
+CREATE POLICY connect_quota_pools_lezen ON app.connect_quota_pools
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        user_id = NULLIF(current_setting('app.user_id', true), '')
-        OR EXISTS (
-          SELECT 1 FROM app.connect_familie_leden l
-          WHERE l.familie_eigenaar_id = app.connect_quota_pools.user_id
-            AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
-            AND l.status = 'actief'
-        )
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_quota_pools.user_id
+          AND l.ruimte = app.connect_quota_pools.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
       )
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        user_id = NULLIF(current_setting('app.user_id', true), '')
-        OR EXISTS (
-          SELECT 1 FROM app.connect_familie_leden l
-          WHERE l.familie_eigenaar_id = app.connect_quota_pools.user_id
-            AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
-            AND l.status = 'actief'
-        )
+      OR EXISTS (
+        SELECT 1 FROM app.connect_actieven a
+        WHERE a.eigenaar_user_id = app.connect_quota_pools.user_id
+          AND a.ruimte = app.connect_quota_pools.ruimte
+          AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.betaler_user_id, a.operator_user_id)
+          AND a.status <> 'ingetrokken'
       )
     )
   );
 
+CREATE POLICY connect_quota_pools_invoegen ON app.connect_quota_pools
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+CREATE POLICY connect_quota_pools_bijwerken ON app.connect_quota_pools
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_quota_pools.user_id
+          AND l.ruimte = app.connect_quota_pools.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol = 'operator'
+      )
+    )
+  )
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_familie_leden l
+        WHERE l.familie_eigenaar_id = app.connect_quota_pools.user_id
+          AND l.ruimte = app.connect_quota_pools.ruimte
+          AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+          AND l.status = 'actief'
+          AND l.rol = 'operator'
+      )
+    )
+  );
+
+CREATE POLICY connect_quota_pools_verwijderen ON app.connect_quota_pools
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+  );
+
+-- 8. app.connect_allocaties
 ALTER TABLE app.connect_allocaties ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_allocaties FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_allocaties_isolatie ON app.connect_allocaties;
-CREATE POLICY connect_allocaties_isolatie ON app.connect_allocaties
+DROP POLICY IF EXISTS connect_allocaties_lezen ON app.connect_allocaties;
+DROP POLICY IF EXISTS connect_allocaties_invoegen ON app.connect_allocaties;
+DROP POLICY IF EXISTS connect_allocaties_bijwerken ON app.connect_allocaties;
+DROP POLICY IF EXISTS connect_allocaties_verwijderen ON app.connect_allocaties;
+
+CREATE POLICY connect_allocaties_lezen ON app.connect_allocaties
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        user_id = NULLIF(current_setting('app.user_id', true), '')
-        OR EXISTS (
-          SELECT 1 FROM app.connect_quota_pools p
-          WHERE p.id = app.connect_allocaties.pool_id
-            AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
-        )
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR EXISTS (
+        SELECT 1 FROM app.connect_quota_pools p
+        WHERE p.id = app.connect_allocaties.pool_id
+          AND p.ruimte = app.connect_allocaties.ruimte
+          AND (
+            p.user_id = NULLIF(current_setting('app.user_id', true), '')
+            OR EXISTS (
+              SELECT 1 FROM app.connect_familie_leden l
+              WHERE l.familie_eigenaar_id = p.user_id
+                AND l.ruimte = p.ruimte
+                AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+                AND l.status = 'actief'
+                AND l.rol = 'operator'
+            )
+          )
       )
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND user_id = NULLIF(current_setting('app.user_id', true), '')
     )
   );
 
+CREATE POLICY connect_allocaties_invoegen ON app.connect_allocaties
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_allocaties.pool_id
+        AND p.ruimte = app.connect_allocaties.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('familie', 'gastheer', 'operator')
+          )
+        )
+    )
+  );
+
+CREATE POLICY connect_allocaties_bijwerken ON app.connect_allocaties
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_allocaties.pool_id
+        AND p.ruimte = app.connect_allocaties.ruimte
+        AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
+    )
+  )
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_allocaties.pool_id
+        AND p.ruimte = app.connect_allocaties.ruimte
+        AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
+    )
+  );
+
+CREATE POLICY connect_allocaties_verwijderen ON app.connect_allocaties
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_allocaties.pool_id
+        AND p.ruimte = app.connect_allocaties.ruimte
+        AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
+    )
+  );
+
+-- 9. app.connect_knooppunt_leases (Вада №3: активні operator та gastheer бачать і звіряють частки цієї родини).
 ALTER TABLE app.connect_knooppunt_leases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.connect_knooppunt_leases FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS connect_knooppunt_leases_isolatie ON app.connect_knooppunt_leases;
-CREATE POLICY connect_knooppunt_leases_isolatie ON app.connect_knooppunt_leases
+DROP POLICY IF EXISTS connect_knooppunt_leases_lezen ON app.connect_knooppunt_leases;
+DROP POLICY IF EXISTS connect_knooppunt_leases_invoegen ON app.connect_knooppunt_leases;
+DROP POLICY IF EXISTS connect_knooppunt_leases_bijwerken ON app.connect_knooppunt_leases;
+DROP POLICY IF EXISTS connect_knooppunt_leases_verwijderen ON app.connect_knooppunt_leases;
+
+CREATE POLICY connect_knooppunt_leases_lezen ON app.connect_knooppunt_leases
+  FOR SELECT
   USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        user_id = NULLIF(current_setting('app.user_id', true), '')
-        OR EXISTS (
-          SELECT 1 FROM app.connect_quota_pools p
-          WHERE p.id = app.connect_knooppunt_leases.pool_id
-            AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_knooppunt_leases.pool_id
+        AND p.ruimte = app.connect_knooppunt_leases.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('operator', 'gastheer')
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
+              AND a.status <> 'ingetrokken'
+          )
         )
-      )
-    )
-  )
-  WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND user_id = NULLIF(current_setting('app.user_id', true), '')
     )
   );
 
-ALTER TABLE app.connect_gebruik_intervallen ENABLE ROW LEVEL SECURITY;
-ALTER TABLE app.connect_gebruik_intervallen FORCE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS connect_gebruik_intervallen_isolatie ON app.connect_gebruik_intervallen;
-CREATE POLICY connect_gebruik_intervallen_isolatie ON app.connect_gebruik_intervallen
-  USING (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND (
-        user_id = NULLIF(current_setting('app.user_id', true), '')
-        OR EXISTS (
-          SELECT 1 FROM app.connect_quota_pools p
-          WHERE p.id = app.connect_gebruik_intervallen.pool_id
-            AND (
-              p.user_id = NULLIF(current_setting('app.user_id', true), '')
-              OR EXISTS (
-                SELECT 1 FROM app.connect_familie_leden l
-                WHERE l.familie_eigenaar_id = p.user_id
-                  AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
-                  AND l.status = 'actief'
-              )
-            )
+CREATE POLICY connect_knooppunt_leases_invoegen ON app.connect_knooppunt_leases
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_knooppunt_leases.pool_id
+        AND p.ruimte = app.connect_knooppunt_leases.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('operator', 'gastheer')
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
+              AND a.status <> 'ingetrokken'
+          )
         )
-      )
+    )
+  );
+
+CREATE POLICY connect_knooppunt_leases_bijwerken ON app.connect_knooppunt_leases
+  FOR UPDATE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_knooppunt_leases.pool_id
+        AND p.ruimte = app.connect_knooppunt_leases.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('operator', 'gastheer')
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
+              AND a.status <> 'ingetrokken'
+          )
+        )
     )
   )
   WITH CHECK (
-    current_user::text <> 'mijnruimte_app'
-    OR (
-      ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-      AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_knooppunt_leases.pool_id
+        AND p.ruimte = app.connect_knooppunt_leases.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('operator', 'gastheer')
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
+              AND a.status <> 'ingetrokken'
+          )
+        )
+    )
+  );
+
+CREATE POLICY connect_knooppunt_leases_verwijderen ON app.connect_knooppunt_leases
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_knooppunt_leases.pool_id
+        AND p.ruimte = app.connect_knooppunt_leases.ruimte
+        AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
+    )
+  );
+
+-- 10. app.connect_gebruik_intervallen
+ALTER TABLE app.connect_gebruik_intervallen ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.connect_gebruik_intervallen FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS connect_gebruik_intervallen_isolatie ON app.connect_gebruik_intervallen;
+DROP POLICY IF EXISTS connect_gebruik_intervallen_lezen ON app.connect_gebruik_intervallen;
+DROP POLICY IF EXISTS connect_gebruik_intervallen_invoegen ON app.connect_gebruik_intervallen;
+DROP POLICY IF EXISTS connect_gebruik_intervallen_verwijderen ON app.connect_gebruik_intervallen;
+
+CREATE POLICY connect_gebruik_intervallen_lezen ON app.connect_gebruik_intervallen
+  FOR SELECT
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_gebruik_intervallen.pool_id
+        AND p.ruimte = app.connect_gebruik_intervallen.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+              AND a.status <> 'ingetrokken'
+          )
+        )
+    )
+  );
+
+CREATE POLICY connect_gebruik_intervallen_invoegen ON app.connect_gebruik_intervallen
+  FOR INSERT
+  WITH CHECK (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND user_id = NULLIF(current_setting('app.user_id', true), '')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_gebruik_intervallen.pool_id
+        AND p.ruimte = app.connect_gebruik_intervallen.ruimte
+        AND (
+          p.user_id = NULLIF(current_setting('app.user_id', true), '')
+          OR EXISTS (
+            SELECT 1 FROM app.connect_familie_leden l
+            WHERE l.familie_eigenaar_id = p.user_id
+              AND l.ruimte = p.ruimte
+              AND l.user_id = NULLIF(current_setting('app.user_id', true), '')
+              AND l.status = 'actief'
+              AND l.rol IN ('familie', 'gastheer', 'operator')
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.connect_actieven a
+            WHERE a.eigenaar_user_id = p.user_id
+              AND a.ruimte = p.ruimte
+              AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
+              AND a.status <> 'ingetrokken'
+          )
+        )
+    )
+  );
+
+CREATE POLICY connect_gebruik_intervallen_verwijderen ON app.connect_gebruik_intervallen
+  FOR DELETE
+  USING (
+    ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
+    AND EXISTS (
+      SELECT 1 FROM app.connect_quota_pools p
+      WHERE p.id = app.connect_gebruik_intervallen.pool_id
+        AND p.ruimte = app.connect_gebruik_intervallen.ruimte
+        AND p.user_id = NULLIF(current_setting('app.user_id', true), '')
     )
   );
 
@@ -495,6 +1135,10 @@ BEGIN
       app.connect_knooppunt_leases,
       app.connect_gebruik_intervallen
     TO mijnruimte_app;
+    GRANT EXECUTE ON FUNCTION
+      app.connect_familie_leden_bewaak_update(),
+      app.connect_quota_pools_bewaak_update()
+    TO mijnruimte_app;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mijnruimte_system') THEN
     GRANT SELECT, INSERT, UPDATE, DELETE ON
@@ -508,6 +1152,10 @@ BEGIN
       app.connect_allocaties,
       app.connect_knooppunt_leases,
       app.connect_gebruik_intervallen
+    TO mijnruimte_system;
+    GRANT EXECUTE ON FUNCTION
+      app.connect_familie_leden_bewaak_update(),
+      app.connect_quota_pools_bewaak_update()
     TO mijnruimte_system;
   END IF;
 END

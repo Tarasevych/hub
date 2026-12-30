@@ -410,6 +410,12 @@ BEGIN
         app.connect_gebruik_intervallen
       TO mijnruimte_app;
     END IF;
+    IF to_regprocedure('app.connect_familie_leden_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_familie_leden_bewaak_update() TO mijnruimte_app;
+    END IF;
+    IF to_regprocedure('app.connect_quota_pools_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_quota_pools_bewaak_update() TO mijnruimte_app;
+    END IF;
     -- 0374 (SITEBOUWER-006): het live ontwerp van onze hoofdsite wordt uitsluitend via de systeemrol en geautoriseerde beheerroutes beheerd.
     IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
       REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
@@ -756,6 +762,12 @@ BEGIN
         app.connect_knooppunt_leases,
         app.connect_gebruik_intervallen
       TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.connect_familie_leden_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_familie_leden_bewaak_update() TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.connect_quota_pools_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_quota_pools_bewaak_update() TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

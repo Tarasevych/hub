@@ -662,6 +662,7 @@ export default function VerbindenFamiliePagina({
 
   const laadVolgnummer = useRef(0);
   const spoelBezigRef = useRef(false);
+  const laatsteStatusControleRef = useRef(0);
 
   // При зміні облікового запису негайно очищаємо приватний стан попередньої родини (TS-03).
   useEffect(() => {
@@ -796,6 +797,66 @@ export default function VerbindenFamiliePagina({
   useEffect(() => {
     void laadOverzicht(false);
   }, [laadOverzicht]);
+
+  const verversKnooppuntLiveStatus = useCallback(async () => {
+    if (anoniem) return;
+    const nu = Date.now();
+    if (nu - laatsteStatusControleRef.current < 1000) return;
+    laatsteStatusControleRef.current = nu;
+    try {
+      await spoelLokalePauzeWachtrij();
+      const res = await api.post('/api/owner/verbinden/knooppunt/status', {
+        service: 'connect',
+        tabContext,
+        sourceOrigin,
+      });
+      const d = obj(res.data);
+      const liveGepauzeerd = Boolean(d.gepauzeerd || d.knooppuntGepauzeerd);
+      const heeftVerbondenVeld = typeof d.knooppuntVerbonden === 'boolean';
+      const liveVerbonden = Boolean(d.knooppuntVerbonden);
+      const liveVoorrang = Boolean(d.thuisVoorrangActief);
+      const liveId = String(d.knooppuntId || '').trim();
+      if (liveId) setPauzeKnooppuntId(liveId);
+      setOverzicht((huidig) => {
+        if (!huidig) return huidig;
+        const volgendeVerbonden =
+          heeftVerbondenVeld && liveVerbonden ? true : huidig.knooppuntVerbonden;
+        if (
+          huidig.knooppuntGepauzeerd === liveGepauzeerd &&
+          huidig.knooppuntVerbonden === volgendeVerbonden &&
+          huidig.thuisVoorrangActief === liveVoorrang &&
+          (!liveId || huidig.knooppuntId === liveId)
+        ) {
+          return huidig;
+        }
+        return {
+          ...huidig,
+          knooppuntGepauzeerd: liveGepauzeerd,
+          knooppuntVerbonden: volgendeVerbonden,
+          thuisVoorrangActief: liveVoorrang,
+          knooppuntId: liveId || huidig.knooppuntId,
+        };
+      });
+    } catch {
+      /* автономний режим оглядача при втраті зв’язку із сервером */
+    }
+  }, [anoniem, sourceOrigin, spoelLokalePauzeWachtrij, tabContext]);
+
+  useEffect(() => {
+    if (anoniem) return undefined;
+    void verversKnooppuntLiveStatus();
+    const bijFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        void verversKnooppuntLiveStatus();
+      }
+    };
+    window.addEventListener('focus', bijFocus);
+    document.addEventListener('visibilitychange', bijFocus);
+    return () => {
+      window.removeEventListener('focus', bijFocus);
+      document.removeEventListener('visibilitychange', bijFocus);
+    };
+  }, [anoniem, huidigeTab, verversKnooppuntLiveStatus]);
 
   // Автоматична синхронізація локальної черги пауз одразу після відновлення зв'язку (лише коли черга непорожня).
   useEffect(() => {
@@ -1124,28 +1185,58 @@ export default function VerbindenFamiliePagina({
       gepauzeerdOpUtc: new Date().toISOString(),
       thuisVoorrangActief: pauzeThuisVoorrang,
     };
-    const bijgewerkt = [...leesLokalePauzeWachtrij(), nieuwItem];
-    schrijfLokalePauzeWachtrij(bijgewerkt);
-    setLokaleWachtrij(bijgewerkt);
     setPauzeReden('');
     try {
-      const aantal = await spoelLokalePauzeWachtrij();
-      if (aantal > 0) {
-        setOkMelding(
-          tr(
-            'Вузол поставлено на паузу й синхронізовано з журналом Connect.',
-            'Het knooppunt is gepauzeerd en met het Connect-logboek gesynchroniseerd.',
-          ),
-        );
-        await laadOverzicht(true);
-      } else {
-        setOkMelding(
-          tr(
-            'Локальну паузу збережено на пристрої. Вона автоматично синхронізується однією подією після відновлення зв’язку.',
-            'Lokale pauze op dit apparaat bewaard. Zodra de verbinding herstelt, wordt precies één gebeurtenis gesynchroniseerd.',
-          ),
-        );
-      }
+      await spoelLokalePauzeWachtrij();
+      await api.post('/api/owner/verbinden/knooppunt/pauze', {
+        service: 'connect',
+        tabContext,
+        sourceOrigin,
+        knooppuntId: nieuwItem.knooppuntId,
+        bronGebeurtenisId: nieuwItem.bronGebeurtenisId,
+        reden: nieuwItem.reden,
+        gepauzeerdOpUtc: nieuwItem.gepauzeerdOpUtc,
+        thuisVoorrangActief: nieuwItem.thuisVoorrangActief,
+      });
+      setOkMelding(
+        tr(
+          'Вузол поставлено на паузу й синхронізовано з журналом Connect.',
+          'Het knooppunt is gepauzeerd en met het Connect-logboek gesynchroniseerd.',
+        ),
+      );
+      await laadOverzicht(true);
+    } catch {
+      const bijgewerkt = [...leesLokalePauzeWachtrij(), nieuwItem];
+      schrijfLokalePauzeWachtrij(bijgewerkt);
+      setLokaleWachtrij(bijgewerkt);
+      setOkMelding(
+        tr(
+          'Локальну паузу збережено на пристрої. Вона автоматично синхронізується однією подією після відновлення зв’язку.',
+          'Lokale pauze op dit apparaat bewaard. Zodra de verbinding herstelt, wordt precies één gebeurtenis gesynchroniseerd.',
+        ),
+      );
+    } finally {
+      setBezigActie('');
+    }
+  };
+
+  const hervatKnooppunt = async () => {
+    const knooppuntId = (pauzeKnooppuntId || overzicht?.knooppuntId || 'edge-box-thuis').trim();
+    if (!knooppuntId || bezigActie) return;
+    setBezigActie('knooppunt-hervatten');
+    setFoutMelding('');
+    try {
+      await api.post('/api/owner/verbinden/knooppunt/pauze', {
+        service: 'connect',
+        tabContext,
+        sourceOrigin,
+        knooppuntId,
+        hervat: true,
+      });
+      setOkMelding(tr('Роботу домашнього вузла відновлено.', 'Het thuisknooppunt is hervat.'));
+      await laadOverzicht(true);
+    } catch {
+      setFoutMelding(tr('Не вдалося відновити роботу вузла.', 'Hervatten van het knooppunt is mislukt.'));
     } finally {
       setBezigActie('');
     }
@@ -1219,14 +1310,14 @@ export default function VerbindenFamiliePagina({
   );
 
   const knooppuntLabel = useMemo(() => {
+    if (overzicht?.knooppuntGepauzeerd || lokaleWachtrij.length > 0) {
+      return tr('Вузол на паузі', 'Knooppunt gepauzeerd');
+    }
     if (!overzicht || !overzicht.knooppuntVerbonden) {
       return tr('Вузол не підключено', 'Knooppunt niet verbonden');
     }
-    if (overzicht.knooppuntGepauzeerd) {
-      return tr('Вузол на паузі', 'Knooppunt gepauzeerd');
-    }
     return tr('Вузол підключено', 'Knooppunt verbonden');
-  }, [overzicht, tr]);
+  }, [lokaleWachtrij.length, overzicht, tr]);
 
   const quotaKorteTekst = useMemo(() => {
     if (!overzicht || overzicht.quota === null || overzicht.quotaStatus === 'geen_gegevens') {
@@ -1462,7 +1553,11 @@ export default function VerbindenFamiliePagina({
           <article
             className='kaart vf-kpi'
             data-connect-knooppunt-status={
-              !overzicht?.knooppuntVerbonden ? 'niet_verbonden' : overzicht.knooppuntGepauzeerd ? 'gepauzeerd' : 'verbonden'
+              overzicht?.knooppuntGepauzeerd || lokaleWachtrij.length > 0
+                ? 'gepauzeerd'
+                : !overzicht?.knooppuntVerbonden
+                  ? 'niet_verbonden'
+                  : 'verbonden'
             }
           >
             <span className='vf-kpi-etiket'>{tr('Стан домашнього вузла', 'Status thuisknooppunt')}</span>
@@ -2466,6 +2561,18 @@ export default function VerbindenFamiliePagina({
                 <PauseCircle aria-hidden='true' />
                 <span>{tr('Поставити вузол на локальну паузу', 'Knooppunt lokaal pauzeren')}</span>
               </button>
+              {overzicht?.knooppuntGepauzeerd && lokaleWachtrij.length === 0 ? (
+                <button
+                  type='button'
+                  className='knop knop-secundair'
+                  disabled={Boolean(bezigActie)}
+                  onClick={() => void hervatKnooppunt()}
+                  data-connect-knooppunt-hervat='1'
+                >
+                  <Wifi aria-hidden='true' />
+                  <span>{tr('Відновити роботу вузла', 'Knooppunt hervatten')}</span>
+                </button>
+              ) : null}
               {lokaleWachtrij.length > 0 ? (
                 <button
                   type='button'
@@ -2820,7 +2927,7 @@ export default function VerbindenFamiliePagina({
           <span className='pil pil-ok' data-connect-vergoeding-pil='0'>
             {tr('Комісія платформи: 0 %', 'Platformvergoeding: 0 %')}
           </span>
-          <span className={overzicht?.knooppuntVerbonden ? 'pil pil-ok' : 'pil pil-stil'}>
+          <span className={overzicht?.knooppuntGepauzeerd || lokaleWachtrij.length > 0 ? 'pil pil-warn' : overzicht?.knooppuntVerbonden ? 'pil pil-ok' : 'pil pil-stil'}>
             {knooppuntLabel}
           </span>
         </div>

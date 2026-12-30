@@ -8,7 +8,7 @@
 // Lezen van /overzicht maakt nooit een pool aan en reserveert nooit verkeer. Staat connect-familie-v1 uit,
 // dan antwoordt elke route onder /api/owner/verbinden/* met 404 CONNECT_UIT.
 
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { error, json } from '../server/platform';
 import { alsSysteem, huidigeContext } from '../server/platform/context';
 import { getPool } from '../server/platform/pg';
@@ -29,6 +29,10 @@ import { inLade } from './ecosysteem-koppelingen';
 import { gebruikerVeldenZetten } from './gebruiker-schrijven';
 import { rejectForeignOwnerUserId } from './rbac';
 import {
+  MTG_METRIEK_POORT_MAX,
+  MTG_METRIEK_POORT_MIN,
+  MTG_SLOT_POORT_MAX,
+  MTG_SLOT_POORT_MIN,
   MtgKoppelaarFout,
   genereerMtgGeheim,
   isMtgBinairBeschikbaar,
@@ -427,9 +431,12 @@ function actiefVoorWeergave(rij: Record<string, unknown>) {
 }
 
 function pauzeVoorWeergave(rij: Record<string, unknown>) {
-  const verlooptIso = naarIso(rij.verloopt_op_utc);
+  const verlooptIso = naarIso(rij.verloopt_op_utc ?? rij.verloopt_op);
   const verlopen = verlooptIso ? Date.parse(verlooptIso) <= Date.now() : false;
-  const hervatIso = naarIso(rij.hervat_op_utc) ?? (verlopen ? verlooptIso : null);
+  const ruwHervatIso = naarIso(rij.hervat_op_utc);
+  const alHervat = ruwHervatIso ? Date.parse(ruwHervatIso) <= Date.now() : false;
+  const hervatIso = ruwHervatIso ?? (verlopen ? verlooptIso : null);
+  const actiefVlag = rij.actief === undefined || rij.actief === null ? true : Boolean(rij.actief);
   return {
     id: String(rij.id),
     knooppuntId: String(rij.knooppunt_id),
@@ -439,7 +446,7 @@ function pauzeVoorWeergave(rij: Record<string, unknown>) {
     thuisVoorrangActief: Boolean(rij.thuis_voorrang_actief),
     verlooptOpUtc: verlooptIso,
     verlopen,
-    actief: !hervatIso && !verlopen,
+    actief: actiefVlag && !alHervat && !verlopen,
     bronGebeurtenisId: String(rij.bron_gebeurtenis_id),
     aangemaaktOp: naarIso(rij.aangemaakt_op),
   };
@@ -493,10 +500,118 @@ function leaseVoorWeergave(rij: Record<string, unknown>) {
   };
 }
 
+async function leesFamiliePoortenVoorwaarden(
+  q: DbQueryFn,
+  ruimte: ConnectRuimte,
+  familieEigenaarId: string,
+  isEigenaar: boolean,
+): Promise<{
+  rijen: Record<string, unknown>[];
+  voorwaarden: ReturnType<typeof controleerConnectVoorwaarden>;
+}> {
+  const res = isEigenaar
+    ? await q(
+        `SELECT * FROM app.connect_risicos_en_poorten
+          WHERE ruimte = $1 AND user_id = $2
+          ORDER BY bijgewerkt_op DESC LIMIT 100`,
+        [ruimte, familieEigenaarId],
+      )
+    : await getPool('systeem').query(
+        `SELECT soort, code, titel, verantwoordelijke, status
+           FROM app.connect_risicos_en_poorten
+          WHERE ruimte = $1 AND user_id = $2
+          ORDER BY bijgewerkt_op DESC LIMIT 100`,
+        [ruimte, familieEigenaarId],
+      );
+  const voorwaarden = controleerConnectVoorwaarden({
+    poorten: res.rows.map((r) => ({
+      soort: String(r.soort),
+      code: String(r.code),
+      titel: String(r.titel || ''),
+      verantwoordelijke: String(r.verantwoordelijke || ''),
+      status: String(r.status),
+    })),
+  });
+  return { rijen: res.rows, voorwaarden };
+}
+
+async function controleerFamilieStopPoortenEnSjabloon(
+  q: DbQueryFn,
+  ruimte: ConnectRuimte,
+  familieEigenaarId: string,
+  isEigenaar: boolean,
+  sjabloonCode?: string,
+): Promise<void> {
+  const { rijen, voorwaarden } = await leesFamiliePoortenVoorwaarden(
+    q,
+    ruimte,
+    familieEigenaarId,
+    isEigenaar,
+  );
+  if (voorwaarden.geblokkeerd) {
+    throw new ConnectFout(voorwaarden.foutCode || 'PILOT_GEBLOKKEERD', 409);
+  }
+  const schoonSjabloon = String(sjabloonCode || '').trim();
+  if (schoonSjabloon) {
+    const sjab = rijen.find(
+      (r) => String(r.soort) === 'sjabloon' && String(r.code) === schoonSjabloon,
+    );
+    if (!sjab || String(sjab.status) !== 'actief') {
+      throw new ConnectFout('SJABLOON_UITGESCHAKELD', 404);
+    }
+  }
+}
+
+async function zoekActieveKnooppuntPauze(
+  q: DbQueryFn,
+  ruimte: ConnectRuimte,
+  familieEigenaarId: string,
+): Promise<Record<string, unknown> | null> {
+  const res = await q(
+    `SELECT * FROM app.connect_knooppunt_pauzes
+      WHERE ruimte = $1
+        AND familie_eigenaar_id = $2
+        AND COALESCE(actief, true) = true
+        AND (hervat_op_utc IS NULL OR hervat_op_utc > now())
+        AND (verloopt_op_utc IS NULL OR verloopt_op_utc > now())
+      ORDER BY gepauzeerd_op_utc DESC
+      LIMIT 1`,
+    [ruimte, familieEigenaarId],
+  );
+  return res.rows[0] ?? null;
+}
+
+async function voerQuotaTransactieUit<T>(
+  userId: string,
+  ruimte: ConnectRuimte,
+  rol: ConnectRol,
+  fn: (q: DbQueryFn) => Promise<T>,
+): Promise<T> {
+  if (rol === 'eigenaar' || rol === 'operator') {
+    return inLade({ userId, ruimte }, fn);
+  }
+  const client = await getPool('systeem').connect();
+  try {
+    await client.query('BEGIN');
+    const q: DbQueryFn = async (sql, params) => {
+      const r = await client.query(sql, params as unknown[]);
+      return { rows: r.rows as Record<string, unknown>[], rowCount: r.rowCount };
+    };
+    const uit = await fn(q);
+    await client.query('COMMIT');
+    return uit;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): RouterRoutes {
   async function poort(
     ctx: RouterContext,
-    opties: { staNietGoedgekeurdToe?: boolean } = {},
+    opties: { staNietGoedgekeurdToe?: boolean; slaVlagControleOver?: boolean } = {},
   ): Promise<
     | { ok: true; user: VerbindenGebruiker; service: string; body: Record<string, unknown>; ruimte: ConnectRuimte }
     | { ok: false; res: RouterResponse }
@@ -515,7 +630,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
     const vreemd = rejectForeignOwnerUserId(auth.user, ctx.body);
     if (vreemd) return { ok: false, res: vreemd };
 
-    if (!(await deps.vlagAan(auth.user))) {
+    if (!opties.slaVlagControleOver && !(await deps.vlagAan(auth.user))) {
       return { ok: false, res: error('CONNECT_UIT', 404) };
     }
 
@@ -526,6 +641,124 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
       body: lijfObject(ctx.body),
       ruimte: huidigeRuimte(),
     };
+  }
+
+  async function aanvaardUitnodigingKern(
+    user: VerbindenGebruiker,
+    body: Record<string, unknown>,
+    ruimte: ConnectRuimte,
+  ): Promise<RouterResponse> {
+    if (heeftBetaalkaartVelden(body)) {
+      return error('BETAALKAART_NIET_TOEGESTAAN', 400);
+    }
+
+    const ruweCode = schoneTekst(body.uitnodigingCode ?? body.code, 200);
+    if (!ruweCode || ruweCode.length < 8) {
+      if (!(await deps.vlagAan(user))) {
+        return error('CONNECT_UIT', 404);
+      }
+      return error('UITNODIGING_CODE_ONGELDIG', 400);
+    }
+    const codeHash = sha256Hex(ruweCode);
+
+    const client = await getPool('systeem').connect();
+    let bijgewerktLid: Record<string, unknown>;
+    try {
+      await client.query('BEGIN');
+      const zoek = await client.query(
+        `SELECT * FROM app.connect_familie_leden
+          WHERE uitnodiging_code_hash = $1
+            AND ruimte = $2
+            AND status = 'uitgenodigd'
+            AND (uitnodiging_verloopt_op IS NULL OR uitnodiging_verloopt_op > now())
+          FOR UPDATE`,
+        [codeHash, ruimte],
+      );
+      const uitnodiging = zoek.rows[0];
+      if (!uitnodiging) {
+        await client.query('ROLLBACK');
+        if (!(await deps.vlagAan(user))) {
+          return error('CONNECT_UIT', 404);
+        }
+        return error('UITNODIGING_NIET_GEVONDEN_OF_VERLOPEN', 404);
+      }
+
+      const eigenaarId = String(uitnodiging.familie_eigenaar_id);
+      const vlagVoorGebruikerOfEigenaar =
+        (await deps.vlagAan(user)) || (await deps.vlagAan({ id: eigenaarId }));
+      if (!vlagVoorGebruikerOfEigenaar) {
+        await client.query('ROLLBACK');
+        return error('CONNECT_UIT', 404);
+      }
+
+      const verwachtEmail = String(uitnodiging.uitnodiging_email || '').trim().toLowerCase();
+      const gebruikerEmail = String(user.email || '').trim().toLowerCase();
+      if (
+        verwachtEmail &&
+        String(uitnodiging.user_id) !== user.id &&
+        (!gebruikerEmail || verwachtEmail !== gebruikerEmail)
+      ) {
+        await client.query('ROLLBACK');
+        return error('UITNODIGING_EMAIL_KOMT_NIET_OVEREEN', 403);
+      }
+
+      if (eigenaarId === user.id) {
+        await client.query('ROLLBACK');
+        return error('EIGENAAR_KAN_EIGEN_UITNODIGING_NIET_AANVAARDEN', 400);
+      }
+
+      await client.query(
+        `DELETE FROM app.connect_familie_leden
+          WHERE familie_eigenaar_id = $1 AND user_id = $2 AND rol = $3 AND id <> $4`,
+        [eigenaarId, user.id, uitnodiging.rol, uitnodiging.id],
+      );
+
+      const upd = await client.query(
+        `UPDATE app.connect_familie_leden
+            SET user_id = $1,
+                status = 'actief',
+                uitnodiging_code_hash = NULL,
+                platform_vergoeding_bps = 0,
+                bijgewerkt_op = now()
+          WHERE id = $2
+          RETURNING *`,
+        [user.id, uitnodiging.id],
+      );
+      bijgewerktLid = upd.rows[0];
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+
+    // Вада №9: схвалюємо запрошеного учасника родини суворо зі звичайною роллю 'member' без прав власника чи адміністратора (T03, T62).
+    if (user.status !== 'approved') {
+      const veiligeRol = user.role === 'owner' ? 'owner' : 'member';
+      await alsSysteem(() =>
+        gebruikerVeldenZetten(user.id, {
+          status: 'approved',
+          role: veiligeRol,
+          accessLevel: 'full',
+          updatedAt: Date.now(),
+        }),
+      );
+    }
+
+    await deps.audit(user.id, 'owner.ecosysteem.verbinden.uitnodiging.aanvaard', 'success', {
+      lidId: String(bijgewerktLid.id),
+      familieEigenaarId: String(bijgewerktLid.familie_eigenaar_id),
+      rol: String(bijgewerktLid.rol),
+      platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+    });
+
+    return json({
+      ok: true,
+      goedgekeurd: true,
+      lid: lidVoorWeergave(bijgewerktLid),
+      platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+    });
   }
 
   async function behandelConnectFout(fn: () => Promise<RouterResponse>): Promise<RouterResponse> {
@@ -608,6 +841,14 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
 
             const { quotaStatus, quota } = bouwQuotaWeergave(poolRij, leasesRes.rows, wanGemeten);
 
+            const { rijen: poortenRijen, voorwaarden: familieVoorwaarden } =
+              await leesFamiliePoortenVoorwaarden(
+                q,
+                ruimte,
+                familieEigenaarId,
+                rol === 'eigenaar' && familieEigenaarId === user.id,
+              );
+
             // Спонсор бачить ВИКЛЮЧНО ліміт спонсорованої лінії та 0 % комісії платформи без пристроїв і вузлів (T03, T36).
             if (rol === 'sponsor') {
               const lijnLimietBytes = Math.max(
@@ -660,7 +901,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                 incidenten: [],
                 leases: [],
                 poorten: [],
-                voorwaarden: controleerConnectVoorwaarden(),
+                voorwaarden: familieVoorwaarden,
               };
             }
 
@@ -702,9 +943,12 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             for (const r of toegangenRes.rows) {
               const basis = toegangVoorWeergave(r);
               if (basis.status !== 'ingetrokken' && basis.slotPoort !== null) {
-                const slotSt = await leesMtgSlotStatus(basis.slotPoort);
-                if (slotSt.tcpOpen) heeftLevendMtgSlot = true;
-                toegangen.push({ ...basis, slotTcpOpen: slotSt.tcpOpen });
+                const slotOpId = await leesMtgSlotStatus(basis.id);
+                const slotSt = slotOpId.bekend ? slotOpId : await leesMtgSlotStatus(basis.slotPoort);
+                const eigenOpen =
+                  slotSt.tcpOpen && (!slotSt.bekend || slotSt.toegangId === basis.id);
+                if (eigenOpen) heeftLevendMtgSlot = true;
+                toegangen.push({ ...basis, slotTcpOpen: eigenOpen });
               } else {
                 toegangen.push({ ...basis, slotTcpOpen: false });
               }
@@ -788,7 +1032,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                 incidenten: [],
                 leases: leasesRes.rows.map(leaseVoorWeergave),
                 poorten: [],
-                voorwaarden: controleerConnectVoorwaarden(),
+                voorwaarden: familieVoorwaarden,
               };
             }
 
@@ -806,32 +1050,17 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               rol === 'eigenaar' || rol === 'gastheer'
                 ? await q(
                     `SELECT * FROM app.connect_incidenten
-                      WHERE ruimte = $1 AND user_id = $2
+                      WHERE ruimte = $1
                       ORDER BY aangemaakt_op DESC LIMIT 50`,
-                    [ruimte, user.id],
+                    [ruimte],
                   )
                 : { rows: [] };
 
-            const poortenRes =
-              rol === 'eigenaar'
-                ? await q(
-                    `SELECT * FROM app.connect_risicos_en_poorten
-                      WHERE ruimte = $1 AND user_id = $2
-                      ORDER BY bijgewerkt_op DESC LIMIT 100`,
-                    [ruimte, user.id],
-                  )
-                : { rows: [] };
-
-            const poorten = poortenRes.rows.map(poortVoorWeergave);
-            const voorwaarden = controleerConnectVoorwaarden({
-              poorten: poorten.map((item) => ({
-                soort: item.soort,
-                code: item.code,
-                titel: item.titel,
-                verantwoordelijke: item.verantwoordelijke,
-                status: item.status,
-              })),
-            });
+            const poorten =
+              rol === 'eigenaar' && familieEigenaarId === user.id
+                ? poortenRijen.map(poortVoorWeergave)
+                : [];
+            const voorwaarden = familieVoorwaarden;
 
             return {
               ok: true,
@@ -862,7 +1091,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               actievePauze,
               pauzes,
               incidenten: incidentenRes.rows.map(incidentVoorWeergave),
-              leases: rol === 'eigenaar' ? leasesRes.rows.map(leaseVoorWeergave) : [],
+              leases: rol === 'eigenaar' || rol === 'gastheer' ? leasesRes.rows.map(leaseVoorWeergave) : [],
               poorten,
               voorwaarden,
             };
@@ -990,110 +1219,21 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
         }),
     ],
 
+    'POST /api/verbinden/familie/aanvaarden': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx, { staNietGoedgekeurdToe: true, slaVlagControleOver: true });
+          if (!p.ok) return p.res;
+          return aanvaardUitnodigingKern(p.user, p.body, p.ruimte);
+        }),
+    ],
+
     'POST /api/owner/verbinden/familie/aanvaarden': [
       async (ctx) =>
         behandelConnectFout(async () => {
-          const p = await poort(ctx, { staNietGoedgekeurdToe: true });
+          const p = await poort(ctx, { staNietGoedgekeurdToe: true, slaVlagControleOver: true });
           if (!p.ok) return p.res;
-          const { user, body, ruimte } = p;
-
-          if (heeftBetaalkaartVelden(body)) {
-            return error('BETAALKAART_NIET_TOEGESTAAN', 400);
-          }
-
-          const ruweCode = schoneTekst(body.uitnodigingCode ?? body.code, 200);
-          if (!ruweCode || ruweCode.length < 8) {
-            return error('UITNODIGING_CODE_ONGELDIG', 400);
-          }
-          const codeHash = sha256Hex(ruweCode);
-
-          const client = await getPool('systeem').connect();
-          let bijgewerktLid: Record<string, unknown>;
-          try {
-            await client.query('BEGIN');
-            const zoek = await client.query(
-              `SELECT * FROM app.connect_familie_leden
-                WHERE uitnodiging_code_hash = $1
-                  AND ruimte = $2
-                  AND status = 'uitgenodigd'
-                  AND (uitnodiging_verloopt_op IS NULL OR uitnodiging_verloopt_op > now())
-                FOR UPDATE`,
-              [codeHash, ruimte],
-            );
-            const uitnodiging = zoek.rows[0];
-            if (!uitnodiging) {
-              await client.query('ROLLBACK');
-              return error('UITNODIGING_NIET_GEVONDEN_OF_VERLOPEN', 404);
-            }
-
-            const verwachtEmail = String(uitnodiging.uitnodiging_email || '').trim().toLowerCase();
-            const gebruikerEmail = String(user.email || '').trim().toLowerCase();
-            if (
-              verwachtEmail &&
-              String(uitnodiging.user_id) !== user.id &&
-              (!gebruikerEmail || verwachtEmail !== gebruikerEmail)
-            ) {
-              await client.query('ROLLBACK');
-              return error('UITNODIGING_EMAIL_KOMT_NIET_OVEREEN', 403);
-            }
-
-            if (String(uitnodiging.familie_eigenaar_id) === user.id) {
-              await client.query('ROLLBACK');
-              return error('EIGENAAR_KAN_EIGEN_UITNODIGING_NIET_AANVAARDEN', 400);
-            }
-
-            // Якщо раніше існував окремий неактивний рядок (familie_eigenaar_id, user.id, rol), видаляємо дублікат перед прив’язкою.
-            await client.query(
-              `DELETE FROM app.connect_familie_leden
-                WHERE familie_eigenaar_id = $1 AND user_id = $2 AND rol = $3 AND id <> $4`,
-              [uitnodiging.familie_eigenaar_id, user.id, uitnodiging.rol, uitnodiging.id],
-            );
-
-            const upd = await client.query(
-              `UPDATE app.connect_familie_leden
-                  SET user_id = $1,
-                      status = 'actief',
-                      uitnodiging_code_hash = NULL,
-                      platform_vergoeding_bps = 0,
-                      bijgewerkt_op = now()
-                WHERE id = $2
-                RETURNING *`,
-              [user.id, uitnodiging.id],
-            );
-            bijgewerktLid = upd.rows[0];
-            await client.query('COMMIT');
-          } catch (err) {
-            await client.query('ROLLBACK').catch(() => undefined);
-            throw err;
-          } finally {
-            client.release();
-          }
-
-          // Схвалюємо запрошеного учасника родини без надання адміністративних прав чи прав ШІ-агентів (T03, T62).
-          if (user.status !== 'approved') {
-            await alsSysteem(() =>
-              gebruikerVeldenZetten(user.id, {
-                status: 'approved',
-                ...(user.role ? {} : { role: 'member' }),
-                ...(user.accessLevel ? {} : { accessLevel: 'full' }),
-                updatedAt: Date.now(),
-              }),
-            );
-          }
-
-          await deps.audit(user.id, 'owner.ecosysteem.verbinden.uitnodiging.aanvaard', 'success', {
-            lidId: String(bijgewerktLid.id),
-            familieEigenaarId: String(bijgewerktLid.familie_eigenaar_id),
-            rol: String(bijgewerktLid.rol),
-            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
-          });
-
-          return json({
-            ok: true,
-            goedgekeurd: true,
-            lid: lidVoorWeergave(bijgewerktLid),
-            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
-          });
+          return aanvaardUitnodigingKern(p.user, p.body, p.ruimte);
         }),
     ],
 
@@ -1122,6 +1262,38 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               ruimte,
               typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
             );
+            if (fam.eigenLidRij?.id) {
+              const upd = await q(
+                `UPDATE app.connect_familie_leden
+                    SET toestemming_spiegel = $2,
+                        toestemming_relais = $3,
+                        toestemming_betaald = $4,
+                        platform_vergoeding_bps = 0,
+                        bijgewerkt_op = now()
+                  WHERE id = $1 AND user_id = $5 AND ruimte = $6
+                  RETURNING *`,
+                [fam.eigenLidRij.id, spiegel, relais, betaald, user.id, ruimte],
+              );
+              if (upd.rows[0]) return upd.rows[0];
+            }
+            if (fam.familieEigenaarId !== user.id) {
+              const sysUpsert = await getPool('systeem').query(
+                `INSERT INTO app.connect_familie_leden
+                  (user_id, familie_eigenaar_id, ruimte, rol, status, toestemming_spiegel,
+                   toestemming_relais, toestemming_betaald, platform_vergoeding_bps)
+                 VALUES ($1, $2, $3, $4, 'actief', $5, $6, $7, 0)
+                 ON CONFLICT (familie_eigenaar_id, user_id, rol)
+                 DO UPDATE SET
+                   toestemming_spiegel = EXCLUDED.toestemming_spiegel,
+                   toestemming_relais = EXCLUDED.toestemming_relais,
+                   toestemming_betaald = EXCLUDED.toestemming_betaald,
+                   platform_vergoeding_bps = 0,
+                   bijgewerkt_op = now()
+                 RETURNING *`,
+                [user.id, fam.familieEigenaarId, ruimte, fam.rol, spiegel, relais, betaald],
+              );
+              return sysUpsert.rows[0];
+            }
             const upsert = await q(
               `INSERT INTO app.connect_familie_leden
                 (user_id, familie_eigenaar_id, ruimte, rol, status, toestemming_spiegel,
@@ -1169,6 +1341,28 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
 
           const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
             const doelEigenaar = schoneTekst(body.familieEigenaarId, 160);
+            const toegangenUpd = doelEigenaar
+              ? await q(
+                  `UPDATE app.connect_toegangen
+                      SET status = 'ingetrokken',
+                          ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                          ingetrokken_reden = 'lid_uitgetreden',
+                          bijgewerkt_op = now()
+                    WHERE ruimte = $1 AND user_id = $2 AND familie_eigenaar_id = $3 AND status <> 'ingetrokken'
+                    RETURNING id, slot_poort`,
+                  [ruimte, user.id, doelEigenaar],
+                )
+              : await q(
+                  `UPDATE app.connect_toegangen
+                      SET status = 'ingetrokken',
+                          ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                          ingetrokken_reden = 'lid_uitgetreden',
+                          bijgewerkt_op = now()
+                    WHERE ruimte = $1 AND user_id = $2 AND status <> 'ingetrokken'
+                    RETURNING id, slot_poort`,
+                  [ruimte, user.id],
+                );
+
             const ledenUpd = doelEigenaar
               ? await q(
                   `UPDATE app.connect_familie_leden
@@ -1193,17 +1387,6 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                   [ruimte, user.id],
                 );
 
-            const toegangenUpd = await q(
-              `UPDATE app.connect_toegangen
-                  SET status = 'ingetrokken',
-                      ingetrokken_op = COALESCE(ingetrokken_op, now()),
-                      ingetrokken_reden = 'lid_uitgetreden',
-                      bijgewerkt_op = now()
-                WHERE ruimte = $1 AND user_id = $2 AND status <> 'ingetrokken'
-                RETURNING id, slot_poort`,
-              [ruimte, user.id],
-            );
-
             return {
               uitgetredenLeden: ledenUpd.rowCount ?? 0,
               ingetrokkenToegangen: toegangenUpd.rows,
@@ -1211,9 +1394,10 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           });
 
           for (const rij of uitkomst.ingetrokkenToegangen) {
-            await stopMtgSlot(String(rij.id));
+            const tid = String(rij.id);
+            await stopMtgSlot(tid, tid);
             if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
-              await stopMtgSlot(Number(rij.slot_poort));
+              await stopMtgSlot(Number(rij.slot_poort), tid);
             }
           }
 
@@ -1253,7 +1437,8 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           }
           const hostNaam = schoneTekst(body.hostNaam, 120) || 'localhost';
           const { geheim, geheimHash } = await genereerMtgGeheim(hostNaam);
-          const wilSlotStarten = body.startSlot !== false && isMtgBinairBeschikbaar();
+          const wilSlotStarten =
+            body.startSlot === true || (body.startSlot !== false && isMtgBinairBeschikbaar());
 
           const opgeslagen = await inLade({ userId: user.id, ruimte }, async (q) => {
             const fam = await bepaalFamilieContext(
@@ -1262,37 +1447,25 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               ruimte,
               typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
             );
+
+            // Вада №4: стоп-ворота (RECOVERY_GATE_OPEN, RISK_OWNER_REQUIRED) і активність шаблону
+            // перевіряються безумовно для ВСІХ ролей родини за fam.familieEigenaarId.
+            await controleerFamilieStopPoortenEnSjabloon(
+              q,
+              ruimte,
+              fam.familieEigenaarId,
+              fam.rol === 'eigenaar' && fam.familieEigenaarId === user.id,
+              sjabloonCode,
+            );
+
             if (fam.rol === 'sponsor' || fam.rol === 'operator') {
               throw new ConnectFout('ROL_MAG_GEEN_APPARAAT_UITGEVEN', 403);
             }
 
-            if (fam.rol === 'eigenaar') {
-              const poortenRes = await q(
-                `SELECT soort, code, titel, verantwoordelijke, status
-                   FROM app.connect_risicos_en_poorten
-                  WHERE ruimte = $1 AND user_id = $2`,
-                [ruimte, user.id],
-              );
-              const poortBesluit = controleerConnectVoorwaarden({
-                poorten: poortenRes.rows.map((r) => ({
-                  soort: String(r.soort),
-                  code: String(r.code),
-                  titel: String(r.titel || ''),
-                  verantwoordelijke: String(r.verantwoordelijke || ''),
-                  status: String(r.status),
-                })),
-              });
-              if (poortBesluit.geblokkeerd) {
-                throw new ConnectFout(poortBesluit.foutCode || 'PILOT_GEBLOKKEERD', 409);
-              }
-              if (sjabloonCode) {
-                const sjab = poortenRes.rows.find(
-                  (r) => r.soort === 'sjabloon' && String(r.code) === sjabloonCode,
-                );
-                if (sjab && sjab.status === 'uitgeschakeld') {
-                  throw new ConnectFout('SJABLOON_UITGESCHAKELD', 409);
-                }
-              }
+            // Вада №10: активна локальна пауза вузла блокує видачу нових доступів.
+            const actievePauze = await zoekActieveKnooppuntPauze(q, ruimte, fam.familieEigenaarId);
+            if (actievePauze) {
+              throw new ConnectFout('KNOOPPUNT_GEPAUZEERD', 409);
             }
 
             let slotPoort: number | null =
@@ -1303,55 +1476,106 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             if (slotPoort === 8091 || metriekPoort === 8091) {
               throw new ConnectFout('MTG_POORT_8091_VERBODEN', 400);
             }
+            if (
+              slotPoort !== null &&
+              (!Number.isInteger(slotPoort) || slotPoort < MTG_SLOT_POORT_MIN || slotPoort > MTG_SLOT_POORT_MAX)
+            ) {
+              throw new ConnectFout('MTG_SLOT_POORT_BUITEN_BEREIK', 400);
+            }
+            if (
+              metriekPoort !== null &&
+              (!Number.isInteger(metriekPoort) ||
+                metriekPoort < MTG_METRIEK_POORT_MIN ||
+                metriekPoort > MTG_METRIEK_POORT_MAX)
+            ) {
+              throw new ConnectFout('MTG_METRIEK_POORT_BUITEN_BEREIK', 400);
+            }
 
-            if (wilSlotStarten && slotPoort === null) {
-              const bezetRes = await q(
+            // Вада №6: глобальна перевірка та вибір вільного slot_poort через getPool('systeem') поза межами однієї родини.
+            if (slotPoort !== null) {
+              const alBezet = await getPool('systeem').query(
+                `SELECT id FROM app.connect_toegangen
+                  WHERE status <> 'ingetrokken' AND slot_poort = $1
+                  LIMIT 1`,
+                [slotPoort],
+              );
+              if (alBezet.rows[0]) {
+                throw new ConnectFout('MTG_SLOT_POORT_BEZET', 409);
+              }
+              if (metriekPoort === null) {
+                metriekPoort = MTG_METRIEK_POORT_MIN + (slotPoort - MTG_SLOT_POORT_MIN);
+              }
+            } else if (wilSlotStarten) {
+              const bezetRes = await getPool('systeem').query(
                 `SELECT slot_poort FROM app.connect_toegangen
                   WHERE status <> 'ingetrokken' AND slot_poort IS NOT NULL`,
               );
               const bezet = bezetRes.rows.map((r) => Number(r.slot_poort));
               const vrij = kiesVrijeMtgSlotPoorten(bezet);
-              if (vrij) {
-                slotPoort = vrij.slotPoort;
-                metriekPoort = vrij.metriekPoort;
+              if (!vrij) {
+                throw new ConnectFout('MTG_SLOT_POORT_BEZET', 409);
               }
-            } else if (slotPoort !== null && metriekPoort === null) {
-              metriekPoort = 19541 + (slotPoort - 19441);
+              slotPoort = vrij.slotPoort;
+              metriekPoort = vrij.metriekPoort;
             }
 
             const beginStatus = body.directActief === true ? 'actief' : 'wacht_op_bevestiging';
-            const ins = await q(
-              `INSERT INTO app.connect_toegangen
-                (user_id, familie_eigenaar_id, ruimte, apparaat_naam, motor_soort,
-                 geheim_hash, geheim_envelop, slot_poort, metriek_poort, status, sjabloon_code)
-               VALUES ($1, $2, $3, $4, 'mtg-2.3.0', $5, '', $6, $7, $8, $9)
-               RETURNING *`,
-              [
-                user.id,
-                fam.familieEigenaarId,
-                ruimte,
-                apparaatNaam,
-                geheimHash,
-                slotPoort,
-                metriekPoort,
-                beginStatus,
-                sjabloonCode,
-              ],
-            );
-            return ins.rows[0];
+            try {
+              const ins = await q(
+                `INSERT INTO app.connect_toegangen
+                  (user_id, familie_eigenaar_id, ruimte, apparaat_naam, motor_soort,
+                   geheim_hash, geheim_envelop, slot_poort, metriek_poort, status, sjabloon_code)
+                 VALUES ($1, $2, $3, $4, 'mtg-2.3.0', $5, '', $6, $7, $8, $9)
+                 RETURNING *`,
+                [
+                  user.id,
+                  fam.familieEigenaarId,
+                  ruimte,
+                  apparaatNaam,
+                  geheimHash,
+                  slotPoort,
+                  metriekPoort,
+                  beginStatus,
+                  sjabloonCode,
+                ],
+              );
+              return ins.rows[0];
+            } catch (dbErr) {
+              if ((dbErr as { code?: string })?.code === '23505') {
+                throw new ConnectFout('MTG_SLOT_POORT_BEZET', 409);
+              }
+              throw dbErr;
+            }
           });
 
           let slotStatus = null;
           if (wilSlotStarten && opgeslagen.slot_poort !== null && opgeslagen.slot_poort !== undefined) {
-            slotStatus = await startMtgSlot({
-              toegangId: String(opgeslagen.id),
-              geheim,
-              slotPoort: Number(opgeslagen.slot_poort),
-              metriekPoort:
-                opgeslagen.metriek_poort !== null && opgeslagen.metriek_poort !== undefined
-                  ? Number(opgeslagen.metriek_poort)
-                  : undefined,
-            });
+            try {
+              slotStatus = await startMtgSlot({
+                toegangId: String(opgeslagen.id),
+                geheim,
+                slotPoort: Number(opgeslagen.slot_poort),
+                metriekPoort:
+                  opgeslagen.metriek_poort !== null && opgeslagen.metriek_poort !== undefined
+                    ? Number(opgeslagen.metriek_poort)
+                    : undefined,
+              });
+            } catch (startErr) {
+              // Вада №6: прибираємо створений запис у БД, щоб не залишати «сирітський» активний доступ, і повертаємо 503.
+              await inLade({ userId: user.id, ruimte }, (q) =>
+                q(`DELETE FROM app.connect_toegangen WHERE id = $1`, [opgeslagen.id]),
+              ).catch(() =>
+                getPool('systeem')
+                  .query(`DELETE FROM app.connect_toegangen WHERE id = $1`, [opgeslagen.id])
+                  .catch(() => undefined),
+              );
+              await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.uitgegeven', 'failed', {
+                apparaatNaam,
+                slotPoort: opgeslagen.slot_poort ?? null,
+                reden: startErr instanceof MtgKoppelaarFout ? startErr.code : 'MTG_NIET_BESCHIKBAAR',
+              });
+              return error('MTG_NIET_BESCHIKBAAR', 503);
+            }
           }
 
           await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.uitgegeven', 'success', {
@@ -1454,10 +1678,10 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             return upd.rows[0];
           });
 
-          const stopOpId = await stopMtgSlot(toegangId);
+          const stopOpId = await stopMtgSlot(toegangId, toegangId);
           let stopOpPoort = { gestopt: false };
           if (ingetrokken.slot_poort !== null && ingetrokken.slot_poort !== undefined) {
-            stopOpPoort = await stopMtgSlot(Number(ingetrokken.slot_poort));
+            stopOpPoort = await stopMtgSlot(Number(ingetrokken.slot_poort), toegangId);
           }
 
           await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.ingetrokken', 'success', {
@@ -1487,8 +1711,10 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           }
           const hostNaam = schoneTekst(body.hostNaam, 120) || 'localhost';
           const { geheim, geheimHash } = await genereerMtgGeheim(hostNaam);
+          const wilSlotStarten =
+            body.startSlot === true || (body.startSlot !== false && isMtgBinairBeschikbaar());
 
-          const geroteerd = await inLade({ userId: user.id, ruimte }, async (q) => {
+          const { vorigeRij, geroteerd } = await inLade({ userId: user.id, ruimte }, async (q) => {
             const zoek = await q(
               `SELECT * FROM app.connect_toegangen WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
               [toegangId, ruimte],
@@ -1497,6 +1723,18 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             if (!rij) throw new ConnectFout('TOEGANG_NIET_GEVONDEN', 404);
             if (rij.status === 'ingetrokken') {
               throw new ConnectFout('TOEGANG_AL_INGETROKKEN', 409);
+            }
+            const famEigenaar = String(rij.familie_eigenaar_id);
+            await controleerFamilieStopPoortenEnSjabloon(
+              q,
+              ruimte,
+              famEigenaar,
+              famEigenaar === user.id,
+              String(rij.sjabloon_code || ''),
+            );
+            const actievePauze = await zoekActieveKnooppuntPauze(q, ruimte, famEigenaar);
+            if (actievePauze) {
+              throw new ConnectFout('KNOOPPUNT_GEPAUZEERD', 409);
             }
             const upd = await q(
               `UPDATE app.connect_toegangen
@@ -1507,25 +1745,38 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                 RETURNING *`,
               [toegangId, geheimHash],
             );
-            return upd.rows[0];
+            return { vorigeRij: rij, geroteerd: upd.rows[0] };
           });
 
           let slotStatus = null;
           if (
-            body.startSlot !== false &&
-            isMtgBinairBeschikbaar() &&
+            wilSlotStarten &&
             geroteerd.slot_poort !== null &&
             geroteerd.slot_poort !== undefined
           ) {
-            slotStatus = await startMtgSlot({
-              toegangId,
-              geheim,
-              slotPoort: Number(geroteerd.slot_poort),
-              metriekPoort:
-                geroteerd.metriek_poort !== null && geroteerd.metriek_poort !== undefined
-                  ? Number(geroteerd.metriek_poort)
-                  : undefined,
-            });
+            try {
+              slotStatus = await startMtgSlot({
+                toegangId,
+                geheim,
+                slotPoort: Number(geroteerd.slot_poort),
+                metriekPoort:
+                  geroteerd.metriek_poort !== null && geroteerd.metriek_poort !== undefined
+                    ? Number(geroteerd.metriek_poort)
+                    : undefined,
+              });
+            } catch {
+              await inLade({ userId: user.id, ruimte }, (q) =>
+                q(
+                  `UPDATE app.connect_toegangen
+                      SET geheim_hash = $2,
+                          rotatie_volgnummer = $3,
+                          bijgewerkt_op = now()
+                    WHERE id = $1`,
+                  [toegangId, vorigeRij.geheim_hash, vorigeRij.rotatie_volgnummer],
+                ),
+              ).catch(() => undefined);
+              return error('MTG_NIET_BESCHIKBAAR', 503);
+            }
           }
 
           await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.geroteerd', 'success', {
@@ -1580,7 +1831,12 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               [user.id, ruimte, periode.sleutel],
             );
             const huidigeRij = bestaand.rows[0];
-            if (huidigeRij && limietBytes < Number(huidigeRij.gereserveerd_bytes ?? 0)) {
+            if (
+              huidigeRij &&
+              BigInt(limietBytes) <
+                BigInt(String(huidigeRij.gereserveerd_bytes ?? '0')) +
+                  BigInt(String(huidigeRij.verbruikt_bytes ?? '0'))
+            ) {
               throw new ConnectFout('LIMIET_ONDER_GERESERVEERD', 409);
             }
 
@@ -1636,17 +1892,29 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           }
           const knooppuntId = schoneTekst(body.knooppuntId, 80);
 
-          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
-            const fam = await bepaalFamilieContext(
+          const fam = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const ctxFam = await bepaalFamilieContext(
               q,
               user,
               ruimte,
               typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
             );
-            if (fam.rol === 'sponsor') {
+            if (ctxFam.rol === 'sponsor') {
               throw new ConnectFout('ROL_MAG_GEEN_QUOTA_RESERVEREN', 403);
             }
+            const zichtbaar = await q(
+              `SELECT id FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                LIMIT 1`,
+              [ctxFam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            if (!zichtbaar.rows[0]) {
+              throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+            }
+            return ctxFam;
+          });
 
+          const uitkomst = await voerQuotaTransactieUit(user.id, ruimte, fam.rol, async (q) => {
             // Блокування рядка пулу SELECT ... FOR UPDATE на цьому самому клієнті транзакції (T49, TS-09).
             const poolRes = await q(
               `SELECT * FROM app.connect_quota_pools
@@ -1783,17 +2051,32 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           const explicieteVerloopt = naarIso(body.verlooptOpUtc);
           const verlooptOp = explicieteVerloopt ?? new Date(Date.now() + duurSeconden * 1000).toISOString();
 
-          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
-            const fam = await bepaalFamilieContext(
+          const fam = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const ctxFam = await bepaalFamilieContext(
               q,
               user,
               ruimte,
               typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
             );
-            if (fam.rol !== 'eigenaar' && fam.rol !== 'gastheer' && fam.rol !== 'operator') {
+            if (ctxFam.rol !== 'eigenaar' && ctxFam.rol !== 'gastheer' && ctxFam.rol !== 'operator') {
               throw new ConnectFout('ROL_MAG_GEEN_LEASE_AANVRAGEN', 403);
             }
+            // Вада №10: активна пауза вузла блокує видачу нових оренд кодом 409 KNOOPPUNT_GEPAUZEERD.
+            const actievePauze = await zoekActieveKnooppuntPauze(q, ruimte, ctxFam.familieEigenaarId);
+            if (actievePauze) {
+              throw new ConnectFout('KNOOPPUNT_GEPAUZEERD', 409);
+            }
+            const zichtbaar = await q(
+              `SELECT id FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                LIMIT 1`,
+              [ctxFam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            if (!zichtbaar.rows[0]) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+            return ctxFam;
+          });
 
+          const uitkomst = await voerQuotaTransactieUit(user.id, ruimte, fam.rol, async (q) => {
             const poolRes = await q(
               `SELECT * FROM app.connect_quota_pools
                 WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
@@ -1900,14 +2183,28 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           const leaseSleutel = schoneTekst(body.leaseSleutel, 120);
           const leaseId = schoneTekst(body.leaseId, 80);
 
+          const fam = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const ctxFam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (ctxFam.rol !== 'eigenaar' && ctxFam.rol !== 'gastheer' && ctxFam.rol !== 'operator') {
+              throw new ConnectFout('ROL_MAG_GEEN_LEASE_AFSTEMMEN', 403);
+            }
+            const zichtbaar = await q(
+              `SELECT id FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                LIMIT 1`,
+              [ctxFam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            if (!zichtbaar.rows[0]) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+            return ctxFam;
+          });
+
           if (body.bevries === true && (leaseSleutel || UUID_RE.test(leaseId))) {
-            const bevroren = await inLade({ userId: user.id, ruimte }, async (q) => {
-              const fam = await bepaalFamilieContext(
-                q,
-                user,
-                ruimte,
-                typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
-              );
+            const bevroren = await voerQuotaTransactieUit(user.id, ruimte, fam.rol, async (q) => {
               const poolRes = await q(
                 `SELECT * FROM app.connect_quota_pools
                   WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
@@ -1962,13 +2259,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             return error('LEASE_VERBRUIKT_BYTES_ONGELDIG', 400);
           }
 
-          const afgestemd = await inLade({ userId: user.id, ruimte }, async (q) => {
-            const fam = await bepaalFamilieContext(
-              q,
-              user,
-              ruimte,
-              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
-            );
+          const afgestemd = await voerQuotaTransactieUit(user.id, ruimte, fam.rol, async (q) => {
             const poolRes = await q(
               `SELECT * FROM app.connect_quota_pools
                 WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
@@ -2004,10 +2295,19 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               };
             }
 
-            const maxLeaseBytes = Number(lease.lease_bytes ?? 0);
-            if (verbruiktBytes > maxLeaseBytes) {
+            const maxLeaseBig = BigInt(String(lease.lease_bytes ?? '0'));
+            const gevraagdVerbruiktBig = BigInt(verbruiktBytes);
+            if (gevraagdVerbruiktBig > maxLeaseBig) {
               throw new ConnectFout('LEASE_VERBRUIK_OVERSCHRIJDT_DEEL', 409);
             }
+
+            // Вада №5: враховуємо байти, вже перенесені з gereserveerd_bytes у verbruikt_bytes через /gebruik/interval під час оренди.
+            const alViaIntervalBig = BigInt(String(lease.verbruikt_bytes ?? '0'));
+            const eindLeaseVerbruikBig =
+              gevraagdVerbruiktBig > alViaIntervalBig ? gevraagdVerbruiktBig : alViaIntervalBig;
+            const nogGereserveerdVanLeaseBig =
+              maxLeaseBig > alViaIntervalBig ? maxLeaseBig - alViaIntervalBig : 0n;
+            const extraVerbruikBijAfstemmenBig = eindLeaseVerbruikBig - alViaIntervalBig;
 
             const updLease = await q(
               `UPDATE app.connect_knooppunt_leases
@@ -2017,17 +2317,17 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                       user_id = $3
                 WHERE id = $1
                 RETURNING *`,
-              [lease.id, verbruiktBytes, user.id],
+              [lease.id, eindLeaseVerbruikBig.toString(), user.id],
             );
 
             const updPool = await q(
               `UPDATE app.connect_quota_pools
-                  SET gereserveerd_bytes = GREATEST(0, gereserveerd_bytes - $2),
-                      verbruikt_bytes = verbruikt_bytes + $3,
+                  SET gereserveerd_bytes = GREATEST(0, gereserveerd_bytes - $2::bigint),
+                      verbruikt_bytes = verbruikt_bytes + $3::bigint,
                       bijgewerkt_op = now()
                 WHERE id = $1
                 RETURNING *`,
-              [pool.id, maxLeaseBytes, verbruiktBytes],
+              [pool.id, nogGereserveerdVanLeaseBig.toString(), extraVerbruikBijAfstemmenBig.toString()],
             );
 
             const alleLeases = await q(
@@ -2085,17 +2385,33 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             return error('INTERVAL_PERIODE_ONGELDIG', 400);
           }
 
-          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
-            const fam = await bepaalFamilieContext(
+          const explicieteLeaseId = schoneTekst(body.leaseId, 80);
+          const explicieteLeaseSleutel = schoneTekst(body.leaseSleutel, 120);
+          if (explicieteLeaseId && !UUID_RE.test(explicieteLeaseId)) {
+            return error('LEASE_ID_ONGELDIG', 400);
+          }
+
+          const fam = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const ctxFam = await bepaalFamilieContext(
               q,
               user,
               ruimte,
               typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
             );
-            if (fam.rol === 'sponsor') {
+            if (ctxFam.rol === 'sponsor') {
               throw new ConnectFout('ROL_MAG_GEEN_INTERVAL_MELDEN', 403);
             }
+            const zichtbaar = await q(
+              `SELECT id FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                LIMIT 1`,
+              [ctxFam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            if (!zichtbaar.rows[0]) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+            return ctxFam;
+          });
 
+          const uitkomst = await voerQuotaTransactieUit(user.id, ruimte, fam.rol, async (q) => {
             const poolRes = await q(
               `SELECT * FROM app.connect_quota_pools
                 WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
@@ -2104,6 +2420,25 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             );
             const pool = poolRes.rows[0];
             if (!pool) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+
+            const reedsBestaand = await q(
+              `SELECT * FROM app.connect_gebruik_intervallen
+                WHERE knooppunt_id = $1 AND boot_id = $2 AND volgnummer = $3
+                LIMIT 1`,
+              [knooppuntId, bootId, volgnummer],
+            );
+            if (reedsBestaand.rows[0]) {
+              const leasesRes = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                herhaald: true,
+                aangerekendBytes: 0,
+                interval: reedsBestaand.rows[0],
+                ...bouwQuotaWeergave(pool, leasesRes.rows),
+              };
+            }
 
             // Якщо передано кумулятивний лічильник у межах того самого boot_id, стійко обробляємо можливе скидання в 0 (T16).
             let deltaRx = ruwRx;
@@ -2124,6 +2459,94 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               deltaRx = ruwRx >= somRx ? ruwRx - somRx : ruwRx;
               deltaTx = ruwTx >= somTx ? ruwTx - somTx : ruwTx;
               deltaKlant = ruwKlant >= somKlant ? ruwKlant - somKlant : ruwKlant;
+            }
+
+            const aangerekendBytes = deltaKlant > 0 ? deltaKlant : deltaRx + deltaTx;
+
+            // Вада №5: узгодження інтервалу з активними та вже звіреними орендами (leases), щоб байти не списувалися двічі.
+            const kandidaatLeasesRes = explicieteLeaseId
+              ? await q(
+                  `SELECT * FROM app.connect_knooppunt_leases
+                    WHERE pool_id = $1 AND id = $2
+                    FOR UPDATE`,
+                  [pool.id, explicieteLeaseId],
+                )
+              : explicieteLeaseSleutel
+                ? await q(
+                    `SELECT * FROM app.connect_knooppunt_leases
+                      WHERE pool_id = $1 AND lease_sleutel = $2
+                      FOR UPDATE`,
+                    [pool.id, explicieteLeaseSleutel],
+                  )
+                : await q(
+                    `SELECT * FROM app.connect_knooppunt_leases
+                      WHERE pool_id = $1 AND knooppunt_id = $2
+                      ORDER BY aangemaakt_op ASC
+                      FOR UPDATE`,
+                    [pool.id, knooppuntId],
+                  );
+
+            if ((explicieteLeaseId || explicieteLeaseSleutel) && kandidaatLeasesRes.rows.length === 0) {
+              throw new ConnectFout('LEASE_NIET_GEVONDEN', 404);
+            }
+
+            let restant = BigInt(aangerekendBytes);
+            let totaalUitActieveLease = 0n;
+            const leaseMutaties: Array<{ id: string; nieuwVerbruikt: bigint; nieuwGedekt: bigint }> = [];
+
+            if (explicieteLeaseId || explicieteLeaseSleutel) {
+              for (const ls of kandidaatLeasesRes.rows) {
+                if (restant <= 0n) break;
+                if (String(ls.status) !== 'afgestemd') continue;
+                const lsVerbruikt = BigInt(String(ls.verbruikt_bytes ?? '0'));
+                const lsGedekt = BigInt(String(ls.interval_gedekt_bytes ?? '0'));
+                if (lsVerbruikt > lsGedekt) {
+                  const vrijGedekt = lsVerbruikt - lsGedekt;
+                  const neem = restant < vrijGedekt ? restant : vrijGedekt;
+                  restant -= neem;
+                  leaseMutaties.push({
+                    id: String(ls.id),
+                    nieuwVerbruikt: lsVerbruikt,
+                    nieuwGedekt: lsGedekt + neem,
+                  });
+                }
+              }
+            }
+
+            for (const ls of kandidaatLeasesRes.rows) {
+              if (restant <= 0n) break;
+              const st = String(ls.status);
+              if (st !== 'actief' && st !== 'bevroren') continue;
+              const lsMax = BigInt(String(ls.lease_bytes ?? '0'));
+              const lsVerbruikt = BigInt(String(ls.verbruikt_bytes ?? '0'));
+              const lsGedekt = BigInt(String(ls.interval_gedekt_bytes ?? '0'));
+              if (lsMax > lsVerbruikt) {
+                const vrijOpLease = lsMax - lsVerbruikt;
+                const neem = restant < vrijOpLease ? restant : vrijOpLease;
+                restant -= neem;
+                totaalUitActieveLease += neem;
+                const nieuwVerbruikt = lsVerbruikt + neem;
+                const nieuwGedekt = lsGedekt + neem <= lsMax ? lsGedekt + neem : lsMax;
+                leaseMutaties.push({
+                  id: String(ls.id),
+                  nieuwVerbruikt,
+                  nieuwGedekt,
+                });
+              }
+            }
+
+            const limietBig = BigInt(String(pool.limiet_bytes ?? '0'));
+            const huidigGereserveerdBig = BigInt(String(pool.gereserveerd_bytes ?? '0'));
+            const huidigVerbruiktBig = BigInt(String(pool.verbruikt_bytes ?? '0'));
+            const nieuwGereserveerdBig =
+              huidigGereserveerdBig > totaalUitActieveLease
+                ? huidigGereserveerdBig - totaalUitActieveLease
+                : 0n;
+            const extraPoolVerbruikBig = totaalUitActieveLease + restant;
+            const nieuwVerbruiktBig = huidigVerbruiktBig + extraPoolVerbruikBig;
+
+            if (nieuwVerbruiktBig + nieuwGereserveerdBig > limietBig) {
+              throw new ConnectFout('QUOTA_OVERSCHREDEN', 409);
             }
 
             const ins = await q(
@@ -2168,14 +2591,24 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               };
             }
 
-            const aangerekendBytes = deltaKlant > 0 ? deltaKlant : deltaRx + deltaTx;
+            for (const mut of leaseMutaties) {
+              await q(
+                `UPDATE app.connect_knooppunt_leases
+                    SET verbruikt_bytes = $2::bigint,
+                        interval_gedekt_bytes = $3::bigint
+                  WHERE id = $1`,
+                [mut.id, mut.nieuwVerbruikt.toString(), mut.nieuwGedekt.toString()],
+              );
+            }
+
             const updPool = await q(
               `UPDATE app.connect_quota_pools
-                  SET verbruikt_bytes = verbruikt_bytes + $2,
+                  SET gereserveerd_bytes = $2::bigint,
+                      verbruikt_bytes = $3::bigint,
                       bijgewerkt_op = now()
                 WHERE id = $1
                 RETURNING *`,
-              [pool.id, aangerekendBytes],
+              [pool.id, nieuwGereserveerdBig.toString(), nieuwVerbruiktBig.toString()],
             );
             const leasesRes = await q(
               `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
@@ -2183,7 +2616,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             );
             return {
               herhaald: false,
-              aangerekendBytes,
+              aangerekendBytes: Number(extraPoolVerbruikBig),
               interval: ins.rows[0],
               ...bouwQuotaWeergave(updPool.rows[0], leasesRes.rows),
             };
@@ -2223,6 +2656,74 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
     // -------------------------------------------------------------------------
     // 5. Локальна пауза домашнього вузла з повторостійкою синхронізацією (T04, T08, T14)
     // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/knooppunt/status': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const stand = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol === 'sponsor') {
+              return {
+                ok: true,
+                rol: fam.rol,
+                familieEigenaarId: fam.familieEigenaarId,
+                gepauzeerd: false,
+                knooppuntGepauzeerd: false,
+                knooppuntVerbonden: false,
+                knooppuntId: '',
+                thuisVoorrangActief: false,
+                actievePauze: null,
+                pauzes: [],
+              };
+            }
+            const pauzesRes = await q(
+              `SELECT * FROM app.connect_knooppunt_pauzes
+                WHERE ruimte = $1 AND familie_eigenaar_id = $2
+                ORDER BY gepauzeerd_op_utc DESC LIMIT 25`,
+              [ruimte, fam.familieEigenaarId],
+            );
+            const actievenRes = await q(
+              `SELECT serie_code, status FROM app.connect_actieven
+                WHERE ruimte = $1 AND eigenaar_user_id = $2
+                ORDER BY aangemaakt_op DESC LIMIT 10`,
+              [ruimte, fam.familieEigenaarId],
+            );
+            const pauzes = pauzesRes.rows.map(pauzeVoorWeergave);
+            const actievePauze = pauzes.find((item) => item.actief) ?? null;
+            const heeftActiefApparaat = actievenRes.rows.some(
+              (a) => a.status === 'actief' || a.status === 'gepauzeerd',
+            );
+            const gepauzeerd = Boolean(
+              actievePauze || actievenRes.rows.some((a) => a.status === 'gepauzeerd'),
+            );
+            const knooppuntId =
+              actievePauze?.knooppuntId ||
+              pauzes[0]?.knooppuntId ||
+              (actievenRes.rows[0]?.serie_code ? String(actievenRes.rows[0].serie_code) : '');
+            return {
+              ok: true,
+              rol: fam.rol,
+              familieEigenaarId: fam.familieEigenaarId,
+              gepauzeerd,
+              knooppuntGepauzeerd: gepauzeerd,
+              knooppuntVerbonden: heeftActiefApparaat,
+              knooppuntId,
+              thuisVoorrangActief: Boolean(actievePauze?.thuisVoorrangActief),
+              actievePauze,
+              pauzes,
+            };
+          });
+          return json(stand);
+        }),
+    ],
+
     'POST /api/owner/verbinden/knooppunt/pauze': [
       async (ctx) =>
         behandelConnectFout(async () => {
@@ -2230,23 +2731,25 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           if (!p.ok) return p.res;
           const { user, body, ruimte } = p;
 
-          const knooppuntId = schoneTekst(body.knooppuntId, 80) || 'thuis-knooppunt-01';
+          const explicieteKnooppuntId = schoneTekst(body.knooppuntId, 80);
+          const knooppuntId = explicieteKnooppuntId || 'thuis-knooppunt-01';
           if (!KNOOPPUNT_ID_RE.test(knooppuntId)) {
             return error('KNOOPPUNT_ID_ONGELDIG', 400);
           }
-          const bronGebeurtenisId =
-            schoneTekst(body.bronGebeurtenisId ?? body.eventId, 120) || `pauze-${randomUUID()}`;
+          const explicieteBronId = schoneTekst(body.bronGebeurtenisId ?? body.eventId, 120);
+          const bronGebeurtenisId = explicieteBronId || `pauze-${randomUUID()}`;
           if (bronGebeurtenisId.length < 2) {
             return error('BRON_GEBEURTENIS_ID_ONGELDIG', 400);
           }
           const reden = schoneTekst(body.reden, 300) || 'Локальна пауза домашнього вузла';
           const gepauzeerdOpUtc = naarIso(body.gepauzeerdOpUtc) ?? new Date().toISOString();
-          const verlooptOpUtc = naarIso(body.verlooptOpUtc);
+          const verlooptOpUtc = naarIso(body.verlooptOpUtc ?? body.verlooptOp);
           const alVerlopen = verlooptOpUtc ? Date.parse(verlooptOpUtc) <= Date.now() : false;
-          const hervatOpUtc =
-            body.hervat === true
-              ? naarIso(body.hervatOpUtc) ?? new Date().toISOString()
-              : naarIso(body.hervatOpUtc) ?? (alVerlopen ? verlooptOpUtc : null);
+          const wilHervatten = body.hervat === true || body.actief === false;
+          const hervatOpUtc = wilHervatten
+            ? naarIso(body.hervatOpUtc) ?? new Date().toISOString()
+            : naarIso(body.hervatOpUtc) ?? (alVerlopen ? verlooptOpUtc : null);
+          const isActief = !wilHervatten && !hervatOpUtc && !alVerlopen;
           const thuisVoorrangActief = body.thuisVoorrangActief === true;
 
           const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
@@ -2260,11 +2763,69 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               throw new ConnectFout('ALLEEN_GASTHEER_OF_EIGENAAR', 403);
             }
 
+            if (wilHervatten && !explicieteBronId) {
+              const hervatRes = await q(
+                `UPDATE app.connect_knooppunt_pauzes
+                    SET actief = false,
+                        hervat_op_utc = COALESCE(hervat_op_utc, $3)
+                  WHERE ruimte = $1
+                    AND familie_eigenaar_id = $2
+                    AND COALESCE(actief, true) = true
+                    AND (hervat_op_utc IS NULL OR hervat_op_utc > now())
+                    AND ($4 = '' OR knooppunt_id = $4)
+                  RETURNING *`,
+                [ruimte, fam.familieEigenaarId, hervatOpUtc, explicieteKnooppuntId],
+              );
+              if (hervatRes.rows[0]) {
+                return {
+                  herhaald: false,
+                  familieEigenaarId: fam.familieEigenaarId,
+                  pauze: hervatRes.rows[0],
+                };
+              }
+              const alleHervatRes = await q(
+                `UPDATE app.connect_knooppunt_pauzes
+                    SET actief = false,
+                        hervat_op_utc = COALESCE(hervat_op_utc, $3)
+                  WHERE ruimte = $1
+                    AND familie_eigenaar_id = $2
+                    AND COALESCE(actief, true) = true
+                    AND (hervat_op_utc IS NULL OR hervat_op_utc > now())
+                  RETURNING *`,
+                [ruimte, fam.familieEigenaarId, hervatOpUtc],
+              );
+              if (alleHervatRes.rows[0]) {
+                return {
+                  herhaald: false,
+                  familieEigenaarId: fam.familieEigenaarId,
+                  pauze: alleHervatRes.rows[0],
+                };
+              }
+            }
+
+            if (wilHervatten && explicieteBronId) {
+              const updBestaand = await q(
+                `UPDATE app.connect_knooppunt_pauzes
+                    SET actief = false,
+                        hervat_op_utc = COALESCE(hervat_op_utc, $3)
+                  WHERE knooppunt_id = $1 AND bron_gebeurtenis_id = $2
+                  RETURNING *`,
+                [knooppuntId, explicieteBronId, hervatOpUtc],
+              );
+              if (updBestaand.rows[0]) {
+                return {
+                  herhaald: false,
+                  familieEigenaarId: fam.familieEigenaarId,
+                  pauze: updBestaand.rows[0],
+                };
+              }
+            }
+
             const ins = await q(
               `INSERT INTO app.connect_knooppunt_pauzes
-                (user_id, familie_eigenaar_id, ruimte, knooppunt_id, gepauzeerd_op_utc,
+                (user_id, familie_eigenaar_id, ruimte, knooppunt_id, actief, gepauzeerd_op_utc,
                  hervat_op_utc, reden, thuis_voorrang_actief, verloopt_op_utc, bron_gebeurtenis_id)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
                ON CONFLICT (knooppunt_id, bron_gebeurtenis_id) DO NOTHING
                RETURNING *`,
               [
@@ -2272,6 +2833,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
                 fam.familieEigenaarId,
                 ruimte,
                 knooppuntId,
+                isActief,
                 gepauzeerdOpUtc,
                 hervatOpUtc,
                 reden,
@@ -2282,7 +2844,11 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             );
 
             if (ins.rows[0]) {
-              return { herhaald: false, pauze: ins.rows[0] };
+              return {
+                herhaald: false,
+                familieEigenaarId: fam.familieEigenaarId,
+                pauze: ins.rows[0],
+              };
             }
 
             const bestaand = await q(
@@ -2296,27 +2862,61 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
               throw new ConnectFout('PAUZE_CONFLICT', 409);
             }
 
-            if (hervatOpUtc && !gevonden.hervat_op_utc) {
+            if (hervatOpUtc && (!gevonden.hervat_op_utc || gevonden.actief !== false)) {
               const upd = await q(
                 `UPDATE app.connect_knooppunt_pauzes
-                    SET hervat_op_utc = $2
+                    SET actief = false,
+                        hervat_op_utc = COALESCE(hervat_op_utc, $2)
                   WHERE id = $1
                   RETURNING *`,
                 [gevonden.id, hervatOpUtc],
               );
-              return { herhaald: false, pauze: upd.rows[0] ?? gevonden };
+              return {
+                herhaald: false,
+                familieEigenaarId: fam.familieEigenaarId,
+                pauze: upd.rows[0] ?? gevonden,
+              };
             }
 
-            return { herhaald: true, pauze: gevonden };
+            return {
+              herhaald: true,
+              familieEigenaarId: fam.familieEigenaarId,
+              pauze: gevonden,
+            };
           });
+
+          // Вада №10: при ввімкненні активної паузи зупиняємо всі живі транспортні слоти цієї родини.
+          let gestopteSlotenAantal = 0;
+          const pauzeWeergave = pauzeVoorWeergave(uitkomst.pauze);
+          if (pauzeWeergave.actief) {
+            const actieveToegangen = await getPool('systeem').query(
+              `SELECT id, slot_poort FROM app.connect_toegangen
+                WHERE ruimte = $1
+                  AND familie_eigenaar_id = $2
+                  AND status <> 'ingetrokken'
+                  AND slot_poort IS NOT NULL`,
+              [ruimte, uitkomst.familieEigenaarId],
+            );
+            for (const rij of actieveToegangen.rows) {
+              const tid = String(rij.id);
+              const s1 = await stopMtgSlot(tid, tid);
+              const s2 =
+                rij.slot_poort !== null && rij.slot_poort !== undefined
+                  ? await stopMtgSlot(Number(rij.slot_poort), tid)
+                  : { gestopt: false };
+              if (s1.gestopt || s2.gestopt) gestopteSlotenAantal += 1;
+            }
+          }
 
           if (!uitkomst.herhaald) {
             await deps.audit(user.id, 'owner.ecosysteem.verbinden.knooppunt.pauze', 'success', {
               pauzeId: String(uitkomst.pauze.id),
               knooppuntId,
               bronGebeurtenisId,
+              actief: pauzeWeergave.actief,
               thuisVoorrangActief,
               verlopen: alVerlopen,
+              gestopteSlotenAantal,
             });
           }
 
@@ -2324,7 +2924,8 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             ok: true,
             herhaald: uitkomst.herhaald,
             verlopen: alVerlopen,
-            pauze: pauzeVoorWeergave(uitkomst.pauze),
+            gestopteSlotenAantal,
+            pauze: pauzeWeergave,
           });
         }),
     ],
@@ -2829,9 +3430,10 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           });
 
           for (const rij of uitkomst.ingetrokkenToegangen) {
-            await stopMtgSlot(String(rij.id));
+            const tid = String(rij.id);
+            await stopMtgSlot(tid, tid);
             if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
-              await stopMtgSlot(Number(rij.slot_poort));
+              await stopMtgSlot(Number(rij.slot_poort), tid);
             }
           }
 
@@ -2974,7 +3576,14 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             return error('NIEUWE_OPERATOR_VEREIST', 400);
           }
 
-          const verwachteBalansSha256 = schoneTekst(body.verwachteBalansSha256, 64).toLowerCase();
+          // Вада №8: обов’язковий непорожній 64-символьний шістнадцятковий verwachteBalansSha256.
+          const ruweVerwachteSha =
+            typeof body.verwachteBalansSha256 === 'string'
+              ? body.verwachteBalansSha256.trim().toLowerCase()
+              : '';
+          if (!/^[0-9a-f]{64}$/.test(ruweVerwachteSha)) {
+            return error('VERWACHTE_BALANS_SHA256_VEREIST', 400);
+          }
 
           // Крок 1: перевіряємо права поточного викликача (eigenaar або чинний невідкликаний operator) під RLS mijnruimte_app.
           const machtiging = await inLade({ userId: user.id, ruimte }, async (q) => {
@@ -3013,8 +3622,21 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             };
           });
 
-          if (verwachteBalansSha256 && verwachteBalansSha256 !== machtiging.balansSha256) {
-            return error('QUOTA_CHECKSUM_AFWIJKING', 409);
+          const checksumKlopt = timingSafeEqual(
+            Buffer.from(ruweVerwachteSha, 'hex'),
+            Buffer.from(machtiging.balansSha256, 'hex'),
+          );
+          if (!checksumKlopt) {
+            return json(
+              {
+                ok: false,
+                error: 'BALANS_CHECKSUM_AFWIJKING',
+                code: 'BALANS_CHECKSUM_AFWIJKING',
+                reasonCode: 'QUOTA_CHECKSUM_AFWIJKING',
+                checksumGeverifieerd: false,
+              },
+              409,
+            );
           }
 
           // Крок 2: атомарна передача зміни новому оператору Б із відкликанням усіх попередніх операторів А (T61).
@@ -3081,23 +3703,24 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
           }
 
           for (const rij of ingetrokkenToegangen) {
-            await stopMtgSlot(String(rij.id));
+            const tid = String(rij.id);
+            await stopMtgSlot(tid, tid);
             if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
-              await stopMtgSlot(Number(rij.slot_poort));
+              await stopMtgSlot(Number(rij.slot_poort), tid);
             }
           }
 
           await alsSysteem(() =>
             gebruikerVeldenZetten(
               nieuweOperatorUserId,
-              { status: 'approved', updatedAt: Date.now() },
+              { status: 'approved', role: 'member', accessLevel: 'full', updatedAt: Date.now() },
               { alsStatus: 'new' },
             ),
           );
           await alsSysteem(() =>
             gebruikerVeldenZetten(
               nieuweOperatorUserId,
-              { status: 'approved', updatedAt: Date.now() },
+              { status: 'approved', role: 'member', accessLevel: 'full', updatedAt: Date.now() },
               { alsStatus: 'pending' },
             ),
           );
@@ -3116,7 +3739,7 @@ export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): Router
             ingetrokkenOperatoren,
             ingetrokkenToegangenAantal: ingetrokkenToegangen.length,
             balansSha256: machtiging.balansSha256,
-            checksumGeverifieerd: true,
+            checksumGeverifieerd: checksumKlopt,
           });
         }),
     ],

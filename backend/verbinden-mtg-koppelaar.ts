@@ -50,7 +50,31 @@ export function mtgWerkmapPad(): string {
   return gekozen;
 }
 
+export type MtgTestSlotProces = {
+  pid: number | null;
+   readonly exitCode: number | null;
+   readonly killed: boolean;
+  kill: () => void;
+  once: (gebeurtenis: 'exit', luisteraar: () => void) => void;
+};
+
+type MtgTestRunnerFn = (invoer: {
+  toegangId: string;
+  slotPoort: number;
+  metriekPoort: number;
+  tomlPad: string;
+  geheim: string;
+}) => MtgTestSlotProces;
+
+let actieveTestRunner: MtgTestRunnerFn | null = null;
+
+/** Лише для модульних випробувань без запуску зовнішнього виконуваного файла mtg на диску. */
+export function zetMtgTestRunner(runner: MtgTestRunnerFn | null): void {
+  actieveTestRunner = runner;
+}
+
 export function isMtgBinairBeschikbaar(): boolean {
+  if (actieveTestRunner !== null) return true;
   try {
     return existsSync(mtgBinairPad());
   } catch {
@@ -114,7 +138,7 @@ type ActieveSlot = {
   slotPoort: number;
   metriekPoort: number;
   tomlPad: string;
-  proces: ChildProcess;
+  proces: ChildProcess | MtgTestSlotProces;
   gestartOp: string;
   laatsteStderr: string;
 };
@@ -255,7 +279,7 @@ async function wachtOpTcpPoortStand(
   poort: number,
   gewenstOpen: boolean,
   maxWachtMs: number,
-  proces?: ChildProcess,
+  proces?: ChildProcess | MtgTestSlotProces,
 ): Promise<boolean> {
   const deadline = Date.now() + maxWachtMs;
   while (Date.now() < deadline) {
@@ -324,23 +348,23 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
   }
 
   const binair = mtgBinairPad();
-  if (!existsSync(binair)) {
+  if (actieveTestRunner === null && !existsSync(binair)) {
     throw new MtgKoppelaarFout('MTG_BINAIR_ONTBREEKT', 503);
   }
 
   const bestaandeOpPoort = actieveSlotenPerPoort.get(slotPoort);
   if (bestaandeOpPoort && bestaandeOpPoort.toegangId !== toegangId) {
-    if (bestaandeOpPoort.proces.exitCode === null) {
+    if (bestaandeOpPoort.proces.exitCode === null && !bestaandeOpPoort.proces.killed) {
       throw new MtgKoppelaarFout('MTG_SLOT_POORT_BEZET', 409);
     }
     actieveSlotenPerPoort.delete(slotPoort);
   }
   if (bestaandeOpPoort && bestaandeOpPoort.toegangId === toegangId) {
-    await stopMtgSlot(toegangId);
+    await stopMtgSlot(slotPoort, toegangId);
   }
   const oudePoortVoorToegang = poortPerToegangId.get(toegangId);
   if (oudePoortVoorToegang !== undefined && oudePoortVoorToegang !== slotPoort) {
-    await stopMtgSlot(toegangId);
+    await stopMtgSlot(oudePoortVoorToegang, toegangId);
   }
 
   const werkmap = mtgWerkmapPad();
@@ -349,20 +373,30 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
   const tomlInhoud = bouwSlotToml(geheim, slotPoort, metriekPoort);
   writeFileSync(tomlPad, tomlInhoud, { encoding: 'utf8' });
 
-  let proces: ChildProcess;
+  let proces: ChildProcess | MtgTestSlotProces;
   try {
-    proces = spawn(binair, ['run', tomlPad], {
-      windowsHide: true,
-      stdio: ['ignore', 'ignore', 'pipe'],
-      env: {
-        ...process.env,
-        TEMP: werkmap,
-        TMP: werkmap,
-      },
-    });
+    if (actieveTestRunner !== null) {
+      proces = actieveTestRunner({
+        toegangId,
+        slotPoort,
+        metriekPoort,
+        tomlPad,
+        geheim,
+      });
+    } else {
+      proces = spawn(binair, ['run', tomlPad], {
+        windowsHide: true,
+        stdio: ['ignore', 'ignore', 'pipe'],
+        env: {
+          ...process.env,
+          TEMP: werkmap,
+          TMP: werkmap,
+        },
+      });
+    }
   } catch (err) {
     wisTomlVeilig(tomlPad);
-    throw new MtgKoppelaarFout('MTG_START_MISLUKT', 500, (err as Error)?.message);
+    throw new MtgKoppelaarFout('MTG_NIET_BESCHIKBAAR', 503, (err as Error)?.message);
   }
 
   const slot: ActieveSlot = {
@@ -375,9 +409,11 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
     laatsteStderr: '',
   };
 
-  proces.stderr?.on('data', (chunk: Buffer) => {
-    slot.laatsteStderr = (slot.laatsteStderr + chunk.toString('utf8')).slice(-1024);
-  });
+  if ('stderr' in proces && proces.stderr) {
+    proces.stderr.on('data', (chunk: Buffer) => {
+      slot.laatsteStderr = (slot.laatsteStderr + chunk.toString('utf8')).slice(-1024);
+    });
+  }
 
   proces.once('exit', () => {
     wisTomlVeilig(tomlPad);
@@ -399,7 +435,7 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
     } catch {
       // Процес уже завершився.
     }
-    throw new MtgKoppelaarFout('MTG_POORT_NIET_GEOPEND', 502, slot.laatsteStderr || 'MTG_POORT_NIET_GEOPEND');
+    throw new MtgKoppelaarFout('MTG_NIET_BESCHIKBAAR', 503, slot.laatsteStderr || 'MTG_POORT_NIET_GEOPEND');
   }
 
   actieveSlotenPerPoort.set(slotPoort, slot);
@@ -433,13 +469,35 @@ function zoekSlot(toegangIdOfPoort: string | number): ActieveSlot | undefined {
 
 export async function stopMtgSlot(
   toegangIdOrPoort: string | number,
-): Promise<{ gestopt: boolean; toegangId: string | null; slotPoort: number | null }> {
+  verwachtToegangId?: string,
+): Promise<{
+  gestopt: boolean;
+  toegangId: string | null;
+  slotPoort: number | null;
+  geweigerdVreemdeToegang?: boolean;
+}> {
+  const verwacht = typeof verwachtToegangId === 'string' ? verwachtToegangId.trim() : '';
   const slot = zoekSlot(toegangIdOrPoort);
   if (!slot) {
-    if (typeof toegangIdOrPoort === 'number' && toegangIdOrPoort >= MTG_SLOT_POORT_MIN && toegangIdOrPoort <= MTG_SLOT_POORT_MAX) {
+    if (
+      typeof toegangIdOrPoort === 'number' &&
+      toegangIdOrPoort >= MTG_SLOT_POORT_MIN &&
+      toegangIdOrPoort <= MTG_SLOT_POORT_MAX &&
+      !actieveSlotenPerPoort.has(toegangIdOrPoort)
+    ) {
       wisTomlVeilig(path.join(mtgWerkmapPad(), `slot-${toegangIdOrPoort}.toml`));
     }
     return { gestopt: false, toegangId: null, slotPoort: null };
+  }
+
+  // Сувора прив’язка слота до toegangId: відкликання в одній родині ніколи не зупинить живий слот іншого toegangId.
+  if (verwacht && slot.toegangId !== verwacht) {
+    return {
+      gestopt: false,
+      toegangId: null,
+      slotPoort: null,
+      geweigerdVreemdeToegang: true,
+    };
   }
 
   const { toegangId, slotPoort, tomlPad, proces } = slot;
