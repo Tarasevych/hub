@@ -325,9 +325,10 @@ export const STANDAARD_RP = Object.freeze({ rpId: "tarasevych.com", origins: Obj
 /** rpId van vóór 2026-10-09 (alleen admin). Een leeg root-bestand met deze waarde mag automatisch naar STANDAARD_RP. */
 export const OUDE_RP_ID = "admin.tarasevych.com";
 
-/** Hoort deze origin bij deze rpId (https, host = rpId of een subdomein ervan)? */
+/** Hoort deze origin bij deze rpId (https zonder poort/pad voor echte domeinen; http(s)://localhost(:poort) uitsluitend bij rpId === 'localhost', W3C WebAuthn L2 §13.3.3)? */
 export function originHoortBijRp(origin, rpId) {
   let u; try { u = new URL(String(origin)); } catch { return false; }
+  if (rpId === "localhost" && u.hostname === "localhost" && (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password && u.pathname === "/" && `${u.protocol}//localhost${u.port ? `:${u.port}` : ""}` === String(origin)) return true;
   if (u.protocol !== "https:" || u.port || u.pathname !== "/" || `https://${u.hostname}` !== String(origin)) return false;
   return u.hostname === rpId || u.hostname.endsWith(`.${rpId}`);
 }

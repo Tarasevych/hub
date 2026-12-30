@@ -19,6 +19,7 @@ import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 import {COOKIE_SCOPE} from './uitrol-identiteit';
 
 export const AANMELD_BINDING_PREFIX='__Secure-tsv_aanmeld_binding_';
+export const LOKAAL_AANMELD_BINDING_PREFIX='tsv_aanmeld_binding_';
 /** Even lang als de langste aanmeldtransactie (redirect: 10 min) plus marge. */
 const MAX_AGE_S=15*60;
 const FORMAAT=/^[A-Za-z0-9_-]{43}$/;
@@ -28,10 +29,10 @@ const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 const bindingVan=(transactionHash:string,tabHash:string,waarde:string)=>sha(`tsv-aanmeld-binding-v2|${transactionHash}|${tabHash}|${waarde}`);
 
 /** Cookienaam voor één transactie: vast voorvoegsel + eerste 16 hex van de transactiehash. */
-export function aanmeldBindingCookieNaam(transactionHash:unknown):string{
+export function aanmeldBindingCookieNaam(transactionHash:unknown,lokaal=false):string{
   const hash=String(transactionHash||'');
   if(!HASH.test(hash))throw new Error('LOGIN_BINDING_TRANSACTION_INVALID');
-  return `${AANMELD_BINDING_PREFIX}${hash.slice(0,16)}`;
+  return `${lokaal?LOKAAL_AANMELD_BINDING_PREFIX:AANMELD_BINDING_PREFIX}${hash.slice(0,16)}`;
 }
 
 function cookieWaarde(event:Record<string,unknown>,naam:string):string{
@@ -47,33 +48,34 @@ function cookieWaarde(event:Record<string,unknown>,naam:string):string{
   }
   return '';
 }
-const zetCookie=(naam:string,waarde:string,maxAge:number)=>`${naam}=${waarde}; ${COOKIE_SCOPE}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+const zetCookie=(naam:string,waarde:string,maxAge:number,lokaal=false)=>lokaal?`${naam}=${waarde}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`:`${naam}=${waarde}; ${COOKIE_SCOPE}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 
 /**
  * Bij `transactions/create`: nieuwe bindingscookie voor déze transactie (naam afgeleid van de
  * transactiehash) gebonden aan het tabblad. Bewaar `bindingHash` in de transactie en stuur
  * `setCookie` mee in het antwoord.
  */
-export function aanmeldBindingVoorAanmaken(transactionHash:string,tabHash:string):{bindingHash:string;setCookie:string;cookieNaam:string}{
-  const naam=aanmeldBindingCookieNaam(transactionHash);
+export function aanmeldBindingVoorAanmaken(transactionHash:string,tabHash:string,opties?:{lokaal?:boolean}):{bindingHash:string;setCookie:string;cookieNaam:string}{
+  const lokaal=opties?.lokaal===true;
+  const naam=aanmeldBindingCookieNaam(transactionHash,lokaal);
   if(!HASH.test(String(tabHash||'')))throw new Error('LOGIN_BINDING_TAB_INVALID');
   const waarde=randomBytes(32).toString('base64url');
-  return{bindingHash:bindingVan(transactionHash,tabHash,waarde),setCookie:zetCookie(naam,waarde,MAX_AGE_S),cookieNaam:naam};
+  return{bindingHash:bindingVan(transactionHash,tabHash,waarde),setCookie:zetCookie(naam,waarde,MAX_AGE_S,lokaal),cookieNaam:naam};
 }
 
 /**
  * In de callback: stuurt deze browser de bindingscookie van precies deze transactie mee, en klopt die
  * samen met de transactie- en tabhash uit de transactie? (tijdconstant; faalt dicht)
  */
-export function aanmeldBindingKlopt(event:Record<string,unknown>,record:{transactionHash?:unknown;tabHash?:unknown;bindingHash?:unknown}|null|undefined):boolean{
+export function aanmeldBindingKlopt(event:Record<string,unknown>,record:{transactionHash?:unknown;tabHash?:unknown;bindingHash?:unknown}|null|undefined,opties?:{lokaal?:boolean}):boolean{
   if(!record)return false;
   const transactionHash=String(record.transactionHash||''),tabHash=String(record.tabHash||''),verwacht=String(record.bindingHash||'');
   if(!HASH.test(transactionHash)||!HASH.test(tabHash)||!HASH.test(verwacht))return false;
-  const waarde=cookieWaarde(event,aanmeldBindingCookieNaam(transactionHash));
+  const waarde=cookieWaarde(event,aanmeldBindingCookieNaam(transactionHash,false))||(opties?.lokaal===true?cookieWaarde(event,aanmeldBindingCookieNaam(transactionHash,true)):'');
   if(!waarde)return false;
   const a=Buffer.from(bindingVan(transactionHash,tabHash,waarde),'utf8'),b=Buffer.from(verwacht,'utf8');
   return a.length===b.length&&timingSafeEqual(a,b);
 }
 
 /** Set-Cookie die alleen de bindingscookie van deze transactie wist (na de callback). */
-export const aanmeldBindingWissen=(transactionHash:unknown)=>zetCookie(aanmeldBindingCookieNaam(transactionHash),'',0);
+export const aanmeldBindingWissen=(transactionHash:unknown,opties?:{lokaal?:boolean})=>zetCookie(aanmeldBindingCookieNaam(transactionHash,opties?.lokaal===true),'',0,opties?.lokaal===true);

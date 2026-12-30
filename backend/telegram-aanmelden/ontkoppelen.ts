@@ -2,6 +2,7 @@
 // останнього способу входу (LAST_LOGIN_METHOD_PROTECTED) і запобіжником обов'язкових сповіщень безпеки.
 import { getPool } from '../../server/platform/pg';
 import { laatsteWegFout } from '../aanmeld-wegen';
+import { passkeyRp } from '../toegangssleutels';
 import { koppeling as koppelingLezen, koppelingenVanGebruiker, sql, standZetten } from './opslag';
 import { audit, siteMelding, accountNaam } from './meldingen';
 import { stuur, strook, taalVoor } from './berichten';
@@ -27,7 +28,7 @@ export async function heeftAndereMethode(userId: string, zonderKoppelingId = '')
   if (fout === 'LAST_LOGIN_METHOD_PROTECTED') return false;
   if (fout === '') {
     if (String(u?.sub || '')) return true;
-    const [pk] = await sql("SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = 'tarasevych.com'", [userId]).catch(() => [{ n: 0 }]);
+    const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = $2', [userId, passkeyRp().rpId]).catch(() => [{ n: 0 }]);
     if (Number(pk?.n || 0) > 0) return true;
   }
   return fout === '';

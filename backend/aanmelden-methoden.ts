@@ -424,7 +424,8 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       if (!(await deps.bindingKlopt(rc, preview.transactie_id, 'passkey'))) { await audit(null, 'aanmelden.passkey', 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return fout('LOGIN_BINDING_MISMATCH', 403); }
       const rij = await uitdagingInnemen('passkey', uitdagingId);
       if (!rij) return fout('UITDAGING_ONGELDIG', 403);
-      const k = (await sys().query('SELECT id, user_id, credential_id, alg, jwk, vingerafdruk, naam, sign_count FROM app.passkeys WHERE credential_id = $1 AND rp_id = \'tarasevych.com\' LIMIT 2', [assertie.credentialId])).rows as Array<{ id: string; user_id: string; credential_id: string; alg: number; jwk: kern.Jwk; vingerafdruk: string; naam: string; sign_count: string | number }>;
+      const rp = passkeyRp();
+      const k = (await sys().query('SELECT id, user_id, credential_id, alg, jwk, vingerafdruk, naam, sign_count FROM app.passkeys WHERE credential_id = $1 AND rp_id = $2 LIMIT 2', [assertie.credentialId, rp.rpId])).rows as Array<{ id: string; user_id: string; credential_id: string; alg: number; jwk: kern.Jwk; vingerafdruk: string; naam: string; sign_count: string | number }>;
       if (k.length !== 1) { await audit(null, 'aanmelden.passkey', 'denied', { reden: 'SLEUTEL_ONBEKEND' }); return fout('PASSKEY_ONBEKEND', 403); }
       const sleutel = k[0];
       const userHandle = str(a.userHandle, 200);

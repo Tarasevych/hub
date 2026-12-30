@@ -117,16 +117,19 @@ type Rij = { id: string; user_id: string; credential_id: string; alg: number; jw
 export const isEigenaarGebruiker = (u: PasskeyGebruiker) => u.role === 'owner' && isOwnerEmail(u.email);
 
 async function eigenRijen(userId: string): Promise<Rij[]> {
-  return alsGebruiker(userId, async (q) => (await q('SELECT * FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\' ORDER BY aangemaakt_op, id', [userId])).rows as Rij[]);
+  const rpId = passkeyRp().rpId;
+  return alsGebruiker(userId, async (q) => (await q('SELECT * FROM app.passkeys WHERE user_id = $1 AND rp_id = $2 ORDER BY aangemaakt_op, id', [userId, rpId])).rows as Rij[]);
 }
 async function eigenRij(userId: string, id: unknown): Promise<Rij> {
   if (!UUID.test(String(id || ''))) fout('NIET_GEVONDEN', 404);
-  const rij = await alsGebruiker(userId, async (q) => (await q('SELECT * FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = \'tarasevych.com\'', [String(id), userId])).rows[0] as Rij | undefined);
+  const rpId = passkeyRp().rpId;
+  const rij = await alsGebruiker(userId, async (q) => (await q('SELECT * FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = $3', [String(id), userId, rpId])).rows[0] as Rij | undefined);
   if (!rij) fout('NIET_GEVONDEN', 404);
   return rij!;
 }
 export async function passkeyAantal(userId: string): Promise<number> {
-  try { return await alsGebruiker(userId, async (q) => Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId])).rows[0]?.n || 0)); }
+  const rpId = passkeyRp().rpId;
+  try { return await alsGebruiker(userId, async (q) => Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = $2', [userId, rpId])).rows[0]?.n || 0)); }
   catch { return 0; }
 }
 
@@ -254,12 +257,12 @@ export async function registreren(auth: PasskeyAuth, input: Record<string, unkno
   let rij: Rij | undefined;
   try {
     rij = await alsGebruiker(auth.user.id, async (q) => {
-      const n = Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [auth.user.id])).rows[0]?.n || 0);
+      const n = Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = $2', [auth.user.id, rp.rpId])).rows[0]?.n || 0);
       if (n >= PASSKEY_LIMIETEN.perGebruiker) fout('PASSKEY_LIMIET', 409);
-      return (await q(`INSERT INTO app.passkeys (user_id, credential_id, alg, jwk, vingerafdruk, naam, aaguid, transports, backup_eligible, backup_state, sign_count)
-        VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+      return (await q(`INSERT INTO app.passkeys (user_id, credential_id, alg, jwk, vingerafdruk, naam, aaguid, transports, backup_eligible, backup_state, sign_count, rp_id)
+        VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
       [auth.user.id, ok.credentialId, ok.alg, JSON.stringify(ok.jwk), ok.vingerafdruk, naam, aaguid, transports,
-        (vlaggen & kern.VLAG.BE) !== 0, (vlaggen & kern.VLAG.BS) !== 0, Math.max(0, Number(ok.signCount) || 0)])).rows[0] as Rij;
+        (vlaggen & kern.VLAG.BE) !== 0, (vlaggen & kern.VLAG.BS) !== 0, Math.max(0, Number(ok.signCount) || 0), rp.rpId])).rows[0] as Rij;
     });
   } catch (err) {
     if ((err as { code?: string }).code === '23505') fout('PASSKEY_BESTAAT_AL', 409);
@@ -312,7 +315,8 @@ export async function vertrouwenZetten(auth: PasskeyAuth, input: Record<string, 
 /** Mag deze passkey updates goedkeuren (staat hij in het root-bestand)? Dan is verwijderen ook een recht intrekken (§13.10). */
 export async function isGoedkeurSleutel(auth: PasskeyAuth, id: unknown): Promise<boolean> {
   if (!isEigenaarGebruiker(auth.user) || !UUID.test(String(id || ''))) return false;
-  const rij = await alsGebruiker(auth.user.id, async (q) => (await q('SELECT vingerafdruk FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = \'tarasevych.com\'', [String(id), auth.user.id])).rows[0] as { vingerafdruk: string } | undefined);
+  const rpId = passkeyRp().rpId;
+  const rij = await alsGebruiker(auth.user.id, async (q) => (await q('SELECT vingerafdruk FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = $3', [String(id), auth.user.id, rpId])).rows[0] as { vingerafdruk: string } | undefined);
   return !!rij && (await leesSleutels()).sleutels.some((s) => s.vingerafdruk === rij.vingerafdruk);
 }
 /** Publieke gegevens om een verwijderde passkey bij «Це був не я» terug te zetten (geen geheimen: een passkey heeft hier alleen een publieke sleutel). */
@@ -344,11 +348,12 @@ export async function verwijderen(auth: PasskeyAuth, input: Record<string, unkno
   }
   // IDENTITEIT-015 (herstel): підрахунок і DELETE — під одним замком на людину. Два одночасні видалення РІЗНИХ ключів раніше обидва
   // бачили «2» і обидва проходили; тепер другий бачить «1» і проходить захист від втрати останнього способу входу. / Telling + DELETE onder één slot.
+  const rpId = passkeyRp().rpId;
   const wis = (gecontroleerdNu: boolean) => alsGebruiker(auth.user.id, async (q) => {
     await q('SELECT pg_advisory_xact_lock(hashtext($1))', [`passkey-weg:${auth.user.id}`]);
-    const n = Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [auth.user.id])).rows[0]?.n || 0);
+    const n = Number((await q('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = $2', [auth.user.id, rpId])).rows[0]?.n || 0);
     if (n <= 1 && !gecontroleerdNu) return 'opnieuw' as const;
-    await q('DELETE FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = \'tarasevych.com\'', [rij.id, auth.user.id]);
+    await q('DELETE FROM app.passkeys WHERE id = $1 AND user_id = $2 AND rp_id = $3', [rij.id, auth.user.id, rpId]);
     return 'weg' as const;
   });
   if ((await wis(gecontroleerd)) === 'opnieuw') {
@@ -397,11 +402,12 @@ export async function passkeyHerstellen(userId: string, h: Record<string, unknow
   const id = String(h.id || '');
   if (!UUID.test(id) || !/^[0-9a-f]{64}$/.test(String(h.vingerafdruk || ''))) return false;
   try {
+    const rpId = passkeyRp().rpId;
     return await alsGebruiker(userId, async (q) => {
-      const r = await q(`INSERT INTO app.passkeys (id, user_id, credential_id, alg, jwk, vingerafdruk, naam, aaguid, transports, backup_eligible, backup_state, sign_count, aangemaakt_op)
-        VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT DO NOTHING RETURNING id`,
+      const r = await q(`INSERT INTO app.passkeys (id, user_id, credential_id, alg, jwk, vingerafdruk, naam, aaguid, transports, backup_eligible, backup_state, sign_count, aangemaakt_op, rp_id)
+        VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14) ON CONFLICT DO NOTHING RETURNING id`,
       [id, userId, String(h.credentialId), Number(h.alg), JSON.stringify(h.jwk), String(h.vingerafdruk), String(h.naam || 'Passkey').slice(0, 60), String(h.aaguid || ''),
-        Array.isArray(h.transports) ? h.transports.map(String).filter((t) => TRANSPORTS.has(t)) : [], !!h.backupEligible, !!h.backupState, Math.max(0, Number(h.signCount) || 0), String(h.aangemaaktOp || new Date().toISOString())]);
+        Array.isArray(h.transports) ? h.transports.map(String).filter((t) => TRANSPORTS.has(t)) : [], !!h.backupEligible, !!h.backupState, Math.max(0, Number(h.signCount) || 0), String(h.aangemaaktOp || new Date().toISOString()), rpId]);
       return (r.rowCount || 0) > 0;
     });
   } catch (err) { console.error('[passkeys] herstellen mislukt:', (err as Error).message); return false; }

@@ -11,6 +11,7 @@
 // Een sessie die via Telegram is aangemaakt krijgt GEEN extra bevestiging (backend/index.ts geeft voor Telegram geen Google-tijd door),
 // dus alles wat gevoelig is vraagt daar vanzelf nog een toegangssleutel.
 import { passkeyStapOpGeldig, stapOpSessieId, type StapOpAuth } from '../stap-op';
+import { passkeyRp } from '../toegangssleutels';
 import { actieSoorten, instellingen, sql } from './opslag';
 // APPARAAT-001: vierde methode «apparaat» (bevestigen vanaf een ander apparaat) in dezelfde poort; geen tweede waarheid.
 import { apparaatBeschikbaar, voldaan as apparaatVoldaan, verbruik as apparaatVerbruik } from '../apparaat-bevestiging/kern';
@@ -89,7 +90,7 @@ export async function beschikbaarMetRedenen(userId: string, rol?: string): Promi
   if (inst.aan && Number(tg?.n || 0) > 0 && telegramWerkt && !telegramGesloten) uit.add('telegram');
   else redenen.push({ methode: 'telegram', code: !inst.aan ? 'TELEGRAM_UIT' : Number(tg?.n || 0) === 0 ? 'TELEGRAM_NIET_GEKOPPELD' : !telegramWerkt ? 'TELEGRAM_STORING' : 'TELEGRAM_GESLOTEN' });
   let pkFout = false;
-  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = \'tarasevych.com\'', [userId]).catch((e: unknown) => {
+  const [pk] = await sql('SELECT count(*)::int AS n FROM app.passkeys WHERE user_id = $1 AND rp_id = $2', [userId, passkeyRp().rpId]).catch((e: unknown) => {
     pkFout = true;
     console.error('[poort] controle toegangssleutels mislukt (PASSKEY_CONTROLE_MISLUKT):', e instanceof Error ? e.message : String(e));
     return [{ n: 0 }];
