@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "WERKKOPIE-001/20261230-002025-claude",
+  "taakId": "WERKKOPIE-001",
+  "tijd": "2026-12-30T00:20:25.275Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "claude",
+    "platform": "Claude",
+    "model": {
+      "id": "Claude Sonnet 5 (Середній / Medium)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Додано правило WERKKOPIE-001: проєкт існує на GitHub (voornaamst) і в локальних копіях на ПК з мінливим шляхом — агент сам визначає середовище через git і звіряє HEAD перед taak-start"
+  },
+  "waarom": {
+    "uk": "Власник підтвердив: точний локальний шлях невідомий і різний залежно від агента, тож потрібне загальне правило самовизначення середовища, а не жорсткий шлях"
+  },
+  "tak": "audit/werkkopie-001-20261229-193808",
+  "pr": null
+}

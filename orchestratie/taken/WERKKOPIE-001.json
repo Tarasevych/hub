@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "WERKKOPIE-001",
+  "agent": "claude",
+  "tak": "audit/werkkopie-001-20261229-193808",
+  "basisCommit": "77d8db461a118692b2d2ae119caa06b90de1e999",
+  "basisVersie": "20261222-134901",
+  "regelsVersie": "2.0.4",
+  "regelsHash": "9118d3fb05167006dd8f8c51ad5a509446344c1e7f3d026251d1be9f6731fc24",
+  "staat": "in_progress",
+  "gestart": "2026-12-29T19:38:08.840Z",
+  "bijgewerkt": "2026-12-30T00:20:19.396Z",
+  "omschrijving": "",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "regelsHerlezen": [
+    {
+      "van": "2.0.1",
+      "naar": "2.0.4",
+      "op": "2026-12-30T00:20:19.396Z"
+    }
+  ]
+}
