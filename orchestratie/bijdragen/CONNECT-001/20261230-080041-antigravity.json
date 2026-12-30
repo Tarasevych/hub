@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "CONNECT-001/20261230-080041-antigravity",
+  "taakId": "CONNECT-001",
+  "tijd": "2026-12-30T08:00:41.794Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Реалізовано та перевірено на ізольованому чотиридоменному стенді окрему дванадцяту службу Connect для родини (connect.tarasevych.com / connect.localhost, 27 вимог P0-P1) за вимкненим типово прапорцем connect-familie-v1: публічну безскриптову довідку /verbinden-hulp з автономним HTML-завантаженням, міждоменний вебвхід без Telegram, міграцію 0394 (10 таблиць app.connect_* під FORCE RLS), перехідник mtg 2.3.0, кабінет Connect з мостами Hub/Huis/ID, синхронізацію connect.<домен> у deploy/installeer-app.sh, усі 12 серій випробувань TS-01..TS-12, незалежну фальсифікацію та досьє TRACE-001"
+  },
+  "waarom": {
+    "uk": "Виконання схваленого власником Пакета С3 задачі CONNECT-001 (Фази 7-9) без жодних змін на живому сервері чи в живому Cloudflare"
+  },
+  "bouwtVoortOp": [
+    "CONNECT-001/20261230-035448-antigravity"
+  ],
+  "tak": "audit/connect-001-20261230-023500",
+  "pr": null,
+  "commits": [
+    "8397544e57d8d2dfcafba66cbe1d09ac13b193a2",
+    "56b4d03f40bd46046287de9d7e11735ffdc736f2",
+    "0bcd2092c7c380e69e710aea69165d56967c352f"
+  ]
+}

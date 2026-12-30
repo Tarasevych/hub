@@ -105,9 +105,11 @@ const DASHBOARD_MODE = process.env.DASHBOARD_MODE === 'static' ? 'static' : 'beh
 const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
+const APP_LOKAAL_SUBS = new Set<string>(Object.values(SERVICE_HOSTS).map((h) => h.split('.')[0]));
 const mediaProxyCacheDir = () => path.join(path.resolve(process.env.UPLOADS_DIR || '/srv/data/uploads'), 'sitebouwer-media-cache');
 const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const isLokaalHostnaam = (host: string): boolean => LOCAL_HOSTS.has(host) || /^[a-z0-9-]+\.localhost$/.test(host);
 const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
 const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
 const LOKAAL_SESSIE_SET_COOKIE = new WeakMap<http.ServerResponse, string>();
@@ -127,7 +129,7 @@ function metLokaalSessieCookie(res: http.ServerResponse, headers: Record<string,
 function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean {
   return (
     process.env.MR_LOKAAL_VOORVERTONING === '1' &&
-    LOCAL_HOSTS.has(host) &&
+    isLokaalHostnaam(host) &&
     LOOPBACK_SOCKET.has(String(req.socket?.remoteAddress || '')) &&
     !req.headers['cf-connecting-ip'] &&
     !req.headers['cf-ray']
@@ -447,7 +449,7 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   return true;
 }
 
-const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
+const JURIDISCHE_PADEN = new Set(['/privacy', '/terms', '/verbinden-hulp']);
 
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
@@ -503,7 +505,7 @@ export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders,
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
   // ADR-001 (Етап 3, §3.2): вузький виняток для перевірених AMP4EMAIL-запитів на /api/email-actie/verbruik (без cookie, білий список Origin + AMP-Email-Sender).
   if (pad === '/api/email-actie/verbruik' && !headers.cookie && Boolean(headers['amp-email-sender']) && (origin === 'https://mail.google.com' || origin === 'https://amp.gmail.dev' || origin === 'https://mail.yahoo.com')) return '';
-  if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
+  if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|([a-z0-9-]+\.)?localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
   if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
 }
@@ -1287,14 +1289,20 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
   }
 
-  // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
+  // Publieke juridische en handleidingspagina's (backend/juridisch.ts, backend/verbinden-hulp.ts): exact pad zonder aanmelding.
   if (JURIDISCHE_PADEN.has(url.pathname)) {
     const method = String(req.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
     const wacht = await rateLimitAfwijzing(method, url.pathname, clientIp(req));
     if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
-    const response = await handler(buildEvent(req, url, '', clientIp(req)) as never) as RouterResponse;
-    return writeRouterResponse(res, { ...response, headers: { ...response.headers, 'Content-Security-Policy': APP_CSP }, body: method === 'HEAD' ? '' : response.body });
+    const ev = buildEvent(req, url, '', clientIp(req));
+    if (lokaalPreview) ev.headers['x-forwarded-proto'] = 'http';
+    const response = await handler(ev as never) as RouterResponse;
+    const juridischCsp =
+      response.headers?.['Content-Security-Policy'] ||
+      response.headers?.['content-security-policy'] ||
+      (lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP);
+    return writeRouterResponse(res, { ...response, headers: { ...response.headers, 'Content-Security-Policy': juridischCsp }, body: method === 'HEAD' ? '' : response.body });
   }
   // Oud connectoradres (/ai/<agent> en zijn metadata): 308 Permanent Redirect naar het korte adres. 308 houdt de methode en de
   // body, zodat een lopende MCP-koppeling (POST JSON-RPC) niet breekt; een 301/302 zou er een GET van maken.
@@ -1379,6 +1387,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } }, req);
   }
   const basisCsp = lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP;
+  const padControle = !lokaalPreview || (host.endsWith('.localhost') && APP_LOKAAL_SUBS.has(host.slice(0, -'.localhost'.length)));
   if (
     url.searchParams.get('sb_edit') === '1' &&
     String(req.headers['sec-fetch-dest'] || '').toLowerCase() === 'iframe' &&
@@ -1388,13 +1397,13 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const poortDeel = PUBLIC_DOMAIN !== 'tarasevych.com' ? (/:\d+$/.exec(String(req.headers.host || ''))?.[0] || '') : '';
     const studioOorsprong = lokaalPreview ? "'self'" : `https://${SERVICE_HOSTS.hub}${poortDeel}`;
     const sbCsp = basisCsp.replace("frame-ancestors 'none'", `frame-ancestors ${studioOorsprong}`);
-    return serveStatic(req, res, url, DIST_DIR, true, sbCsp, !lokaalPreview, lokaalPreview, {
+    return serveStatic(req, res, url, DIST_DIR, true, sbCsp, padControle, lokaalPreview, {
       'X-Frame-Options': '',
       'Cache-Control': 'private, no-store',
       Vary: 'Cookie, Sec-Fetch-Dest',
     });
   }
-  return serveStatic(req, res, url, DIST_DIR, true, basisCsp, !lokaalPreview, lokaalPreview);
+  return serveStatic(req, res, url, DIST_DIR, true, basisCsp, padControle, lokaalPreview);
 }
 
 export function createServer() {

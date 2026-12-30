@@ -36,6 +36,7 @@ const NIET_MAIL_INGANGEN = [
   'src/AIDienstWeergave.tsx',
   'src/DomoticaWeergave.tsx',
   'src/huis/HuisPagina.tsx',
+  'src/verbinden/VerbindenFamiliePagina.tsx',
   'src/InstellingencentrumWeergave.tsx',
   'src/BeheerConsoleWeergave.tsx',
   'src/GitHubWeergave.tsx',

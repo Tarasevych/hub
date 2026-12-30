@@ -1,0 +1,444 @@
+/* Родинний кабінет служби Connect (CONNECT-001, прапорець connect-familie-v1).
+   Дотримано всіх інваріантів ONTWERP-001 та plaatsing-controle:
+   - виключно семантичні змінні з src/ontwerp/tokens.css (світла й темна теми працюють автоматично);
+   - нуль правил фіксованого позиціювання на екрані (Δ = 0px біля дзвіночка);
+   - нуль підвищених пріоритетів оголошень;
+   - нуль нових глобальних сімейств кнопок (використовуються канонічні .knop / .knop-primair / .knop-secundair / .knop-gevaar / .knop-stil);
+   - медіазапити лише на канонічних межах 640px та 960px. */
+
+.vf-pagina,
+.vf-pagina * {
+  box-sizing: border-box;
+}
+
+.vf-pagina {
+  display: grid;
+  gap: var(--ruimte-4);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--ruimte-2) 0 var(--ruimte-6);
+  color: var(--text);
+  min-width: 0;
+}
+
+.vf-werkbalk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--panel);
+  min-width: 0;
+}
+
+.vf-werkbalk-links,
+.vf-werkbalk-rechts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-periode-veld {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  font-size: var(--tekst-klein);
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.vf-periode-veld select {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: var(--tekst-klein);
+}
+
+.vf-tabbalk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-2);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.vf-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tik-hoogte);
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--straal-m);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--tekst-klein);
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.vf-tab:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.vf-tab.is-actief {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: var(--schaduw-1);
+}
+
+.vf-tab svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.vf-drie-vragen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  border-radius: var(--straal-l);
+  background: color-mix(in srgb, var(--accent-soft) 34%, var(--panel));
+  min-width: 0;
+}
+
+.vf-vraag-cel {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vf-vraag-etiket {
+  font-size: var(--tekst-mini);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.vf-vraag-tekst {
+  margin: 0;
+  font-size: var(--tekst-klein);
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.vf-kpi-raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+
+.vf-kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vf-kpi-etiket {
+  font-size: var(--tekst-mini);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.vf-kpi-waarde {
+  font-size: 1.25rem;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.vf-kpi-sub {
+  margin: 0;
+  font-size: var(--tekst-mini);
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+.vf-twee-kolommen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ruimte-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.vf-sectie {
+  display: grid;
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+
+.vf-sectie-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-sectie-kop h2,
+.vf-sectie-kop h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.vf-sectie-kop svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex: none;
+}
+
+.vf-uitleg {
+  margin: 0;
+  font-size: var(--tekst-klein);
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+.vf-formulier {
+  display: grid;
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+
+.vf-formulier-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-veld {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.vf-veld > span {
+  font-size: var(--tekst-mini);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.vf-veld input,
+.vf-veld select,
+.vf-veld textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.vf-snel-keuzes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-geheim-doos {
+  display: grid;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line));
+  border-radius: var(--straal-m);
+  background: var(--ok-zacht);
+  color: var(--text);
+  min-width: 0;
+}
+
+.vf-geheim-code {
+  display: block;
+  padding: var(--ruimte-2) var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--tekst-klein);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.vf-lijst {
+  display: grid;
+  gap: var(--ruimte-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.vf-rij-kaart {
+  display: grid;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.vf-rij-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-rij-titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  font-weight: 700;
+  min-width: 0;
+}
+
+.vf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2) var(--ruimte-3);
+  margin: 0;
+  font-size: var(--tekst-mini);
+  color: var(--muted);
+  min-width: 0;
+}
+
+.vf-meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vf-toestemming-lijst {
+  display: grid;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+
+.vf-toestemming-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.vf-toestemming-item input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+}
+
+.vf-toestemming-tekst {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vf-toestemming-tekst strong {
+  font-size: var(--tekst-klein);
+}
+
+.vf-toestemming-tekst small {
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.vf-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--tekst-klein);
+}
+
+.vf-tabel th,
+.vf-tabel td {
+  padding: var(--ruimte-2) var(--ruimte-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.vf-tabel tr:last-child th,
+.vf-tabel tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 960px) {
+  .vf-kpi-raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vf-drie-vragen,
+  .vf-twee-kolommen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .vf-kpi-raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vf-werkbalk {
+    padding: var(--ruimte-3);
+  }
+
+  .vf-tab {
+    flex: 1 1 calc(50% - var(--ruimte-2));
+    justify-content: flex-start;
+  }
+
+  .vf-formulier-rij > .knop,
+  .vf-formulier-rij > .knop-primair,
+  .vf-formulier-rij > .knop-secundair,
+  .vf-formulier-rij > .knop-gevaar {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-tab {
+    transition: none;
+  }
+}

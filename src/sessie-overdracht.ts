@@ -1,11 +1,12 @@
 import {api} from './platform/client';
 import {domains} from './canoniek-navigatie';
-import {resolveCanonicalRoute} from './canoniek-dienst';
+import {localSubdomainService, resolveCanonicalRoute} from './canoniek-dienst';
 import {ecosystemTabContext, ecosystemSessionLikely, setEcosystemSessionLikely} from './tab-context';
 
 let pendingQueryCode = '';
 let nativeAssign: ((url: string | URL) => void) | null = null;
 let patchTried = false;
+let clickListenerBound = false;
 
 // Sessie-overdracht tussen subdomeinen (?handoff=<code>). Sinds v56: ruime timeout (12 s) met één
 // nieuwe poging. De vroegere AppDeploy-variant (#owner_handoff op de technische host) is verwijderd.
@@ -73,10 +74,39 @@ export async function consumeQueryHandoff() {
   }
 }
 
+const isLokaalMultiHostOmgeving = () => {
+  if (typeof location === 'undefined' || location.protocol !== 'http:') return false;
+  const host = location.hostname.toLowerCase();
+  if (localSubdomainService(host)) return true;
+  if (host !== 'localhost') return false;
+  const q = new URLSearchParams(location.search || '');
+  if (q.get('service') && Object.prototype.hasOwnProperty.call(domains, String(q.get('service')))) return false;
+  return location.port === '18190' || resolveCanonicalRoute().service === 'identity';
+};
+
+const lokaalDoelDienst = (parsed: URL): string => {
+  if (typeof location === 'undefined' || location.protocol !== 'http:') return '';
+  if (parsed.protocol !== 'http:' || parsed.username || parsed.password) return '';
+  if (parsed.port !== location.port) return '';
+  const h = parsed.hostname.toLowerCase();
+  const subDienst = localSubdomainService(h);
+  if (subDienst) return subDienst;
+  if (h === 'localhost') {
+    const svc = parsed.searchParams.get('service') || '';
+    if (svc && Object.prototype.hasOwnProperty.call(domains, svc)) return svc;
+    if (isLokaalMultiHostOmgeving()) return 'identity';
+  }
+  return '';
+};
+
 const allowedHandoffOrigin = (url: string) => {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || !parsed.searchParams.get('handoff')) return false;
+    if (!parsed.searchParams.get('handoff')) return false;
+    if (parsed.protocol === 'http:' && isLokaalMultiHostOmgeving()) {
+      return Boolean(lokaalDoelDienst(parsed));
+    }
+    if (parsed.protocol !== 'https:') return false;
     return Object.values(domains).some((value) => value === parsed.origin || value === parsed.hostname || value === parsed.host);
   } catch {
     return false;
@@ -90,6 +120,9 @@ const zelfdeEcosysteem = (a: string, b: string) => {
 
 const skipIntercept = (parsed: URL, target: string, current: string) => {
   if (parsed.searchParams.get('handoff')) return true;
+  if (parsed.protocol === 'http:' && isLokaalMultiHostOmgeving()) {
+    return !target || parsed.origin === location.origin;
+  }
   if (parsed.protocol !== 'https:') return true;
   if (parsed.hostname === 'accounts.google.com' || parsed.hostname.endsWith('.google.com')) return true;
   if (parsed.pathname.includes('/api/auth') || parsed.searchParams.has('client_id')) return true;
@@ -98,12 +131,24 @@ const skipIntercept = (parsed: URL, target: string, current: string) => {
   return false;
 };
 
-export async function assignCanonicalService(target: string, fallbackUrl: string, authBody: Record<string, unknown>, tab = '') {
+export async function assignCanonicalService(
+  target: string,
+  fallbackUrl: string,
+  authBody: Record<string, unknown>,
+  tab = '',
+  doelPad = ''
+) {
   if (typeof location === 'undefined') return;
   try {
+    const timeoutMs = isLokaalMultiHostOmgeving() ? 2500 : 800;
     const raced = await withTimeout(
-      api.post('/api/owner/session/handoff/create', {...authBody, target, tab}),
-      800
+      api.post('/api/owner/session/handoff/create', {
+        ...authBody,
+        target,
+        tab,
+        ...(doelPad ? {doelPad} : {})
+      }),
+      timeoutMs
     );
     const url = String((raced as {data?: {url?: string}})?.data?.url || '');
     if (allowedHandoffOrigin(url)) {
@@ -114,7 +159,73 @@ export async function assignCanonicalService(target: string, fallbackUrl: string
   go(fallbackUrl);
 }
 
+const leesVeiligLokaalReturnTo = (): URL | null => {
+  if (!isLokaalMultiHostOmgeving() || location.hostname.toLowerCase() !== 'localhost') return null;
+  const q = new URLSearchParams(location.search || '');
+  const kandidaat = q.get('returnTo') || q.get('terug') || '';
+  if (!kandidaat) return null;
+  try {
+    const doel = new URL(kandidaat);
+    if (!lokaalDoelDienst(doel)) return null;
+    doel.searchParams.delete('returnTo');
+    doel.searchParams.delete('terug');
+    return doel;
+  } catch {
+    return null;
+  }
+};
+
+function bindLokaalMultiHostClick() {
+  if (clickListenerBound || typeof document === 'undefined' || typeof location === 'undefined') return;
+  clickListenerBound = true;
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!isLokaalMultiHostOmgeving()) return;
+    const elem = event.target && typeof (event.target as Element).closest === 'function'
+      ? ((event.target as Element).closest('a[href]') as HTMLAnchorElement | null)
+      : null;
+    if (!elem || elem.hasAttribute('download')) return;
+    const targetAttr = (elem.getAttribute('target') || '').trim().toLowerCase();
+    if (targetAttr && targetAttr !== '_self') return;
+    let parsed: URL;
+    try {
+      parsed = new URL(elem.href, location.origin);
+    } catch {
+      return;
+    }
+    const lokaalTarget = lokaalDoelDienst(parsed);
+    if (!lokaalTarget || parsed.origin === location.origin || parsed.searchParams.get('handoff')) return;
+    const route = resolveCanonicalRoute();
+    if (!ecosystemSessionLikely()) {
+      if (lokaalTarget === 'identity' && !parsed.searchParams.has('returnTo') && location.hostname.toLowerCase() !== 'localhost') {
+        const terug = new URL(location.href);
+        terug.searchParams.delete('handoff');
+        parsed.searchParams.set('returnTo', terug.toString());
+        if (route.lang && !parsed.searchParams.has('lang')) parsed.searchParams.set('lang', route.lang);
+        event.preventDefault();
+        go(parsed.toString());
+      }
+      return;
+    }
+    event.preventDefault();
+    const tab = decodeURIComponent(parsed.pathname.replace(/^\//, '').split('/')[0] || '');
+    const doelPad = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    void assignCanonicalService(
+      lokaalTarget,
+      parsed.toString(),
+      {
+        service: route.service || 'hub',
+        tabContext: ecosystemTabContext(),
+        sourceOrigin: location.origin
+      },
+      tab,
+      doelPad
+    );
+  });
+}
+
 function ensureAssignPatch() {
+  bindLokaalMultiHostClick();
   if (patchTried || typeof location === 'undefined') return;
   patchTried = true;
   const proto = Location.prototype.assign;
@@ -128,23 +239,63 @@ function ensureAssignPatch() {
   const patched = (url: string | URL) => {
     const href = String(url);
     try {
+      let parsed = new URL(href, location.origin);
+      const route = resolveCanonicalRoute();
       if (!ecosystemSessionLikely()) {
+        const lokaalTargetUit = lokaalDoelDienst(parsed);
+        if (
+          lokaalTargetUit === 'identity' &&
+          parsed.origin !== location.origin &&
+          !parsed.searchParams.has('returnTo') &&
+          location.hostname.toLowerCase() !== 'localhost'
+        ) {
+          const terug = new URL(location.href);
+          terug.searchParams.delete('handoff');
+          parsed.searchParams.set('returnTo', terug.toString());
+          if (route.lang && !parsed.searchParams.has('lang')) parsed.searchParams.set('lang', route.lang);
+          go(parsed.toString());
+          return;
+        }
         go(href);
         return;
       }
-      const parsed = new URL(href, location.origin);
-      const route = resolveCanonicalRoute();
-      const target = Object.entries(domains).find(([, value]) => value === parsed.origin || value === parsed.hostname || value === parsed.host)?.[0] || '';
+      if (
+        parsed.origin === location.origin &&
+        parsed.pathname === '/' &&
+        !parsed.search &&
+        isLokaalMultiHostOmgeving() &&
+        location.hostname.toLowerCase() === 'localhost'
+      ) {
+        const lokaalTerug = leesVeiligLokaalReturnTo();
+        if (lokaalTerug) {
+          if (lokaalTerug.origin === location.origin || lokaalTerug.searchParams.get('handoff')) {
+            go(lokaalTerug.toString());
+            return;
+          }
+          parsed = lokaalTerug;
+        }
+      }
+      const target =
+        Object.entries(domains).find(([, value]) => value === parsed.origin || value === parsed.hostname || value === parsed.host)?.[0] ||
+        lokaalDoelDienst(parsed) ||
+        '';
       if (skipIntercept(parsed, target, route.service || 'hub')) {
         go(href);
         return;
       }
       const tab = decodeURIComponent(parsed.pathname.replace(/^\//, '').split('/')[0] || '');
-      void assignCanonicalService(target, href, {
-        service: route.service || 'hub',
-        tabContext: ecosystemTabContext(),
-        sourceOrigin: location.origin
-      }, tab);
+      const doelPad = isLokaalMultiHostOmgeving() ? `${parsed.pathname}${parsed.search}${parsed.hash}` : '';
+      void assignCanonicalService(
+        target,
+        parsed.toString(),
+        {
+          service: route.service || 'hub',
+          tabContext: ecosystemTabContext(),
+          sourceOrigin: location.origin
+        },
+        tab,
+        doelPad
+      );
     } catch {
       go(href);
     }
@@ -166,4 +317,8 @@ function ensureAssignPatch() {
       location.assign = patched;
     } catch {}
   }
+}
+
+if (typeof window !== 'undefined' && typeof location !== 'undefined') {
+  ensureAssignPatch();
 }

@@ -6,6 +6,7 @@ import { Move, PanelBottom, PanelLeft, PanelRight, PanelTop, PencilRuler, Rotate
 import { MAX_TRANSPARANTIE, allesTerugzetten, itemTerugzetten, type DockPositie } from '../shared/menu-model';
 import { aangepasteItems, ontleed } from '../shared/menu-indeling';
 import { MENU_CATALOG } from './menu-voorkeuren';
+import { useVlag } from './functievlag-lezen';
 import { serviceTabLabel } from './dienst-tab-labels';
 import { menuWijzigen, zetMenuBewerken } from './menu-bewerken';
 import { useZijbalkVoorkeuren, zetZijbalk } from './zijbalk-voorkeuren';
@@ -18,6 +19,7 @@ export function itemNaam(item: string, lang: 'uk' | 'nl') {
 }
 export default function MenuIndelingInstellingen({ tr }: { tr: Tr }) {
   const v = useZijbalkVoorkeuren(), lang: 'uk' | 'nl' = tr('uk', 'nl') === 'uk' ? 'uk' : 'nl';
+  const connectFamilieAan = useVlag('connect-familie-v1', false);
   const [minderBeweging, setMinderBeweging] = useState(false);
   useEffect(() => {
     const m = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -34,7 +36,8 @@ export default function MenuIndelingInstellingen({ tr }: { tr: Tr }) {
   ];
   const dock = v.dock, horizontaal = dock.positie === 'boven' || dock.positie === 'onder';
   const zetDock = (patch: Partial<typeof dock>) => zetZijbalk((cur) => ({ ...cur, dock: { ...cur.dock, ...patch } }));
-  const aangepast = aangepasteItems(v), verplaatst = aangepast.filter((x) => x.verplaatst || x.kopieen > 0), alleenVolgorde = aangepast.filter((x) => !x.verplaatst && !x.kopieen).length;
+  const aangepast = aangepasteItems(v).filter((x) => connectFamilieAan || ontleed(x.item)?.dienst !== 'connect');
+  const verplaatst = aangepast.filter((x) => x.verplaatst || x.kopieen > 0), alleenVolgorde = aangepast.filter((x) => !x.verplaatst && !x.kopieen).length;
   const bewerken = () => {
     zetMenuBewerken(true);
     window.setTimeout(() => document.querySelector<HTMLElement>('.menu-bewerkbalk button, [data-menu-sleutel] button, [data-menu-sleutel]')?.focus(), 120);

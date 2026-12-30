@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "CONNECT-001/20261230-013701-antigravity",
+  "taakId": "CONNECT-001",
+  "tijd": "2026-12-30T01:37:01.643Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початок погодженого етапу аудиту CONNECT-001 (Фази 2-5 та проєкт стенду Фази 6) від живої основи 8073910ea5ca"
+  },
+  "tak": "audit/connect-001-20261230-023500",
+  "pr": null
+}

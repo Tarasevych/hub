@@ -313,6 +313,7 @@ const DIENST_VAN_HOST: Record<string, string> = {
   'github.tarasevych.com': 'github',
   'crm.tarasevych.com': 'crm',
   'huis.tarasevych.com': 'huis',
+  'connect.tarasevych.com': 'connect',
   'id.tarasevych.com': 'identity',
   'api.tarasevych.com': 'api',
   'admin.tarasevych.com': 'admin',
@@ -342,7 +343,8 @@ const themaKlasseUitCookie = (ctx?: RouterContext): 'theme-dark' | 'theme-light'
   if (!raw || typeof raw !== 'object') return '';
   if (Number(raw.versie) !== 3) return themaVanModus(raw.theme);
   const host = String(ctx?.event?.headers?.host || ctx?.event?.headers?.Host || '').split(':')[0].toLowerCase();
-  const dienst = DIENST_VAN_HOST[host] || 'hub';
+  const lokaalSub = host.endsWith('.localhost') ? `${host.slice(0, -'.localhost'.length)}.tarasevych.com` : '';
+  const dienst = DIENST_VAN_HOST[host] || (lokaalSub ? DIENST_VAN_HOST[lokaalSub] : '') || (host === 'localhost' ? 'identity' : 'hub');
   const kaart = (raw.accountPerDienst && typeof raw.accountPerDienst === 'object' ? raw.accountPerDienst : {}) as Record<string, unknown>;
   const account = String(kaart[dienst] || kaart.hub || 'anon');
   const ruimtes = (raw.ruimtes && typeof raw.ruimtes === 'object' ? raw.ruimtes : {}) as Record<string, unknown>;

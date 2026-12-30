@@ -1645,7 +1645,7 @@ EOT
       [[ "$app_poort" =~ ^[0-9]{2,5}$ ]] || app_poort=8080
       kern_domein="$(lees_publiek_domein "$bron" || lees_publiek_domein "$HUIDIG" || true)"
       if [ -n "$kern_domein" ]; then
-        kern_hosts="hub.$kern_domein id.$kern_domein mail.$kern_domein cloud.$kern_domein ai.$kern_domein github.$kern_domein crm.$kern_domein huis.$kern_domein api.$kern_domein admin.$kern_domein dashboard.$kern_domein mcp.$kern_domein"
+        kern_hosts="hub.$kern_domein id.$kern_domein mail.$kern_domein cloud.$kern_domein ai.$kern_domein github.$kern_domein crm.$kern_domein huis.$kern_domein connect.$kern_domein api.$kern_domein admin.$kern_domein dashboard.$kern_domein mcp.$kern_domein"
       fi
       if [ "$caddy" = tunnel ]; then
         if [ -n "$kern_hosts" ]; then
@@ -1978,7 +1978,7 @@ try:
 except OSError:
     sys.exit(3)
 
-kern_subs = ["hub", "id", "mail", "cloud", "ai", "github", "crm", "huis", "api", "admin", "dashboard", "mcp"]
+kern_subs = ["hub", "id", "mail", "cloud", "ai", "github", "crm", "huis", "connect", "api", "admin", "dashboard", "mcp"]
 hosts = " ".join(f"{s}.{domein}" for s in kern_subs)
 
 if "Geen app op dit adres" not in tekst and "@mijnruimte_kern" not in tekst:
@@ -2091,19 +2091,37 @@ if not (1 <= poort <= 65535):
     sys.exit(2)
 
 bestaande = {b["host"] for b in blokken}
-kern_subs = ["hub", "id", "mail", "cloud", "ai", "github", "crm", "huis", "api", "admin", "mcp"]
+kern_subs = ["hub", "id", "mail", "cloud", "ai", "github", "crm", "huis", "connect", "api", "admin", "mcp"]
 ontbrekend = [f"{s}.{domein}" for s in kern_subs if f"{s}.{domein}" not in bestaande]
 if not ontbrekend:
     sys.exit(2)
 
-github_host = f"github.{domein}"
-anker = next((b for b in reversed(blokken) if b["host"] == github_host), hub_blok)
-invoeg = []
-for h in ontbrekend:
-    invoeg.append(f"{hub_blok['ind']}- hostname: {h}")
-    invoeg.append(f"{hub_blok['prop_ind']}service: {hub_blok['svc']}")
+dochter_regels = list(regels[hub_blok["start"] + 1 : hub_blok["eind"] + 1])
+while dochter_regels and (not dochter_regels[-1].strip() or dochter_regels[-1].lstrip().startswith("#")):
+    dochter_regels.pop()
+if not dochter_regels:
+    dochter_regels = [f"{hub_blok['prop_ind']}service: {hub_blok['svc']}"]
 
-nieuwe_regels = regels[:anker["eind"] + 1] + invoeg + regels[anker["eind"] + 1:]
+mcp_host = f"mcp.{domein}"
+grens_kandidaten = [b["start"] for b in blokken if b["host"] == mcp_host or b["host"].startswith("*.")]
+grens = min(grens_kandidaten) if grens_kandidaten else len(regels)
+
+invoeg_op = {}
+laatste_anker = hub_blok["eind"]
+for s in kern_subs:
+    h = f"{s}.{domein}"
+    if h in bestaande:
+        voor_grens = [b for b in blokken if b["host"] == h and b["eind"] < grens]
+        if voor_grens and voor_grens[-1]["eind"] >= laatste_anker:
+            laatste_anker = voor_grens[-1]["eind"]
+    else:
+        lijst = invoeg_op.setdefault(laatste_anker, [])
+        lijst.append(f"{hub_blok['ind']}- hostname: {h}")
+        lijst.extend(dochter_regels)
+
+nieuwe_regels = list(regels)
+for pos in sorted(invoeg_op, reverse=True):
+    nieuwe_regels = nieuwe_regels[:pos + 1] + invoeg_op[pos] + nieuwe_regels[pos + 1:]
 with open(uit_pad, "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(nieuwe_regels) + "\n")
 PY

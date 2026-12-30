@@ -10,8 +10,8 @@ import {uitnodigingsLink,type DelenPost} from './delen/gebruikDelen'; // IDENTIT
 import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEIT-014 (herstel): dezelfde eerlijke teksten als in de hub
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
-import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck} from 'lucide-react';
-import {useVlag,useVlagStaat} from './functievlag-lezen';
+import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck,Wifi} from 'lucide-react';
+import {useVlag,useVlagStaat,vlagNu} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
 // PERF-001 (09.11.2026): GitHub- en API-weergave lui geladen — samen ~150 KB die vroeger in de startbundel van ELK subdomein zaten.
@@ -69,6 +69,7 @@ const MailFunctionalView=lazy(()=>import('./MailFunctioneelWeergave'));
 const SettingsCenterView=lazy(()=>import('./InstellingencentrumWeergave'));
 const SocialOverzicht=lazy(()=>import('./sociaal/SociaalOverzicht'));
 const EigenDomeinenDns=lazy(()=>import('./domeinen/EigenDomeinenDns')); /* DOMEIN-001 4.9: lui, alleen met de vlag eigen-domeinen-v1 */
+const VerbindenFamiliePagina=lazy(()=>import('./verbinden/VerbindenFamiliePagina')); /* CONNECT-001: lui, alleen met de vlag connect-familie-v1 */
 
 // Het blok van de dienst die nu open is alvast ophalen, parallel aan de eerste weergave (anders volgt het pas na de hoofdbundel).
 // Alleen voor een bekende sessie; anoniem toont alleen het aanmeldscherm; en vlaggestuurde pagina's nooit blind als legacy voorladen.
@@ -84,6 +85,9 @@ const preloadCurrentView=()=>{
     }
     else if(s==='huis'){
       void import('./huis/HuisPagina');
+    }
+    else if(s==='connect'&&vlagNu('connect-familie-v1',false)){
+      void import('./verbinden/VerbindenFamiliePagina');
     }
     else if(s==='api'&&tabFromLocation('api')==='reconciliation'){
       void import('./afstemming-vnext/AfstemmingPagina');
@@ -118,7 +122,7 @@ type OwnerSecurityItem={
   approximateLocation?:{city?:string;region?:string;country?:string};authMethod?:string;current?:boolean;onthoudTot?:number;
   tech?:{activatie:string;modus:'tijd'|'tot-uitloggen'|'tot-verlaten';begin:number;eind:number;reden:string}|null;
 };
-type UnifiedViewKind='signed-out'|'ai-empty'|'mail-empty'|'cloud-empty'|'github-empty'|'crm'|'huis'|'mcp'|'api-empty'|'admin'|'identity';
+type UnifiedViewKind='signed-out'|'ai-empty'|'mail-empty'|'cloud-empty'|'github-empty'|'crm'|'huis'|'connect'|'mcp'|'api-empty'|'admin'|'identity';
 type UnifiedBootstrapViewModel={
   state:IdentityState;user:IdentityUser|null;sessionStartedAt:number;menu:MenuPreferenceItem[];language?:Lang;
   workspaces:Workspace[];activeWorkspaces:IdentityWorkspace[];archivedWorkspaces:IdentityWorkspace[];deelWerkruimtes:DeelWerkruimte[];
@@ -131,7 +135,7 @@ const stateForUser=(user:IdentityUser|null):IdentityState=>
   !user?'signed_out':user.status==='new'?'new':user.status==='pending'?'pending':user.status==='blocked'?'blocked':user.status==='deleted'?'recoverable':'authorized';
 
 const viewKindFor=(service:ServiceId,state:IdentityState):UnifiedViewKind=>
-  state==='signed_out'?'signed-out':service==='ai'?'ai-empty':service==='mail'?'mail-empty':service==='cloud'?'cloud-empty':service==='github'?'github-empty':service==='crm'?'crm':service==='huis'?'huis':service==='mcp'?'mcp':service==='api'?'api-empty':service==='admin'?'admin':'identity';
+  state==='signed_out'?'signed-out':service==='ai'?'ai-empty':service==='mail'?'mail-empty':service==='cloud'?'cloud-empty':service==='github'?'github-empty':service==='crm'?'crm':service==='huis'?'huis':service==='connect'?'connect':service==='mcp'?'mcp':service==='api'?'api-empty':service==='admin'?'admin':'identity';
 
 const normalizeUnifiedViewModel=(data:Record<string,unknown>,service:ServiceId,knownAccounts:RememberedAccount[]=[]):UnifiedBootstrapViewModel=>{
   const user=(data.user||null)as IdentityUser|null;
@@ -202,6 +206,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   /* F5: technisch blijven tot de eerste status er is (tech-opslag → techRuimteBijLaden) */
   const techRuimte=techRuimteBijLaden(tech,weergaveRuimteNu(),state!=='authorized'&&state!=='checking');
   const { aan: klantVlag, klaar: klantVlagKlaar }=useVlagStaat('klantrelatiebeheer-v1',false);
+  const { aan: connectVlag, klaar: connectVlagKlaar }=useVlagStaat('connect-familie-v1',false);
   const socialVlag=useVlag('social-overzicht-v1',false);
   const domeinVlag=useVlag('eigen-domeinen-v1',false);/* DOMEIN-001 4.9: tabblad «Власні домени» alleen met de vlag */
   const[knownAccounts,setKnownAccounts]=useState<RememberedAccount[]>(()=>initialCached?.knownAccounts||[]);
@@ -360,6 +365,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       github:['GitHub — Мій простір','GitHub — Mijn Ruimte'],
       crm:['Клієнтські взаємини — Мій простір','Klantrelatiebeheer — Mijn Ruimte'],
       huis:['Розумний будинок — Мій простір','Slim huis — Mijn Ruimte'],
+      connect:['Connect — Мій простір','Connect — Mijn Ruimte'],
       mcp:['Міст ШІ — Мій простір','Brug AI — Mijn Ruimte'],
       identity:['Налаштування — Мій простір','Instellingen — Mijn Ruimte'],
       api:['API та інтеграції — Мій простір','API en integraties — Mijn Ruimte'],
@@ -380,6 +386,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     github:tr('GitHub та код','GitHub en code'),
     crm:tr('Клієнтські взаємини','Klantrelatiebeheer'),
     huis:tr('Розумний будинок','Slim huis'),
+    connect:tr('Connect','Connect'),
     mcp:tr('Міст ШІ → сайт','Brug AI → site'),
     identity:tr('Налаштування','Instellingen'),
     api:tr('API та інтеграції','API en integraties'),
@@ -394,6 +401,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       cloud:[{id:'overview',label:serviceTabLabel('overview',lang,'cloud')},{id:'files',label:serviceTabLabel('files',lang,'cloud')},{id:'shared',label:serviceTabLabel('shared',lang,'cloud')},{id:'workspaces',label:serviceTabLabel('workspaces',lang,'cloud')},{id:'capture',label:serviceTabLabel('capture',lang,'cloud')},{id:'inbox',label:serviceTabLabel('inbox',lang,'cloud')},{id:'search',label:serviceTabLabel('search',lang,'cloud')},{id:'recent',label:serviceTabLabel('recent',lang,'cloud')},{id:'calendar',label:serviceTabLabel('calendar',lang,'cloud')},{id:'photos',label:serviceTabLabel('photos',lang,'cloud')},{id:'accounts',label:serviceTabLabel('accounts',lang,'cloud')},{id:'google',label:serviceTabLabel('google',lang,'cloud')},{id:'onedrive',label:serviceTabLabel('onedrive',lang,'cloud')},{id:'dropbox',label:serviceTabLabel('dropbox',lang,'cloud')}],
       crm:MENU_PAGINAS.crm.map(id=>({id,label:serviceTabLabel(id,lang,'crm')})),
       huis:[{id:'overview',label:serviceTabLabel('overview',lang,'huis')},{id:'rooms',label:serviceTabLabel('rooms',lang,'huis')},{id:'devices',label:serviceTabLabel('devices',lang,'huis')},{id:'scenes',label:serviceTabLabel('scenes',lang,'huis')},{id:'automations',label:serviceTabLabel('automations',lang,'huis')},{id:'security',label:serviceTabLabel('security',lang,'huis')},{id:'energy',label:serviceTabLabel('energy',lang,'huis')},{id:'activity',label:serviceTabLabel('activity',lang,'huis')},{id:'integrations',label:serviceTabLabel('integrations',lang,'huis')},{id:'assistant',label:serviceTabLabel('assistant',lang,'huis')},{id:'settings',label:serviceTabLabel('settings',lang,'huis')},{id:'showroom',label:tr('Вітрина','Toonzaal')},{id:'planner',label:serviceTabLabel('planner',lang,'huis')}],
+      connect:connectVlag?MENU_PAGINAS.connect.map(id=>({id,label:serviceTabLabel(id,lang,'connect')})):[],
       mcp:[{id:'overview',label:serviceTabLabel('overview',lang,'mcp')},{id:'dashboard',label:serviceTabLabel('dashboard',lang,'mcp')},{id:'services',label:serviceTabLabel('services',lang,'mcp')},{id:'tools',label:serviceTabLabel('tools',lang,'mcp')},{id:'board',label:serviceTabLabel('board',lang,'mcp')},{id:'agents',label:serviceTabLabel('agents',lang,'mcp')},{id:'apps',label:serviceTabLabel('apps',lang,'mcp')},{id:'playground',label:serviceTabLabel('playground',lang,'mcp')},{id:'traffic',label:serviceTabLabel('traffic',lang,'mcp')},{id:'connect',label:serviceTabLabel('connect',lang,'mcp')},{id:'roadmap',label:serviceTabLabel('roadmap',lang,'mcp')},{id:'download',label:serviceTabLabel('download',lang,'mcp')},{id:'verbindingen',label:serviceTabLabel('verbindingen',lang,'mcp')}],
       github:[{id:'overview',label:serviceTabLabel('overview',lang,'github')},{id:'repositories',label:serviceTabLabel('repositories',lang,'github')},{id:'code',label:serviceTabLabel('code',lang,'github')},{id:'issues',label:serviceTabLabel('issues',lang,'github')},{id:'pulls',label:serviceTabLabel('pulls',lang,'github')},{id:'actions',label:serviceTabLabel('actions',lang,'github')},{id:'releases',label:serviceTabLabel('releases',lang,'github')},{id:'sync',label:serviceTabLabel('sync',lang,'github')},{id:'projects',label:serviceTabLabel('projects',lang,'github')},{id:'documentation',label:serviceTabLabel('documentation',lang,'github')},{id:'research',label:serviceTabLabel('research',lang,'github')},{id:'activity',label:serviceTabLabel('activity',lang,'github')},{id:'accounts',label:serviceTabLabel('accounts',lang,'github')}],
       identity:[{id:'personalization',label:serviceTabLabel('personalization',lang,'identity')},{id:'menu',label:serviceTabLabel('menu',lang,'identity')},{id:'themes',label:serviceTabLabel('themes',lang,'identity')},{id:'languages',label:serviceTabLabel('languages',lang,'identity')},{id:'widgets',label:serviceTabLabel('widgets',lang,'identity')},{id:'melding',label:serviceTabLabel('melding',lang,'identity')},{id:'sharing',label:serviceTabLabel('sharing',lang,'identity')},{id:'identity',label:serviceTabLabel('identity',lang,'identity')},{id:'account',label:serviceTabLabel('account',lang,'identity')},{id:'sessions',label:serviceTabLabel('sessions',lang,'identity')},{id:'methods',label:serviceTabLabel('methods',lang,'identity')},{id:'security',label:serviceTabLabel('security',lang,'identity')},{id:'recovery',label:serviceTabLabel('recovery',lang,'identity')},{id:'netwerken',label:serviceTabLabel('netwerken',lang,'identity')},...(domeinVlag?[{id:'domeinen',label:serviceTabLabel('domeinen',lang,'identity')}]:[])],
@@ -406,7 +414,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     if(techRuimte)return lijst;
     const modus=huidigeModus(weergave);
     return modus?lijst.filter(item=>zichtbaar(service,item.id,modus)):lijst;
-  },[service,tab,lang,weergave,tech,fotoVlaggen,domeinVlag]);
+  },[service,tab,lang,weergave,tech,fotoVlaggen,domeinVlag,connectVlag]);
 
   /* UI-002: oude adressen cloud/calendar en cloud/photos sturen door naar «Мій простір» zodra de menuvlag aan staat. */
   useEffect(()=>{const doel=doorverwijzing(service,tab,fotoVlaggen.menu);if(doel)location.replace(fotoNavUrl('hub',doel.pagina,lang))},[service,tab,lang,fotoVlaggen.menu]);
@@ -1013,6 +1021,31 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       );
     }
     if(service==='huis')return <SmartHomeView lang={lang} tab={tab} onNavigateTab={id=>{setTab(id);writeLocalTab(service,id,lang)}}/>;
+    if(service==='connect'){
+      if(!connectVlagKlaar){
+        return <section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>;
+      }
+      if(!connectVlag){
+        return (
+          <ProductEmptyState
+            icon={Wifi}
+            title={names.connect}
+            description={tr('Родинний кабінет Connect наразі вимкнено в перемикачах можливостей.','Het gezinsoverzicht van Connect staat momenteel uit in de functieschakelaars.')}
+          />
+        );
+      }
+      return (
+        <VerbindenFamiliePagina
+          lang={lang}
+          tab={tab}
+          user={user}
+          sourceOrigin={sourceOrigin}
+          tabContext={tabContext()}
+          onNavigateTab={id=>{const p=new URLSearchParams(location.search).get('periode')||'';setTab(id);writeLocalTab('connect',id,lang);if(/^\d{4}-(0[1-9]|1[0-2])$/.test(p)){const u=new URL(location.href);u.searchParams.set('periode',p);history.replaceState({},'',`${u.pathname}${u.search}${u.hash}`)}}}
+          onNavigateService={(doel,doelTab)=>navigate(doel,doelTab)}
+        />
+      );
+    }
     if(service==='mcp')return <McpServiceView lang={lang} tab={tab}/>;
     if(service==='api')return <ApiServiceView lang={lang} tab={tab} tr={tr}/>;
     if(service==='admin')return <TechBundelGrens lang={lang}><AdminConsoleView lang={lang} tab={tab} userId={user.id} sourceOrigin={sourceOrigin} tabContext={tabContext()}/></TechBundelGrens>;
@@ -1125,7 +1158,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         localNavigation={mailNavigationReady?<Suspense fallback={null}><MailSidebarNavigation lang={lang} activeTab={tab} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={mailOwnerId} sessionReady={state==='authorized'} onNavigate={id=>{if(id===tab)return;setTab(id);writeLocalTab(service,id,lang)}}/></Suspense>:undefined}
         activeTab={tab}
         onNavigateService={id=>navigateMenu(id)}
-        onNavigateTab={id=>{if(id===tab&&!gedeeldCode)return;setTab(id);writeLocalTab(service,id,lang)}}
+        onNavigateTab={id=>{if(id===tab&&!gedeeldCode)return;const p=service==='connect'?new URLSearchParams(location.search).get('periode')||'':'';setTab(id);writeLocalTab(service,id,lang);if(p&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p)){const u=new URL(location.href);u.searchParams.set('periode',p);history.replaceState({},'',`${u.pathname}${u.search}${u.hash}`)}}}
         account={accountMenu}
         notice={message?{text:message[lang],kind:state==='signed_out'&&!isAfgemeldInfo(message[lang])?'error':'info',source:service,action:authActive?{label:tr('Скасувати','Annuleren'),onAction:()=>void cancelFlow()}:undefined}:null}
         notificationScope={user?.id||'anon'}

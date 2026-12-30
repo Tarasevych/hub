@@ -9,6 +9,8 @@ import {ChevronDown,Eye,EyeOff,Fingerprint,KeyRound,LockKeyhole,MonitorSmartphon
 import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {useMemo,useState} from 'react';
 import {api} from './platform/client';
+import {canonicalNavigationUrl} from './canoniek-navigatie';
+import {useVlag} from './functievlag-lezen';
 import {ecosystemTabContext} from './tab-context';
 import {groepeerPerApparaat,intrekbaarOpApparaat,landCode,type Apparaat} from './sessies/groeperen';
 import {meldNietIk,NIET_IK_TEKST} from './sessies/niet-ik-actie';
@@ -28,7 +30,11 @@ const landNaam=(cc:string,tr:Tr)=>{if(!cc)return '';try{return new Intl.DisplayN
 const plaatsTekst=(a:Apparaat,tr:Tr)=>{const p=a.plaats;const cc=landCode(p?.country);const delen=[p?.city,p?.region,cc?landNaam(cc,tr):p?.country].filter(Boolean);return delen.length?[...new Set(delen)].join(', '):tr('Місце невідоме','Locatie onbekend')};
 const geleden=(t:number,tr:Tr)=>{const s=Math.round((t-Date.now())/1000);const rtf=new Intl.RelativeTimeFormat(isUk(tr)?'uk':'nl',{numeric:'auto'});const a=Math.abs(s);if(a<60)return tr('щойно','zojuist');if(a<3600)return rtf.format(Math.round(s/60),'minute');if(a<86400)return rtf.format(Math.round(s/3600),'hour');return rtf.format(Math.round(s/86400),'day')};
 const duur=(ms:number,tr:Tr)=>{const m=Math.max(0,Math.round(ms/60000));if(m<60)return tr(`${m} хв`,`${m} min`);const u=Math.floor(m/60);if(u<48)return tr(`${u} год ${m%60} хв`,`${u} u ${m%60} min`);const d=Math.floor(u/24);return tr(`${d} дн ${u%24} год`,`${d} d ${u%24} u`)};
-const DIENST:Record<string,[string,string]>={identity:['Обліковий запис (id)','Account (id)'],mail:['Пошта','Mail'],cloud:['Хмара','Cloud'],admin:['Адміністрування','Beheer'],mcp:['MCP і агенти','MCP en agenten'],hub:['Головна','Start'],ai:['ШІ','AI'],github:['GitHub','GitHub'],huis:['Дім','Huis'],api:['API','API']};
+const DIENST:Record<string,[string,string]>={identity:['Обліковий запис (id)','Account (id)'],mail:['Пошта','Mail'],cloud:['Хмара','Cloud'],admin:['Адміністрування','Beheer'],mcp:['MCP і агенти','MCP en agenten'],hub:['Головна','Start'],ai:['ШІ','AI'],github:['GitHub','GitHub'],huis:['Дім','Huis'],connect:['Connect','Connect'],api:['API','API']};
+const SESSIES_CONNECT_UITLEG={
+  uk:{tekst:'«Завершити сеанс» на цій сторінці закриває лише вхід в оглядачі на id. Транспортний доступ телефону скасовується окремо у ',koppeling:'Connect → Пристрої'},
+  nl:{tekst:'«Sessie beëindigen» op deze pagina sluit alleen de browseraanmelding op id. De transporttoegang van een telefoon trekt u afzonderlijk in via ',koppeling:'Connect → Apparaten'},
+} as const;
 const dienstNaam=(s:string,tr:Tr)=>{const d=DIENST[s];return d?tr(d[0],d[1]):s||tr('Невідомий сервіс','Onbekende dienst')};
 const soortNaam=(k:SecuritySession['kind'],tr:Tr)=>k==='remembered'?tr('Запам’ятований браузер','Onthouden browser'):k==='tab'?tr('Вкладка','Tabblad'):tr('Вхід','Aanmelding');
 // Vlag tech-ruimtes-v2: ondubbelzinnige namen (audit 27.10.2026); uit = de oude woorden.
@@ -91,9 +97,13 @@ function ApparaatKaart({a,tr,busy,onRevoke,onRefresh,onNietIkKlaar}:{a:Apparaat;
 
 export default function SecuritySessionsPanel({tr,sessions,loading,busy,onRefresh,onRevoke,onRevokeAll}:Props){
   const apparaten=useMemo(()=>groepeerPerApparaat(sessions),[sessions]);
+  const connectFamilieAan=useVlag('connect-familie-v1',false);
+  const taal:'uk'|'nl'=isUk(tr)?'uk':'nl';
+  const connectUitleg=SESSIES_CONNECT_UITLEG[taal];
   const[overal,setOveral]=useState(false);const[nietIkAdvies,setNietIkAdvies]=useState(false);const aantal=sessions.filter(s=>s.kind!=='remembered').length,techAantal=sessions.filter(s=>s.tech).length,onthoudAantal=sessions.filter(s=>Number(s.onthoudTot)>Date.now()).length;
   return <div className='security-sessions'>
     <section className='security-session-summary'><div><ShieldCheck/><span><strong>{tr('Керування входами й пристроями','Aanmeldingen en apparaten beheren')}</strong><small>{sessions.length?tr(`${apparaten.length} ${mn(apparaten.length,'пристрій','пристрої','пристроїв')} · ${sessions.length} ${mn(sessions.length,'вхід','входи','входів')}. Натисніть на пристрій, щоб побачити сервіси й мережу.`,`${apparaten.length} apparaten · ${sessions.length} aanmeldingen. Klik op een apparaat voor diensten en netwerk.`):tr('Кожна картка пояснює, де й коли використовувався ваш обліковий запис.','Elke kaart legt uit waar en wanneer uw account is gebruikt.')}</small></span></div><IcoonActieKnop icoon={<RefreshCw size={16}/>} label={tr('Оновити','Vernieuwen')} onClick={onRefresh} disabled={busy}/></section>
+    {connectFamilieAan&&<p className='melding melding-info' role='note' data-sessies-connect-hint='1'><Smartphone aria-hidden='true'/><span>{connectUitleg.tekst}<a href={canonicalNavigationUrl('connect','devices',taal)} data-sessies-naar-connect-apparaten='1'>{connectUitleg.koppeling}</a>.</span></p>}
     {nietIkAdvies&&<p className='sessies-melding' role='status' data-niet-ik-advies=''><strong>{tr(NIET_IK_TEKST.adviesKop[0],NIET_IK_TEKST.adviesKop[1])}</strong> {tr(NIET_IK_TEKST.adviesTekst[0],NIET_IK_TEKST.adviesTekst[1])} <a href='/methods'>{tr(NIET_IK_TEKST.naarMethoden[0],NIET_IK_TEKST.naarMethoden[1])}</a></p>}
     {onthoudAantal>0&&<p className='security-onthoud-samenvatting' data-sessies-onthouden={onthoudAantal}>{tr(`Підтвердження запам’ятано у ${onthoudAantal} ${mn(onthoudAantal,'браузері','браузерах','браузерах')}. Важливі дії (схвалення випуску, видалення, ключі, passkey) усе одно питають завжди.`,`Bevestiging onthouden in ${onthoudAantal} ${onthoudAantal===1?'browser':'browsers'}. Belangrijke acties (uitrol goedkeuren, verwijderen, sleutels, passkeys) vragen altijd opnieuw.`)}</p>}
     {loading&&!sessions.length?<div className='security-empty'>{tr('Завантаження…','Laden…')}</div>:apparaten.length?<div className='sessie-apparaten'>{apparaten.map(a=><ApparaatKaart key={a.sleutel} a={a} tr={tr} busy={busy} onRevoke={onRevoke} onRefresh={onRefresh} onNietIkKlaar={()=>setNietIkAdvies(true)}/>)}</div>:<div className='security-empty'>{tr('Активних входів не знайдено.','Geen actieve aanmeldingen gevonden.')}</div>}

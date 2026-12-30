@@ -46,6 +46,7 @@ export const DIENST_LAAD_NAAM: Readonly<Record<string, { readonly uk: string; re
   github: { uk: 'GitHub', nl: 'GitHub' },
   crm: { uk: 'Клієнтські взаємини', nl: 'Klantrelatiebeheer' },
   huis: { uk: 'Розумний будинок', nl: 'Slim huis' },
+  connect: { uk: 'Connect', nl: 'Connect' },
   mcp: { uk: 'Міст ШІ → сайт', nl: 'Brug AI → site' },
   tasks: { uk: 'Завдання', nl: 'Taken' },
   calendar: { uk: 'Календар', nl: 'Agenda' },

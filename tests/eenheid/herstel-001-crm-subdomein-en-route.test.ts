@@ -51,8 +51,9 @@ export async function main(): Promise<number> {
     syntax.status === 0 && !instBron.includes('\r'), syntax.stderr);
   const installerenFn = leesFunctie(instBron, 'installeren');
   const appsInrichtenFn = leesFunctie(instBron, 'apps_inrichten');
-  check('installeren() викликає kern_domeinen_synchroniseren "$doel", а apps_inrichten() додає @mijnruimte_kern у Caddyfile',
+  check('installeren() викликає kern_domeinen_synchroniseren "$doel", а apps_inrichten() додає @mijnruimte_kern із connect.<домен> у Caddyfile',
     installerenFn.includes('kern_domeinen_synchroniseren "$doel"')
+    && appsInrichtenFn.includes('crm.$kern_domein huis.$kern_domein connect.$kern_domein api.$kern_domein')
     && (appsInrichtenFn.match(/@mijnruimte_kern host \$kern_hosts/g) || []).length === 2);
 
   // 2. Шаблон тунелю та документація розгортання
@@ -211,8 +212,8 @@ exit 0`);
       && log1.includes('systemctl restart cloudflared'),
       r1.stderr || log1);
 
-    check('Пояс 1 (Caddyfile): додано @mijnruimte_kern із crm.tarasevych.com → 127.0.0.1:8080 перед запасним handle 404 та створено резервну копію',
-      naCaddy1.includes('@mijnruimte_kern host hub.tarasevych.com id.tarasevych.com mail.tarasevych.com cloud.tarasevych.com ai.tarasevych.com github.tarasevych.com crm.tarasevych.com huis.tarasevych.com api.tarasevych.com admin.tarasevych.com dashboard.tarasevych.com mcp.tarasevych.com')
+    check('Пояс 1 (Caddyfile): додано @mijnruimte_kern із crm.tarasevych.com і connect.tarasevych.com → 127.0.0.1:8080 перед запасним handle 404 та створено резервну копію',
+      naCaddy1.includes('@mijnruimte_kern host hub.tarasevych.com id.tarasevych.com mail.tarasevych.com cloud.tarasevych.com ai.tarasevych.com github.tarasevych.com crm.tarasevych.com huis.tarasevych.com connect.tarasevych.com api.tarasevych.com admin.tarasevych.com dashboard.tarasevych.com mcp.tarasevych.com')
       && /handle @mijnruimte_kern \{\s*reverse_proxy 127\.0\.0\.1:8080\s*\}\s*handle \{\s*respond "Geen app op dit adres" 404\s*\}/.test(naCaddy1)
       && readdirSync(etcCaddy).some((f) => f.startsWith('Caddyfile.voor-kern-sync.')),
       naCaddy1);
@@ -220,10 +221,13 @@ exit 0`);
     const idxGithub = naCf1.indexOf('hostname: github.tarasevych.com');
     const idxCrm = naCf1.indexOf('hostname: crm.tarasevych.com');
     const idxHuis = naCf1.indexOf('hostname: huis.tarasevych.com');
+    const idxConnect = naCf1.indexOf('hostname: connect.tarasevych.com');
+    const idxApi = naCf1.indexOf('hostname: api.tarasevych.com');
     const idxWildcard = naCf1.indexOf('"*.tarasevych.com"');
-    check('Пояс 2 (cloudflared/config.yml): додано crm.tarasevych.com → http://127.0.0.1:8080 одразу після github.tarasevych.com (перед huis та шаблоном підстановки) зі збереженням резервної копії',
-      idxGithub > 0 && idxCrm > idxGithub && idxHuis > idxCrm && idxWildcard > idxCrm
+    check('Пояс 2 (cloudflared/config.yml): додано crm.tarasevych.com після github.tarasevych.com та connect.tarasevych.com після huis.tarasevych.com (перед api та шаблоном підстановки) зі збереженням резервної копії',
+      idxGithub > 0 && idxCrm > idxGithub && idxHuis > idxCrm && idxConnect > idxHuis && idxApi > idxConnect && idxWildcard > idxConnect
       && /-\s+hostname:\s+crm\.tarasevych\.com\n\s+service:\s+http:\/\/127\.0\.0\.1:8080/.test(naCf1)
+      && /-\s+hostname:\s+connect\.tarasevych\.com\n\s+service:\s+http:\/\/127\.0\.0\.1:8080/.test(naCf1)
       && readdirSync(etcCf).some((f) => f.startsWith('config.yml.voor-kern-sync.')),
       naCf1);
 
@@ -238,9 +242,120 @@ exit 0`);
       && naCaddy2 === naCaddy1
       && naCf2 === naCf1
       && (naCf2.match(/crm\.tarasevych\.com/g) || []).length === 1
+      && (naCf2.match(/connect\.tarasevych\.com/g) || []).length === 1
       && (naCaddy2.match(/@mijnruimte_kern/g) || []).length === 2
       && log2 === '',
       log2);
+
+    // CONNECT-001: перевірка збереження originRequest, передавання Host, 3 спеціальних правил MCP (8080 → 8091 → 8080) та шаблону *.tarasevych.com → 8090
+    const mcpStaart = [
+      '  - hostname: mcp.tarasevych.com',
+      '    path: ^/(claude|gpt|grok|gemini|copilot|cursor)(/|$)',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: mcp.tarasevych.com',
+      '    path: ^/(oauth|health)(/|$)',
+      '    service: http://127.0.0.1:8091',
+      '  - hostname: mcp.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: "*.tarasevych.com"',
+      '    service: http://127.0.0.1:8090',
+      '  - service: http_status:404',
+    ].join('\n');
+    const cfMetOriginEnMcp = [
+      'tunnel: a176c08b-29e7-47b0-95d9-9ec9383572f2',
+      'credentials-file: /etc/cloudflared/a176c08b-29e7-47b0-95d9-9ec9383572f2.json',
+      'no-autoupdate: true',
+      'post-quantum: true',
+      'ingress:',
+      '  - hostname: tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: hub.tarasevych.com',
+      '    originRequest:',
+      '      connectTimeout: 10s',
+      '      keepAliveTimeout: 90s',
+      '      noHappyEyeballs: true',
+      '      httpHostHeader: ""',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: id.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: mail.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: cloud.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: ai.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: github.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: crm.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: huis.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: api.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: admin.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      '  - hostname: dashboard.tarasevych.com',
+      '    service: http://127.0.0.1:8080',
+      mcpStaart,
+      '',
+    ].join('\n');
+    const caddyZonderConnect = [
+      '# Beheerd door mijn-ruimte-installeer apps-inrichten (modus tunnel): HTTP alleen op 127.0.0.1:8090; TLS doet de tunnel.',
+      '{',
+      '\tadmin unix//run/caddy/admin.sock',
+      '\tauto_https off',
+      '}',
+      'http://:8090 {',
+      '\tbind 127.0.0.1',
+      '\t@mijnruimte_kern host hub.tarasevych.com id.tarasevych.com mail.tarasevych.com cloud.tarasevych.com ai.tarasevych.com github.tarasevych.com crm.tarasevych.com huis.tarasevych.com api.tarasevych.com admin.tarasevych.com dashboard.tarasevych.com mcp.tarasevych.com',
+      '\thandle @mijnruimte_kern {',
+      '\t\treverse_proxy 127.0.0.1:8080',
+      '\t}',
+      '\thandle {',
+      '\t\trespond "Geen app op dit adres" 404',
+      '\t}',
+      '}',
+      '',
+    ].join('\n');
+    writeFileSync(cfPad, cfMetOriginEnMcp);
+    writeFileSync(caddyPad, caddyZonderConnect);
+    rmSync(logPad, { force: true });
+    const rConnectMcp = draaiHarnas('harnas-connect-mcp.sh', true);
+    const naCfMcp = readFileSync(cfPad, 'utf8');
+    const naCaddyConnect = readFileSync(caddyPad, 'utf8');
+    const verwachtConnectBlok = [
+      '  - hostname: connect.tarasevych.com',
+      '    originRequest:',
+      '      connectTimeout: 10s',
+      '      keepAliveTimeout: 90s',
+      '      noHappyEyeballs: true',
+      '      httpHostHeader: ""',
+      '    service: http://127.0.0.1:8080',
+    ].join('\n');
+    const idxConnectMcp = naCfMcp.indexOf(verwachtConnectBlok);
+    const idxMcpStaart = naCfMcp.indexOf(mcpStaart);
+    const idxWildMcp = naCfMcp.indexOf('  - hostname: "*.tarasevych.com"\n    service: http://127.0.0.1:8090');
+    check('CONNECT-001 (cloudflared + MCP): connect.tarasevych.com → http://127.0.0.1:8080 успадковує originRequest 1:1 перед 3 правилами MCP (8080 → 8091 → 8080) та *.tarasevych.com → 8090 без жодної зміни портів і маршрутів MCP',
+      rConnectMcp.status === 0
+      && idxConnectMcp > naCfMcp.indexOf('hostname: huis.tarasevych.com')
+      && idxMcpStaart > idxConnectMcp
+      && idxWildMcp > idxMcpStaart
+      && naCfMcp.endsWith(`${mcpStaart}\n`)
+      && (naCfMcp.match(/hostname:\s+mcp\.tarasevych\.com/g) || []).length === 3
+      && (naCfMcp.match(/service:\s+http:\/\/127\.0\.0\.1:8091/g) || []).length === 1
+      && (naCfMcp.match(/service:\s+http:\/\/127\.0\.0\.1:8090/g) || []).length === 1,
+      naCfMcp);
+    check('CONNECT-001 (Caddyfile): наявний блок @mijnruimte_kern оновлюється з connect.tarasevych.com → reverse_proxy 127.0.0.1:8080 замість respond "Geen app op dit adres" 404',
+      naCaddyConnect.includes('huis.tarasevych.com connect.tarasevych.com api.tarasevych.com')
+      && /@mijnruimte_kern host [^\n]*\bconnect\.tarasevych\.com\b[^\n]*\n\thandle @mijnruimte_kern \{\n\t\treverse_proxy 127\.0\.0\.1:8080\n\t\}\n\thandle \{\n\t\trespond "Geen app op dit adres" 404\n\t\}/.test(naCaddyConnect),
+      naCaddyConnect);
+    rmSync(logPad, { force: true });
+    const rConnectMcp2 = draaiHarnas('harnas-connect-mcp-2.sh', true);
+    check('CONNECT-001 (повторостійкість originRequest + MCP): повторний запуск не змінює config.yml і не перезапускає cloudflared чи caddy',
+      rConnectMcp2.status === 0
+      && readFileSync(cfPad, 'utf8') === naCfMcp
+      && readFileSync(caddyPad, 'utf8') === naCaddyConnect
+      && !existsSync(logPad));
 
     // Режим publiek (:443) у Caddyfile також коректно оновлюється
     const caddyPubliek = '# Beheerd door mijn-ruimte-installeer apps-inrichten (modus publiek)\n{\n\tadmin unix//run/caddy/admin.sock\n}\n:443 {\n\trespond "Geen app op dit adres" 404\n}\n';

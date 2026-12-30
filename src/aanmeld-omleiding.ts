@@ -8,6 +8,7 @@ export type PrimaryLoginService =
   | 'github'
   | 'crm'
   | 'huis'
+  | 'connect'
   | 'identity'
   | 'api'
   | 'admin'
@@ -67,8 +68,81 @@ const ALLOWED_REDIRECT_URIS = new Set([
   'https://id.tarasevych.com/',
 ]);
 
-export const cleanRedirectReturnTo = () => {
+const LOKAAL_DIENST_SUBDOMEINEN = new Set([
+  'hub',
+  'ai',
+  'mail',
+  'cloud',
+  'github',
+  'crm',
+  'huis',
+  'connect',
+  'id',
+  'api',
+  'admin',
+  'mcp',
+]);
+
+const isBekendeLokaalHost = (hostname: string): boolean => {
+  const h = hostname.toLowerCase();
+  if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return true;
+  if (!h.endsWith('.localhost')) return false;
+  const sub = h.slice(0, -'.localhost'.length);
+  return LOKAAL_DIENST_SUBDOMEINEN.has(sub);
+};
+
+const isToegestaneTerugUrl = (doel: URL, referentieOrigin: string): boolean => {
+  if (doel.username || doel.password) return false;
+  let ref: URL;
+  try {
+    ref = new URL(referentieOrigin);
+  } catch {
+    return false;
+  }
+  if (ref.protocol === 'http:' && isBekendeLokaalHost(ref.hostname)) {
+    return doel.protocol === 'http:' && doel.port === ref.port && isBekendeLokaalHost(doel.hostname);
+  }
+  const h = doel.hostname.toLowerCase();
+  return (
+    doel.protocol === 'https:' &&
+    (doel.origin === ref.origin || h === 'tarasevych.com' || h.endsWith('.tarasevych.com'))
+  );
+};
+
+export const cleanRedirectReturnTo = (candidate?: string, fallbackOrigin?: string): string => {
+  const basisOrigin =
+    fallbackOrigin || (typeof location !== 'undefined' ? location.origin : 'https://hub.tarasevych.com');
+  if (candidate !== undefined) {
+    try {
+      const doel = new URL(String(candidate || '/'), basisOrigin);
+      if (!isToegestaneTerugUrl(doel, basisOrigin)) return '/';
+      const anderOrigin = doel.origin !== new URL(basisOrigin).origin;
+      for (const key of [...doel.searchParams.keys()]) {
+        if (anderOrigin && key.toLowerCase() === 'handoff') continue;
+        if (FORBIDDEN.test(key)) doel.searchParams.delete(key);
+      }
+      return doel.toString();
+    } catch {
+      return '/';
+    }
+  }
   const url = new URL(location.href);
+  const gevraagd = url.searchParams.get('returnTo') || url.searchParams.get('terug') || '';
+  if (gevraagd) {
+    try {
+      const doel = new URL(gevraagd);
+      if (isToegestaneTerugUrl(doel, url.origin)) {
+        for (const key of [...doel.searchParams.keys()]) {
+          if (FORBIDDEN.test(key) || key === 'returnTo' || key === 'terug') {
+            doel.searchParams.delete(key);
+          }
+        }
+        return doel.toString();
+      }
+    } catch {}
+    url.searchParams.delete('returnTo');
+    url.searchParams.delete('terug');
+  }
   for (const key of [...url.searchParams.keys()]) {
     if (FORBIDDEN.test(key)) url.searchParams.delete(key);
   }
@@ -91,6 +165,7 @@ const LOGIN_SERVICES: PrimaryLoginService[] = [
   'github',
   'crm',
   'huis',
+  'connect',
   'identity',
   'api',
   'admin',

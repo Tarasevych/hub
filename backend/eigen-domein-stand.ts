@@ -24,7 +24,7 @@ export const STAND_PADEN = {
 } as const;
 export const STAND_SOORTEN = ['dns', 'tls', 'bereik', 'mail'] as const;
 export type StandSoort = typeof STAND_SOORTEN[number];
-export const DOEL_DIENSTEN = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'] as const;
+export const DOEL_DIENSTEN = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'connect', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'] as const;
 export const STAND_GRENZEN = { status: [120, 600], favicon: [60, 600], subdomein: [20, 600] } as const;
 export const MAX_SUBDOMEINEN = 50;
 export const FAVICON_MAX = 65536;

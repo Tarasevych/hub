@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "CONNECT-001/20261230-035448-antigravity",
+  "taakId": "CONNECT-001",
+  "tijd": "2026-12-30T03:54:48.150Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Завершено погоджений етап аудиту CONNECT-001 (Фази 2-5: PreToolUse 15/15, відтворення комплекту Tarasevych 100% LF_MATCH і браузерна перевірка 360/1440 px, повний аудит 80/80 вимог і 241/241 звязку з verifier, план 27 вимог P0-P1 і сумісності mtg 2.3.0) та підготовлено проєкт ізольованого стенду Фази 6 на окреме схвалення"
+  },
+  "tak": "audit/connect-001-20261230-023500",
+  "pr": null
+}

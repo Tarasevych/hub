@@ -923,6 +923,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen keert terug naar lokale opslag per subdomein zonder reeds bewaarde accountinstellingen te wissen.',
     ],
   },
+  // CONNECT-001 (30.12.2026): окрема 12-та служба родинного зв’язку та вузла посередника (типово вимкнено).
+  'connect-familie-v1': {
+    naam: ['Родинний зв’язок і домашній вузол посередника', 'Gezinsverbinding en eigen tussenknooppunt'],
+    wat: [
+      'Відкриває окрему службу родинного зв’язку для керування пристроями родини, місячними квотами передавання даних, станом домашнього вузла та одноразовими запрошеннями без показу таємниць після видачі.',
+      'Opent de afzonderlijke dienst voor gezinsverbinding met beheer van gezinsapparaten, maandelijkse overdrachtsquota, de stand van het thuisknooppunt en eenmalige uitnodigingen zonder geheimen na uitgifte te tonen.',
+    ],
+    wanneer: [
+      'Типово вимкнено. Увімкніть спершу лише для себе, перевірте видачу доступу, облік квоти, призупинення вузла й відкриту довідку для родини, а потім відкрийте обраним учасникам.',
+      'Standaard uit. Zet eerst uitsluitend voor uzelf aan, controleer toegangsuitgifte, quotumbewaking, het pauzeren van het knooppunt en de openbare gezinshandleiding, en open daarna voor gekozen leden.',
+    ],
+    gevolg: [
+      'Вимкнення приховує службу з навігації та закриває маршрути керування родинним зв’язком без видалення збережених записів квот, пристроїв і журналу.',
+      'Uitschakelen verbergt de dienst uit de navigatie en sluit de beheerroutes voor gezinsverbinding zonder bewaarde quota, apparaten en journaalregels te wissen.',
+    ],
+  },
 };
 
 
@@ -1634,6 +1650,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   },
   'werkstaat-continuiteit-v1': {
     functie: ['Оболонка та пам’ять стану', 'Schil en werkstaatgeheugen'],
+    groep: 'schil',
+    status: 'experimenteel',
+  },
+  'connect-familie-v1': {
+    functie: ['Родинний зв’язок Connect', 'Gezinsverbinding Connect'],
     groep: 'schil',
     status: 'experimenteel',
   },

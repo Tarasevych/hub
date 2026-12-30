@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "taakId": "CONNECT-001",
+  "datum": "2026-12-30",
+  "taal": "uk",
+  "titel": "CONNECT-001 · Окрема дванадцята служба «Connect для родини» (connect.tarasevych.com) за прапорцем connect-familie-v1: реалізація 27 вимог P0–P1, публічна безскриптова довідка, міждоменний вебвхід без Telegram, FORCE RLS на 10 таблицях 0394, поіменні слоти mtg 2.3.0 та наскрізна перевірка TS-01..TS-12",
+  "opdracht": "За погодженим власником планом CONNECT-001 поверх живої основи 20261229-180000 (8073910ea5cabbf09a8d079feda324f559569423) реалізувати окрему дванадцяту службу екосистеми «Connect для родини» (connect.tarasevych.com / connect.localhost, 27 вимог P0–P1) за вимкненим типово прапорцем connect-familie-v1 без будь-яких змін на живому сервері чи в живому Cloudflare: додати канонічну міждоменну маршрутизацію та режими власних доменів A/B/C без змішування з mcp.tarasevych.com/verbinden і файловою квотою Хмари; впровадити ідемпотентну міграцію 0394_connect_familie_v1.sql (10 таблиць app.connect_* під ENABLE + FORCE ROW LEVEL SECURITY для ролі mijnruimte_app); реалізувати публічну двомовну безскриптову довідку /verbinden-hulp з автономним HTML-завантаженням і точним SHA-256 CSP, незалежний від Telegram вебвхід (ключ доступу WebAuthn і шестизначний поштовий код) із безпечним поверненням у Connect, п’ять вузьких ролей із 0 % комісії платформи без платіжних карток, поіменні петльові слоти реального бінарника mtg 2.3.0 без відкритих секретів на диску, повторостійкі інтервали споживання, транзакційний розподіл спільної сімейної квоти під SELECT ... FOR UPDATE, локальну паузу домашнього вузла, ворота зупинки пілоту, життєвий цикл шаблонів і передачу зміни оператора зі звіркою контрольної суми балансу квот, синхронізацію connect.<домен> у deploy/installeer-app.sh зі збереженням усіх дочірніх параметрів hub.<домен> і спеціальних маршрутів MCP, а також довести роботу й чистий відкат усіма 12 живими випробуваннями TS-01..TS-12 на ізольованому стенді.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 3.1 Pro (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "audit/connect-001-20261230-023500",
+    "basisCommit": "8073910ea5cabbf09a8d079feda324f559569423",
+    "basisVersie": "20261229-180000",
+    "geinstalleerdeBasis": "8073910ea5cabbf09a8d079feda324f559569423",
+    "geinstalleerdeVersie": "20261229-180000",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Фази 1–6: наскрізний аудит 80 вимог Tarasevych Ecosystem проти живої основи 8073910ea5ca, відбір 27 вимог P0–P1 для окремої служби Connect та проєктування ізольованого чотиридоменного стенда на дисках T: і R:.",
+      "resultaat": "Зафіксовано архітектурні межі окремої 12-ї служби connect.tarasevych.com (окремо від mcp.tarasevych.com/verbinden і Cloud vNext), погоджено з власником синхронізацію connect.<домен> у deploy/installeer-app.sh та підготовлено ізольований стенд PostgreSQL 18.6 (127.0.0.1:15433) із реальним бінарником mtg 2.3.0 (127.0.0.1:19441..19449) і шифруванням age."
+    },
+    {
+      "stap": "2) Фаза 7 (Хвиля 1): реалізація маршрутизації служби connect, міграції 0394_connect_familie_v1.sql, предметної моделі, публічної безскриптової довідки, серверних маршрутів і перехідника mtg 2.3.0, інтерфейсу кабінету Connect / картки Hub / вузла Huis та оновлення deploy/installeer-app.sh.",
+      "resultaat": "Додано службу connect у канонічні карти хостів і власних доменів A/B/C, створено 10 таблиць app.connect_* з привілеями й покриттям вилучення облікового запису, реалізовано двомовний кабінет Connect із 5 вкладками (пристрої, спільна квота, родина, домашній вузол, історія та готовність), картку огляду на Hub, панель локальної паузи в Huis і посилання на переносиме вивантаження даних в ID."
+    },
+    {
+      "stap": "3) Фаза 7 (Хвиля 2): зведена інтеграція на ізольованому PostgreSQL 18.6, прогін 16 модульних і регресійних наборів випробувань та повне виробниче складання з усіма 14 сторожами якості.",
+      "resultaat": "Застосовано міграцію 0394 і migrations/rechten.sql (264 міграції загалом, 10/10 таблиць app.connect_* під ENABLE + FORCE ROW LEVEL SECURITY), пройдено 16/16 наборів модульних тестів (391/391 перевірка), npm run typecheck:server, npm run build (каталог пошуку 2539 елементів, knopfamilies 251/251, контраст і розміщення без зауважень), node scripts/vaardigheden/valideer.mjs та node scripts/orch.mjs controleer."
+    },
+    {
+      "stap": "4) Фаза 8а: жива стендова фальсифікація серій TS-01..TS-11 на головному стенді 127.0.0.1:18190, у пісочниці WSL2 Ubuntu-26.04 + bubblewrap з Chrome Headless Shell та незалежна перевірка окремим агентом-перевіряльником.",
+      "resultaat": "Підтверджено автономну роботу завантаженого verbinden-hulp.html без мережі (TS-01), міждоменний вебвхід без Telegram через поштовий код і WebAuthn Passkey із відхиленням підроблених адрес повернення та ротацією ключа (TS-02), ізоляцію 5 ролей і 0 % комісії (TS-03), FORCE RLS під mijnruimte_app і 0 відкритих секретів чи файлів .toml (TS-04), переносиме вивантаження JSON/ZIP із термінами зберігання без автозбереження у Хмару (TS-05), поіменне відкликання слота mtg Телефона А без зупинки Телефона Б (TS-06), офлайн-паузу вузла з повторостійкою синхронізацією з Huis (TS-07), ідемпотентні інтервали та скидання лічильника після перезапуску (TS-08), бар’єрні гонитви за останні 10 GiB під SELECT ... FOR UPDATE (TS-09), замороження прострочених часток вузлів і регіональне зведення k < 5 (TS-10), ворота зупинки, каскадне вилучення шаблону, відновлення шифрованої age-копії в чисту БД connect_stand_herstel і передачу зміни оператора без засновника (TS-11). Незалежний перевіряльник підтвердив BEVESTIGD_ZONDER_AFWIJKINGEN (0 розбіжностей)."
+    },
+    {
+      "stap": "5) Фаза 8б: наскрізне приймання TS-12 у вбудованому оглядачі на локальних піддоменах (360, 390 і 1440 px, uk і nl), живий цикл відкату прапорця connect-familie-v1 (false -> true -> false) та перевірка чистого накладання і зворотного зняття Git-латки.",
+      "resultaat": "Оглядач підтвердив Δx = 0px, Δy = 0px біля дзвіночка, 0 горизонтального переповнення, 0 звернень до *.tarasevych.com, розгортання стрілки підменю без переходу, роботу кабінету власника та обмеженого вигляду спонсора, а також миттєве приховування картки й 404 CONNECT_UIT при connect-familie-v1 = false зі збереженням усіх 11 наявних служб, відкликаного стану Телефона А та незмінного залишку пулу квоти."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Виділити «Connect для родини» в окрему 12-ту службу connect.<домен> за вимкненим типово прапорцем connect-familie-v1 (standaard = false, aan = false) без змішування з вкладкою агентів mcp.<домен>/verbinden та файловим сховищем Cloud vNext.",
+      "reden": "Окрема служба забезпечує чисту ізоляцію прав учасників родини, спонсора, господаря вузла й оператора зміни від інструментів ШІ-агентів, адміністративної панелі та приватних хмарних файлів власника, а вимкнений типово прапорець гарантує миттєвий безпечний відкат без зміни схеми бази даних."
+    },
+    {
+      "besluit": "Забезпечити повну незалежність входу й довідки від месенджера Telegram: публічні маршрути GET /verbinden-hulp (із завантаженням самодостатнього HTML за точним SHA-256 CSP) і GET /api/verbinden/status працюють без сценаріїв оглядача, а вхід у Connect виконується через WebAuthn Passkey або поштовий код.",
+      "reden": "Якщо месенджер Telegram недоступний або заблокований, учасник родини має отримати покрокову двомовну інструкцію до входу, зберегти її локально для роботи через file:// без мережі та увійти й прийняти запрошення або замінити ключ втраченого телефона суто вебзасобами."
+    },
+    {
+      "besluit": "Зберігати в app.connect_toegangen лише SHA-256 відбиток транспортного секрету (geheim_envelop = ''), затирати й вилучати тимчасовий файл TOML одразу після відкриття петльового сокета mtg 2.3.0 (127.0.0.1:19441..19449) і захистити всі 10 таблиць app.connect_* через ENABLE + FORCE ROW LEVEL SECURITY та блокування рядка SELECT ... FOR UPDATE.",
+      "reden": "Це унеможливлює витік відкритих транспортних ключів із бази даних, диска чи операційного зрізу оператора, гарантує міжродинну ізоляцію на рівні PostgreSQL під роллю mijnruimte_app (NOSUPERUSER NOBYPASSRLS) і виключає подвійне бронювання спільної сімейної квоти під час одночасних запитів."
+    },
+    {
+      "besluit": "У deploy/installeer-app.sh при додаванні connect.<домен> до конфігурації cloudflared копіювати всі дочірні рядки зразкового правила hub.<домен> один в один перед спеціальними маршрутами MCP (8080 -> 8091 -> 8080) і загальним шаблоном *.<домен> -> 8090.",
+      "reden": "На сервері правило hub.<домен> може містити додаткові параметри originRequest та httpHostHeader; повне успадкування дочірніх рядків зберігає точне передавання заголовка Host і залишає незмінними всі спеціальні маршрути MCP та вітрини."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0394_connect_familie_v1.sql",
+      "omschrijving": "Нова адитивна ідемпотентна міграція служби «Connect для родини»: реєстрація вимкненого типово прапорця connect-familie-v1 та створення 10 таблиць app.connect_* з обмеженням 0 % комісії платформи, унікальними ключами повторостійкості та увімкненим ENABLE + FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/privacy.ts, migrations/rechten.sql, shared/account-wissen.ts, zelf-hosten/docker-compose.zelf-hosten.yml",
+      "omschrijving": "Надано DML-права ролям mijnruimte_app і mijnruimte_system на 10 таблиць app.connect_*, увімкнено роздільні ролі БД у самостійному розгортанні, додано повне покриття нових таблиць у плані стирання облікового запису зі збереженням фізичного обладнання власника та розширено переносиме вивантаження даних JSON/ZIP структурованими двомовними строками зберігання без відкритих секретів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/verbinden-familie.ts, backend/verbinden-hulp.ts, backend/verbinden-mtg-koppelaar.ts, shared/verbinden-familie-model.ts",
+      "omschrijving": "Чиста предметна модель Connect (три рівні обліку трафіку bytes/GiB/GB, регіональне зведення з порогом 5 вузлів, паспорт можливостей рушія, фільтр модулів за середовищем та ациклічний граф передумов 27 вимог), публічна безскриптова довідка /verbinden-hulp з автономним HTML-завантаженням і точним SHA-256 CSP, петльовий перехідник реального бінарника mtg 2.3.0 (127.0.0.1:19441..19449) та захищені серверні маршрути /api/owner/verbinden/*."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/eigen-domein-stand.ts, backend/uitrol-identiteit.ts, public/canonical-service.js, shared/app-domein.ts, shared/dienst-hostnaam.ts, shared/eigen-domeinen-model.ts, shared/foutuitleg.ts, src/canoniek-dienst.ts, src/canoniek-navigatie.ts, src/domeinen/eigen-domein-stand-client.ts",
+      "omschrijving": "Додано дванадцяту канонічну службу connect (connect.tarasevych.com і connect.localhost) із шістьма вкладками й збереженням періоду ?periode=YYYY-MM, захист системного піддомену connect від зайняття користувацькими контейнерами, двомовні шляхи власних доменів у режимах A/B/C та двомовні пояснення помилок служби."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/aanmeld-binding.ts, backend/aanmelden-methoden.ts, backend/eigenaar-sessie-overdracht.ts, backend/extensie-ontgrendeling.ts, backend/index.ts, backend/juridisch.ts, backend/sleutelkluis-routes.ts, backend/telegram-aanmelden/beleid-poort.ts, backend/telegram-aanmelden/ontkoppelen.ts, backend/toegang-routes.ts, backend/toegangssleutels.ts, deploy/goedkeuring/webauthn-kern.mjs, server/platform/aanmeld-poort.ts, server/start.ts, shared/beheer-journaal.ts, shared/vlaggen.ts, src/aanmeld-omleiding.ts, src/sessie-overdracht.ts",
+      "omschrijving": "Зареєстровано публічні маршрути /verbinden-hulp, /api/verbinden/status і передсесійні поштові маршрути входу без Telegram у PUBLIEKE_ROUTES, замінено жорстку прив’язку WebAuthn на динамічний passkeyRp().rpId з підтримкою rpId=localhost за W3C WebAuthn L2 §13.3.3, розширено захищене міждоменне перенесення сеансу на службу connect і локальний стенд *.localhost, оголошено прапорець connect-familie-v1 та двомовні події журналу безпеки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "index.html, shared/menu-model.ts, shared/werkblad-register.ts, shared/zoek-ui-knoppen.generated.ts, src/CanoniekOmlijsting.tsx, src/dienst-tab-labels.ts, src/extensie/HostSchakelaar.tsx, src/InstellingencentrumWeergave.tsx, src/menu-v2.css, src/menu-voorkeuren.tsx, src/MenuAanpasser.tsx, src/MenuIndelingInstellingen.tsx, src/navigatie-snel.ts, src/SnelleToegangBewerker.tsx, src/tab-context.ts, src/VerenigdDienstApp.tsx, src/werkblad/bibliotheek/Bibliotheek.tsx",
+      "omschrijving": "Інтегровано службу connect у спільну оболонку, бічне меню, швидкий доступ, перемикач піддоменів, акцентну палітру petrol (світла й темна теми), двомовні підписи вкладок, посилання на безскриптову довідку /verbinden-hulp у підвалі екрана входу та пошуковий каталог інтерфейсу з повним приховуванням за прапорцем connect-familie-v1 = false."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/verbinden/verbinden-familie.css, src/verbinden/VerbindenFamiliePagina.tsx",
+      "omschrijving": "Двомовний адаптивний інтерфейс родинного кабінету Connect (шість вкладок: огляд, пристрої, родина і згоди, спільна квота, домашній вузол, історія та ворота готовності) за стильовими змінними ONTWERP-001 без сторонніх фіксованих шарів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "scripts/ontwerp-controle.mjs, src/App.tsx, src/BeveiligingSessiesPaneel.tsx, src/huis/HuisPagina.tsx",
+      "omschrijving": "Додано оглядову картку стану й залишку квоти HubConnectOverzichtKaart на головному екрані Hub, панель локальної паузи домашнього вузла HuisConnectKnooppuntSectie з офлайн-чергою в Huis, розмежування завершення вебсеансу й відкликання транспортного слота в ID та реєстрацію стилів Connect у перевірці дизайну."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/bijdragen/CONNECT-001/20261230-013701-antigravity.json, orchestratie/bijdragen/CONNECT-001/20261230-035448-antigravity.json, orchestratie/bijdragen/CONNECT-001/20261230-080041-antigravity.json, orchestratie/ontwikkelarchieven/CONNECT-001.json, orchestratie/taken/CONNECT-001.json, tests/eenheid/toegangssleutel-rpid-onafhankelijk.test.ts, tests/eenheid/verbinden-familie-20261230.test.ts",
+      "omschrijving": "Нові модульні набори випробувань служби Connect і незалежності WebAuthn rpId=localhost, паспорт завдання, записи обліку авторства та досьє походження випуску TRACE-001."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/installeer-app.sh, tests/eenheid/avg-export-20261103.test.ts, tests/eenheid/herstel-001-crm-subdomein-en-route.test.ts, tests/eenheid/menu-per-profiel-20261019.test.ts, tests/eenheid/routes.test.ts, tests/eenheid/werkblad-register-20261027.test.ts",
+      "omschrijving": "За погодженням власника додано ідемпотентну синхронізацію піддомену connect.<домен> у deploy/installeer-app.sh зі збереженням усіх дочірніх параметрів hub.<домен> і маршрутів MCP, а також оновлено регресійні випробування маршрутів, вивантаження даних, меню та робочого столу."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Погоджена власником безпечна ідемпотентна синхронізація піддомену ядра connect.<домен> одразу після huis.<домен> у функціях apps_inrichten, caddy_kern_domeinen_toevoegen та cf_kern_domeinen_toevoegen: копіює всі дочірні параметри зразкового блоку hub.<домен> (зокрема originRequest і httpHostHeader) один в один перед спеціальними правилами MCP (8080 -> 8091 -> 8080) та загальним шаблоном *.<домен> -> 8090, створює обов’язкову запасну копію конфігурації перед записом, перевіряє синтаксис через caddy validate і cloudflared tunnel ingress validate та автоматично повертає попередній файл у разі будь-якої помилки.",
+      "nl": "Door de eigenaar goedgekeurde veilige, idempotente synchronisatie van het kernsubdomein connect.<domein> direct na huis.<domein> in apps_inrichten, caddy_kern_domeinen_toevoegen en cf_kern_domeinen_toevoegen: neemt alle onderliggende instellingen van het voorbeeldblok hub.<domein> (zoals originRequest en httpHostHeader) één-op-één over vóór de speciale MCP-regels (8080 -> 8091 -> 8080) en het vangnet *.<domein> -> 8090, maakt vooraf een verplichte reservekopie, valideert met caddy validate en cloudflared tunnel ingress validate en draait bij elke fout automatisch terug."
+    },
+    {
+      "pad": "deploy/goedkeuring/webauthn-kern.mjs",
+      "uk": "Вузьке розширення функції originHoortBijRp за стандартом W3C WebAuthn Level 2 §13.3.3 для автономного локального розгортання без зовнішнього домену (вимога T17): дозволяє джерело http(s)://localhost(:порт) виключно тоді, коли rpId дорівнює точно localhost, зберігаючи для всіх публічних доменів незмінну вимогу https без порту та без шляху.",
+      "nl": "Smalle uitbreiding van originHoortBijRp volgens W3C WebAuthn Level 2 §13.3.3 voor zelfstandige lokale werking zonder extern domein (eis T17): staat http(s)://localhost(:poort) uitsluitend toe wanneer rpId exact gelijk is aan localhost, terwijl voor alle publieke domeinen de strikte eis van https zonder poort of pad ongewijzigd blijft."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (16 модульних і регресійних наборів, включно з herstel-001-crm-subdomein-en-route 20/20, verbinden-familie-20261230 16/16, account-wissen-20261026 30/30, eigen-domein-20261031 32/32, routes 5/5)",
+      "resultaat": "Усі 16 наборів випробувань пройшли на 100 % (391/391 перевірка без жодного збою)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs controleer",
+      "resultaat": "Повна перевірка типів сервера і клієнта, усі 14 сторожів виробничого складання (каталог пошуку 2539 елементів, knopfamilies 251/251, контраст, розміщення, карта маршрутів), перевірка мовного закону й замок правил координації 2.0.1 пройшли з кодом 0."
+    },
+    {
+      "opdracht": "Жива стендова фальсифікація TS-01..TS-11 на ізольованому PostgreSQL 18.6 (127.0.0.1:15433, REQUIRE_SEPARATE_APP_DB_ROLE=1), чотиридоменному стенді 127.0.0.1:18190, реальному mtg 2.3.0 (127.0.0.1:19441..19444), шифруванні age на R: та WSL2 + bubblewrap Chrome Headless Shell + незалежний перевіряльник",
+      "resultaat": "Усі 11 серій TS-01..TS-11 пройшли повністю (264 міграції, 10/10 таблиць під FORCE RLS, 0 відкритих секретів і файлів .toml, точне відновлення шифрованої age-копії в чисту БД connect_stand_herstel, передача зміни оператора без засновника); незалежний агент-перевіряльник підтвердив BEVESTIGD_ZONDER_AFWIJKINGEN (0 розбіжностей)."
+    },
+    {
+      "opdracht": "Наскрізне приймання TS-12 у вбудованому оглядачі (360, 390, 1440 px, uk і nl, ролі власника й спонсора), цикл прапорця connect-familie-v1 (false -> true -> false) та git apply --check / git apply -R --check від основи 8073910ea5ca",
+      "resultaat": "Підтверджено Δx = 0px, Δy = 0px біля дзвіночка, 0 горизонтального переповнення, 0 запитів до *.tarasevych.com, миттєве закриття приватного API з 404 CONNECT_UIT і приховування картки при connect-familie-v1 = false без скидання балансу пулу чи оживлення відкликаного Телефона А, а також безконфліктне накладання й зворотне зняття повної Git-латки."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "shared/ontwikkelarchief.ts",
+    "backend/uitrol-risico.ts",
+    "migrations/0394_connect_familie_v1.sql",
+    "shared/verbinden-familie-model.ts",
+    "backend/verbinden-familie.ts",
+    "src/verbinden/VerbindenFamiliePagina.tsx",
+    "deploy/installeer-app.sh"
+  ],
+  "beperkingen": [
+    "Прапорець connect-familie-v1 типово вимкнений (aan = false, standaard = false, percentage = 0): до явного увімкнення власником усі маршрути /api/owner/verbinden/* повертають 404 CONNECT_UIT, а всі 11 чинних служб працюють без жодних змін.",
+    "Під час розробки й стендових випробувань CONNECT-001 жодних змін на живому сервері, у живому тунелі cloudflared чи DNS Cloudflare не виконувалося; пакет оновлення ніколи не встановлюється автоматично й потребує особистого схвалення власника ключем доступу на сторінці Адміністрування -> Оновлення."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі випробування виконано виключно на штучних облікових записах *@stand.invalid та одноразових локальних паролях ізольованого стенда; жодних реальних секретів, закритих ключів, сесійних маркерів чи приватних адрес не включено до коду, досьє чи аудитних звітів."
+  }
+}

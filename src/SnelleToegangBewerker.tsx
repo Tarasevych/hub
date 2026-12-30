@@ -14,6 +14,7 @@ import { itemIcoonZetten, itemKleurZetten, menuWeergave, nieuweKopieId, ontleed,
 import { isTechYarlykItem, techYarlykBandKleur } from '../shared/tech-yarlyky';
 import { dienstToegestaan, type AccountRechten } from './account-rechten';
 import { emitCanonicalNotice } from './canoniek-meldingen';
+import { useVlag } from './functievlag-lezen';
 import { MENU_CATALOG, MENU_ICON_OPTIONS, MenuGlyph, TECH_MENU, TECH_NAAM, isSiteBeheer, localTabIcon } from './menu-voorkeuren';
 import { itemNaam } from './MenuIndelingInstellingen';
 import { menuWijzigen } from './menu-bewerken';
@@ -26,7 +27,7 @@ const KLEUR_NAAM: Record<Accent, [string, string]> = {
   teal: ['Бірюзовий', 'Turkoois'], violet: ['Фіолетовий', 'Violet'], blauw: ['Синій', 'Blauw'], hemel: ['Блакитний', 'Hemelsblauw'],
   grafiet: ['Графітовий', 'Grafiet'], oranje: ['Оранжевий', 'Oranje'], groen: ['Зелений', 'Groen'], limoen: ['Лаймовий', 'Limoen'],
   indigo: ['Індиго', 'Indigo'], oker: ['Вохра', 'Oker'], grijs: ['Сірий', 'Grijs'], roze: ['Рожевий', 'Roze'],
-  wijnrood: ['Винний', 'Wijnrood'], rood: ['Червоний', 'Rood'], bruin: ['Коричневий', 'Bruin'],
+  wijnrood: ['Винний', 'Wijnrood'], rood: ['Червоний', 'Rood'], bruin: ['Коричневий', 'Bruin'], petrol: ['Морська хвиля', 'Petrol'],
 };
 const kleurLabel = (k: Accent, lang: 'uk' | 'nl') => KLEUR_NAAM[k][lang === 'uk' ? 0 : 1];
 const rnd = (n: number) => { const a = new Uint8Array(n); (globalThis.crypto || { getRandomValues: (x: Uint8Array) => x }).getRandomValues?.(a); return a; };
@@ -37,6 +38,7 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
   const v = useZijbalkVoorkeuren(), ruimte = zijbalkHuidigeRuimte();
   const lang: 'uk' | 'nl' = tr('uk', 'nl') === 'uk' ? 'uk' : 'nl';
   const tech = useTech(), techProfiel = techActief(tech), heeftTechProfiel = !!tech.profiel || (!tech.geladen && !!rechten?.eigenaar);
+  const connectFamilieAan = useVlag('connect-familie-v1', false);
   const yarlykMag = !!tech.profiel?.snelkoppelingenToegestaan, apiPlat = !!rechten?.apiPlatform;
   const band = techYarlykBandKleur(tech.profiel?.band.kleur);
   const [nieuw, setNieuw] = useState('');
@@ -44,17 +46,18 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
   // Які розділи цей обліковий запис може додати до швидкого доступу в цій частині меню. Без дозволу адміністратора на ярлики звичайний простір не містить
   // служб керування; із дозволом адміністратора повноважна особа з техпрофілем може додавати ярлики в обох частинах меню.
   const basis: Basis = useMemo(() => {
-    const eigenDiensten = (ruimte === 'technisch' ? [...TECH_MENU] : MENU_CATALOG.filter((e) => !e.planned && !isSiteBeheer(e.id) && e.id !== 'mcp').map((e) => e.id as string))
+    const eigenDiensten = (ruimte === 'technisch' ? [...TECH_MENU] : MENU_CATALOG.filter((e) => !e.planned && !isSiteBeheer(e.id) && e.id !== 'mcp' && (e.id !== 'connect' || connectFamilieAan)).map((e) => e.id as string))
       .filter((d) => dienstToegestaan(d, rechten, ruimte === 'technisch' || techProfiel));
     const extraDiensten = ruimte === 'gebruiker' && yarlykMag
       ? TECH_MENU.filter((d) => dienstToegestaan(d, rechten, heeftTechProfiel))
       : [];
     const toegestaan = extraDiensten.length > 0 ? Array.from(new Set([...eigenDiensten, ...extraDiensten])) : eigenDiensten;
     return { diensten: eigenDiensten, toegestaan };
-  }, [ruimte, rechten, techProfiel, yarlykMag, heeftTechProfiel]);
+  }, [ruimte, rechten, techProfiel, yarlykMag, heeftTechProfiel, connectFamilieAan]);
   const mag = (item: string) => {
     const o = ontleed(item);
     if (!o) return false;
+    if (o.dienst === 'connect' && !connectFamilieAan) return false;
     const beheer = isSiteBeheer(o.dienst) || (!!o.pagina && isBeheerPagina(o.dienst, o.pagina));
     if (ruimte === 'technisch') return beheer;
     return !beheer || (yarlykMag && isTechYarlykItem(item, apiPlat, false));
@@ -137,7 +140,7 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
               onChange={(val) => doe(itemIcoonZetten(v, r.sleutel, val || undefined), tr(`Іконку «${naam(r.item)}» змінено`, `Icoon van «${naam(r.item)}» gewijzigd`))}
               options={[
                 { value: '', label: tr('Стандартна іконка', 'Standaardicoon') },
-                ...MENU_ICON_OPTIONS.map((o) => ({ value: o.id, label: o[lang] })),
+                ...MENU_ICON_OPTIONS.filter((o) => o.id !== 'verbind' || connectFamilieAan || r.icoon === 'verbind').map((o) => ({ value: o.id, label: o[lang] })),
               ]}
             />
             <KeuzeMenu
@@ -175,8 +178,8 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
           ]}
         />
       </label>
-      <button type='button' className='settings-primary' data-snel-toevoegen disabled={!nieuw} onClick={toevoegen}><Plus aria-hidden='true' />{tr('Додати', 'Toevoegen')}</button>
-      <button type='button' data-snel-standaard disabled={rijen.length === 0} onClick={() => menuWijzigen(snelbalkTerugzetten(v, basis), tr('Швидкий доступ повернуто до стандарту', 'Snelle toegang teruggezet naar de standaard'), lang)}><RotateCcw aria-hidden='true' />{tr('Скинути до стандарту', 'Terug naar standaard')}</button>
+      <button type='button' className='settings-primary' data-snel-toevoegen aria-label={tr('Додати вибраний пункт до швидкого доступу', 'Gekozen item toevoegen aan de snelle toegang')} disabled={!nieuw} onClick={toevoegen}><Plus aria-hidden='true' />{tr('Додати', 'Toevoegen')}</button>
+      <button type='button' data-snel-standaard aria-label={tr('Скинути швидкий доступ до стандарту', 'Snelle toegang terugzetten naar de standaard')} disabled={rijen.length === 0} onClick={() => menuWijzigen(snelbalkTerugzetten(v, basis), tr('Швидкий доступ повернуто до стандарту', 'Snelle toegang teruggezet naar de standaard'), lang)}><RotateCcw aria-hidden='true' />{tr('Скинути до стандарту', 'Terug naar standaard')}</button>
     </div>
     <p className='zijbalk-meldingen-uitleg'><Palette aria-hidden='true' className='menu-snel-inline' />{tr('Колір видно і в згорнутій панелі, де є лише іконка, — в обох стилях іконок («Класичний» і «Кольоровий»).', 'De kleur is ook te zien in de ingeklapte zijbalk, waar alleen het icoon staat — in beide icoonstijlen («Klassiek» en «Kleurrijk»).')}</p>
   </fieldset>;

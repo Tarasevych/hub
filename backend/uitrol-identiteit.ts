@@ -55,6 +55,7 @@ export function bouwServiceHosts(domein = bepaalPubliekDomein()) {
     github: `github.${schoon}`,
     crm: `crm.${schoon}`,
     huis: `huis.${schoon}`,
+    connect: `connect.${schoon}`,
     api: `api.${schoon}`,
     admin: `admin.${schoon}`,
     mcp: `mcp.${schoon}`,

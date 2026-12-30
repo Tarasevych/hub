@@ -10,6 +10,7 @@ import {
   type RegisterCategorie, type RegisterContext, type RegisterRegel,
 } from '../../../shared/werkblad-register';
 import { MENU_PAGINAS } from '../../../shared/menu-model';
+import { useVlag } from '../../functievlag-lezen';
 import { RegisterIcoon } from './icoon';
 import { stuurToevoegen, zetSleepData, type BibliotheekVerzoek } from './contract';
 import { accentStijl } from './tegels';
@@ -55,6 +56,7 @@ function dienstOmschrijving(r: RegisterRegel, lang: Lang): string {
 
 export function Bibliotheek(p: BibliotheekProps) {
   const lang = p.lang;
+  const connectFamilieAan = useVlag('connect-familie-v1', false);
   const [vraag, setVraag] = useState('');
   const [cat, setCat] = useState<RegisterCategorie | 'alle'>('alle');
   const [sort, setSort] = useState<Sortering>('standaard');
@@ -69,8 +71,11 @@ export function Bibliotheek(p: BibliotheekProps) {
   // Alles wat bij de zoekvraag past (zonder categoriefilter) — voor de tellers op de chips.
   const gevonden = useMemo(
     // BIB-002: без технічного доступу технічні елементи в приватному просторі не показуємо — їх однаково не можна ні додати, ні відкрити.
-    () => zoekRegister(vraag, lang, { persoonlijk }).filter((x) => x.categorie !== 'technisch' || techZichtbaar),
-    [vraag, lang, persoonlijk, techZichtbaar]);
+    () => zoekRegister(vraag, lang, { persoonlijk }).filter(
+      (x) => (x.categorie !== 'technisch' || techZichtbaar)
+        && (connectFamilieAan || (x.dienst !== 'connect' && !x.id.startsWith('svc:connect') && !x.id.startsWith('pg:connect/') && !x.basis?.startsWith('svc:connect') && !x.basis?.startsWith('pg:connect/'))),
+    ),
+    [vraag, lang, persoonlijk, techZichtbaar, connectFamilieAan]);
   const lijst = useMemo(() => {
     const r = cat === 'alle' ? gevonden : gevonden.filter((x) => x.categorie === cat);
     if (sort === 'naam') return [...r].sort((a, b) => a.titel[lang].localeCompare(b.titel[lang], lang === 'uk' ? 'uk' : 'nl'));

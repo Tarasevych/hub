@@ -20,9 +20,11 @@ export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/_healthcheck': 'gezondheidscontrole',
   'GET /api/config': 'openbare domein- en subdomeinkaart (geen geheimen of persoonsgegevens)',
   'GET /api/version': 'welke release nu draait (versie en commit openbaar; auteur en manifest alleen met sessie)',
-  // Exacte paden (geen prefix): server/start.ts stuurt alleen precies /privacy en /terms naar de router.
+  // Exacte paden (geen prefix): server/start.ts stuurt alleen precies /privacy, /terms en /verbinden-hulp naar de router.
   'GET /privacy': 'privacybeleid (statische HTML, Google OAuth-merkverificatie)',
   'GET /terms': 'gebruiksvoorwaarden (statische HTML)',
+  'GET /verbinden-hulp': 'tweetalige familiehandleiding van de verbindingsdienst zonder geheimen (ook ?download=1)',
+  'GET /api/verbinden/status': 'openbare statussamenvatting van de verbindingsdienst zonder geheimen of persoonsgegevens',
   'GET /api/auth/methods': 'welke aanmeldmethoden bestaan (aanmeldscherm)',
   'POST /api/owner/access/catalog': 'lijst aanmeldmethoden (aanmeldscherm)',
   'POST /api/owner/access/password/login': 'aanmelden met wachtwoord (referentie in de body)',

@@ -395,6 +395,21 @@ BEGIN
         app.afspraak_boekingen
       TO mijnruimte_app;
     END IF;
+    -- 0394 (CONNECT-001): Connect voor familie onder strikte FORCE RLS.
+    IF to_regclass('app.connect_quota_pools') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.connect_risicos_en_poorten,
+        app.connect_actieven,
+        app.connect_incidenten,
+        app.connect_familie_leden,
+        app.connect_toegangen,
+        app.connect_knooppunt_pauzes,
+        app.connect_quota_pools,
+        app.connect_allocaties,
+        app.connect_knooppunt_leases,
+        app.connect_gebruik_intervallen
+      TO mijnruimte_app;
+    END IF;
     -- 0374 (SITEBOUWER-006): het live ontwerp van onze hoofdsite wordt uitsluitend via de systeemrol en geautoriseerde beheerroutes beheerd.
     IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
       REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
@@ -725,6 +740,21 @@ BEGIN
         app.mail_berichten_index,
         app.mail_groepsverzendingen,
         app.mail_groepsverzending_ontvangers
+      TO mijnruimte_system;
+    END IF;
+    -- 0394 (CONNECT-001): Connect для родини — повний доступ системної ролі.
+    IF to_regclass('app.connect_quota_pools') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.connect_risicos_en_poorten,
+        app.connect_actieven,
+        app.connect_incidenten,
+        app.connect_familie_leden,
+        app.connect_toegangen,
+        app.connect_knooppunt_pauzes,
+        app.connect_quota_pools,
+        app.connect_allocaties,
+        app.connect_knooppunt_leases,
+        app.connect_gebruik_intervallen
       TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;

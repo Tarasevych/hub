@@ -1026,6 +1026,28 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.postkwantum.capsule.verzegeld': ['Запечатано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) verzegeld'],
   'owner.postkwantum.capsule.geopend': ['Розшифровано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) geopend'],
   'owner.postkwantum.geweigerd': ['Відхилено дію постквантового щита без потрібного підтвердження', 'Actie van het postkwantumschild geweigerd bij gebrek aan bevestiging'],
+  // CONNECT-001 (30.12.2026): служба родинного зв’язку та вузол посередника MTProto.
+  'owner.ecosysteem.verbinden.uitnodiging.gemaakt': ['Створено родинне запрошення служби зв’язку', 'Gezinsuitnodiging voor verbindingsdienst aangemaakt'],
+  'owner.ecosysteem.verbinden.uitnodiging.aanvaard': ['Прийнято родинне запрошення служби зв’язку', 'Gezinsuitnodiging voor verbindingsdienst aanvaard'],
+  'owner.ecosysteem.verbinden.toegang.uitgegeven': ['Видано особистий доступ пристрою до вузла зв’язку', 'Persoonlijke apparaattoegang tot verbindingsknooppunt uitgegeven'],
+  'owner.ecosysteem.verbinden.toegang.bevestigd': ['Підтверджено підключення пристрою до вузла зв’язку', 'Apparaatverbinding met verbindingsknooppunt bevestigd'],
+  'owner.ecosysteem.verbinden.toegang.ingetrokken': ['Відкликано доступ пристрою до вузла зв’язку', 'Apparaattoegang tot verbindingsknooppunt ingetrokken'],
+  'owner.ecosysteem.verbinden.toegang.geroteerd': ['Оновлено ключ доступу пристрою до вузла зв’язку', 'Toegangssleutel van apparaat voor verbindingsknooppunt vernieuwd'],
+  'owner.ecosysteem.verbinden.knooppunt.pauze': ['Змінено стан призупинення вузла зв’язку', 'Pauzestand van verbindingsknooppunt gewijzigd'],
+  'owner.ecosysteem.verbinden.quota.ingesteld': ['Встановлено місячну квоту передавання даних у службі зв’язку', 'Maandelijks overdrachtsquotum in verbindingsdienst ingesteld'],
+  'owner.ecosysteem.verbinden.quota.gereserveerd': ['Зарезервовано частку місячної квоти передавання даних', 'Deel van maandelijks overdrachtsquotum gereserveerd'],
+  'owner.ecosysteem.verbinden.quota.lease': ['Оновлено тимчасовий дозвіл квоти вузла зв’язку', 'Tijdelijke quotumtoewijzing van verbindingsknooppunt bijgewerkt'],
+  'owner.ecosysteem.verbinden.quota.afgestemd': ['Звірено фактичний обсяг використаної квоти зв’язку', 'Werkelijk verbruikt verbindingsquotum afgestemd'],
+  'owner.ecosysteem.verbinden.quota.interval': ['Записано інтервал обліку обсягу даних служби зв’язку', 'Meetinterval van gegevensverbruik in verbindingsdienst vastgelegd'],
+  'owner.ecosysteem.verbinden.actief.bewaard': ['Збережено запис пристрою у реєстрі служби зв’язку', 'Apparaatgegeven in register van verbindingsdienst bewaard'],
+  'owner.ecosysteem.verbinden.actief.verlies': ['Позначено втрату пристрою з негайним відкликанням доступу', 'Verlies van apparaat gemeld met directe intrekking van toegang'],
+  'owner.ecosysteem.verbinden.actief.overdracht_geweigerd': ['Відхилено передавання особистого доступу на інший пристрій', 'Overdracht van persoonlijke toegang naar ander apparaat geweigerd'],
+  'owner.ecosysteem.verbinden.incident.gemeld': ['Зареєстровано подію безпеки у службі родинного зв’язку', 'Beveiligingsvoorval in dienst voor gezinsverbinding gemeld'],
+  'owner.ecosysteem.verbinden.toestemming.bewaard': ['Збережено згоду учасника на умови родинного зв’язку', 'Toestemming van lid voor gezinsverbinding bewaard'],
+  'owner.ecosysteem.verbinden.lid.uitgetreden': ['Учасник самостійно вийшов зі служби родинного зв’язку', 'Lid is zelfstandig uit dienst voor gezinsverbinding getreden'],
+  'owner.ecosysteem.verbinden.poort.bewaard': ['Оновлено мережеві параметри та порт вузла зв’язку', 'Netwerkinstellingen en poort van verbindingsknooppunt bewaard'],
+  'owner.ecosysteem.verbinden.sjabloon.levenscyclus': ['Змінено стан шаблону налаштування служби зв’язку', 'Levenscyclus van instellingssjabloon voor verbindingsdienst gewijzigd'],
+  'owner.ecosysteem.verbinden.operator.overdracht': ['Передано повноваження керування службою родинного зв’язку', 'Beheerdersrol van dienst voor gezinsverbinding overgedragen'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

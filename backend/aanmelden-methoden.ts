@@ -431,8 +431,34 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       const userHandle = str(a.userHandle, 200);
       if (userHandle && userHandle !== gebruikerHandle(sleutel.user_id)) { await audit(sleutel.user_id, 'aanmelden.passkey', 'denied', { reden: 'USER_HANDLE' }); return fout('PASSKEY_ONBEKEND', 403); }
       // Origin: сторінка входу будь-якої власної служби (той самий rpId tarasevych.com); чужий сайт не пройде — kern перевіряє точний збіг.
-      const origins = [...new Set([...passkeyRp().origins, ...Object.values(SERVICE_HOSTS).map((h) => `https://${h}`).filter((o) => kern.originHoortBijRp(o, passkeyRp().rpId))])];
-      const v = kern.verifieerAssertie({ assertie, verwachteUitdaging: rij.uitdaging, rpId: passkeyRp().rpId, origins,
+      const lokaalWebAuthn =
+        rp.rpId === 'localhost' &&
+        process.env.MR_LOKAAL_VOORVERTONING === '1' &&
+        !headerLower(rc, 'cf-connecting-ip') &&
+        !headerLower(rc, 'cf-ray') &&
+        isTrustedProxyIp(String((rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || ''));
+      const lokaalOrigins: string[] = [];
+      if (lokaalWebAuthn) {
+        const rawHost = headerLower(rc, 'host').toLowerCase();
+        const hostPort = rawHost.includes(':') && !rawHost.startsWith('[') ? rawHost.split(':')[1] || '' : '';
+        const poorten = new Set<string>();
+        if (/^\d{1,5}$/.test(hostPort)) poorten.add(hostPort);
+        for (const o of rp.origins) {
+          try {
+            const u = new URL(o);
+            if (u.hostname === 'localhost' || u.hostname.endsWith('.localhost')) poorten.add(u.port);
+          } catch {}
+        }
+        if (poorten.size === 0) poorten.add('');
+        const voorvoegsels = Object.values(SERVICE_HOSTS).map((h) => h.split('.')[0]);
+        for (const p of poorten) {
+          const pDeel = p ? `:${p}` : '';
+          lokaalOrigins.push(`http://localhost${pDeel}`);
+          for (const sub of voorvoegsels) lokaalOrigins.push(`http://${sub}.localhost${pDeel}`);
+        }
+      }
+      const origins = [...new Set([...rp.origins, ...lokaalOrigins, ...Object.values(SERVICE_HOSTS).map((h) => `https://${h}`).filter((o) => kern.originHoortBijRp(o, rp.rpId))])];
+      const v = kern.verifieerAssertie({ assertie, verwachteUitdaging: rij.uitdaging, rpId: rp.rpId, origins,
         sleutels: [{ credentialId: sleutel.credential_id, alg: sleutel.alg, jwk: sleutel.jwk, label: sleutel.naam, vingerafdruk: sleutel.vingerafdruk }] });
       if (!v.ok) { await audit(sleutel.user_id, 'aanmelden.passkey', 'denied', { reden: v.code }); return fout(`PASSKEY_${v.code}`, 403); }
       const ok = v as Extract<typeof v, { ok: true }>;

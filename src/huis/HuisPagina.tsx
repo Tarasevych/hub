@@ -3,11 +3,15 @@
 // zonder integratie een eerlijke lege toestand met één knop. Alles via /api/huis/*; toestanden alleen zoals waargenomen.
 import IntegratieStrook from '../integraties/IntegratieStrook'; // UI-013 fase 2: gedeelde verbindingenstrook (vlag integraties-catalogus-v2)
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertCircle, ArrowUp, Bot, Calculator, ChevronDown, CloudOff, Eye, Gauge, Home, LayoutGrid, Lightbulb, MoreHorizontal, Plug, RefreshCw, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Store, Workflow } from 'lucide-react';
+import { Activity, AlertCircle, ArrowUp, Bot, Calculator, ChevronDown, CloudOff, Eye, Gauge, Home, LayoutGrid, Lightbulb, MoreHorizontal, PauseCircle, Plug, RefreshCw, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Store, Wifi, Workflow } from 'lucide-react';
 import { HUIS_TABS, HUIS_TAB_LABEL, type HuisTab } from '../../shared/huis-model';
 import { HuisFout, gekozenWoning, huisClient, kiesWoning, type Overzicht as OverzichtUit } from './huis-client';
 import { foutTekst, geledenTekst, serverFout, tr, useSmal, type Lang } from './tekst';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
+import { canonicalNavigationUrl } from '../canoniek-navigatie';
+import { useVlag } from '../functievlag-lezen';
+import { api } from '../platform/client';
+import { ecosystemSessionHint, ecosystemTabContext } from '../tab-context';
 import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from '../maquette-kern';
 import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
 import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
@@ -35,6 +39,261 @@ export type OnderdeelProps = { lang: Lang; smal: boolean; woningId: string; ov: 
 const ICOON: Record<HuisTab, typeof Home> = { overview: Home, rooms: LayoutGrid, devices: Lightbulb, scenes: Sparkles, automations: Workflow, security: ShieldCheck, energy: Gauge, activity: Activity, integrations: Plug, assistant: Bot, settings: Settings, showroom: Store, planner: Calculator };
 
 const HUIS_LAAG_SELECTOR = ".hv-laag, .hv-bevestig, [data-mq-laag-open='1'], dialog[open], [role='dialog'][aria-modal='true']";
+const HUIS_LOKALE_PAUZE_SLEUTEL = 'mr:verbinden:lokale-pauze-wachtrij:v1';
+type HuisLokalePauzeItem = { knooppuntId: string; bronGebeurtenisId: string; reden: string; gepauzeerdOpUtc: string; thuisVoorrangActief: boolean };
+const leesHuisPauzeWachtrij = (): HuisLokalePauzeItem[] => {
+  try {
+    const r = JSON.parse(localStorage.getItem(HUIS_LOKALE_PAUZE_SLEUTEL) || '[]');
+    if (!Array.isArray(r)) return [];
+    return r
+      .filter((x) => x && typeof x === 'object' && typeof x.bronGebeurtenisId === 'string' && typeof x.reden === 'string')
+      .map((x) => ({
+        knooppuntId: String(x.knooppuntId || 'edge-box-thuis').slice(0, 80),
+        bronGebeurtenisId: String(x.bronGebeurtenisId).slice(0, 120),
+        reden: String(x.reden).slice(0, 300),
+        gepauzeerdOpUtc: String(x.gepauzeerdOpUtc || new Date().toISOString()),
+        thuisVoorrangActief: Boolean(x.thuisVoorrangActief),
+      }));
+  } catch {
+    return [];
+  }
+};
+const schrijfHuisPauzeWachtrij = (lijst: HuisLokalePauzeItem[]) => {
+  try {
+    if (!lijst.length) localStorage.removeItem(HUIS_LOKALE_PAUZE_SLEUTEL);
+    else localStorage.setItem(HUIS_LOKALE_PAUZE_SLEUTEL, JSON.stringify(lijst));
+  } catch {
+    /* сховище недоступне */
+  }
+};
+const maakHuisPauzeBronId = () => {
+  const deel =
+    typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function'
+      ? Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')
+      : Math.random().toString(16).slice(2, 14);
+  return `pauze-${Date.now()}-${deel}`;
+};
+const HUIS_CONNECT_WOORDEN = {
+  uk: {
+    titel: 'Домашній вузол Connect і пріоритет оселі',
+    verbonden: 'Вузол підключено · домашня лінія під захистом',
+    gepauzeerd: 'Вузол на паузі · пріоритет оселі активний',
+    nietVerbonden: 'Вузол не підключено · локальна пауза працює автономно',
+    uitleg: 'Домашній канал має безумовний пріоритет. Навіть якщо центральний сервер тимчасово недоступний, локальна пауза зберігається на пристрої й синхронізується однією подією з точним часом UTC після відновлення зв’язку.',
+    redenLabel: 'Причина локальної паузи вузла',
+    redenVoorbeeld: 'Відеодзвінок або навантаження домашньої мережі',
+    standaardReden: 'Пріоритет домашньої лінії господаря',
+    pauzeActie: 'Локальна пауза з пріоритетом дому',
+    journaalKoppeling: 'Журнал вузла в Connect',
+    wachtrijMelding: 'У локальній черзі очікує синхронізації з API:',
+    opgeslagenSync: 'Вузол поставлено на паузу й синхронізовано з журналом Connect.',
+    opgeslagenLokaal: 'Локальну паузу збережено автономно. Вона передасться однією подією після відновлення API.',
+  },
+  nl: {
+    titel: 'Connect-thuisknooppunt en voorrang voor woning',
+    verbonden: 'Knooppunt verbonden · thuislijn beschermd',
+    gepauzeerd: 'Knooppunt gepauzeerd · voorrang woning actief',
+    nietVerbonden: 'Knooppunt niet verbonden · lokale pauze werkt zelfstandig',
+    uitleg: 'Het thuisnetwerk heeft onvoorwaardelijke voorrang. Ook wanneer de centrale API tijdelijk onbereikbaar is, wordt een lokale pauze op dit apparaat bewaard en na herstel als precies één gebeurtenis met UTC-tijdstip gesynchroniseerd.',
+    redenLabel: 'Reden voor lokale knooppuntpauze',
+    redenVoorbeeld: 'Videogesprek of belasting van het thuisnetwerk',
+    standaardReden: 'Voorrang voor de thuislijn van de gastheer',
+    pauzeActie: 'Lokale pauze met voorrang voor thuis',
+    journaalKoppeling: 'Knooppuntlogboek in Connect',
+    wachtrijMelding: 'In lokale wachtrij voor API-synchronisatie:',
+    opgeslagenSync: 'Het knooppunt is gepauzeerd en gesynchroniseerd met het Connect-logboek.',
+    opgeslagenLokaal: 'Lokale pauze zelfstandig bewaard. Wordt als één gebeurtenis verzonden zodra de API herstelt.',
+  },
+} as const;
+
+function HuisConnectKnooppuntSectie({ lang }: { lang: Lang }) {
+  const woorden = HUIS_CONNECT_WOORDEN[lang];
+  const [knooppuntId, setKnooppuntId] = useState('edge-box-thuis');
+  const [magBeheren, setMagBeheren] = useState(true);
+  const [verbonden, setVerbonden] = useState(false);
+  const [gepauzeerd, setGepauzeerd] = useState(false);
+  const [reden, setReden] = useState('');
+  const [wachtrij, setWachtrij] = useState<HuisLokalePauzeItem[]>(leesHuisPauzeWachtrij);
+  const [statusMelding, setStatusMelding] = useState('');
+  const [bezig, setBezig] = useState(false);
+  const spoelRef = useRef(false);
+
+  const spoelWachtrij = useCallback(async (): Promise<number> => {
+    if (ecosystemSessionHint() === 'out' || spoelRef.current) return 0;
+    const huidig = leesHuisPauzeWachtrij();
+    if (!huidig.length) return 0;
+    spoelRef.current = true;
+    let aantal = 0;
+    const rest: HuisLokalePauzeItem[] = [];
+    try {
+      for (let i = 0; i < huidig.length; i += 1) {
+        const item = huidig[i];
+        try {
+          await api.post('/api/owner/verbinden/knooppunt/pauze', {
+            service: 'huis',
+            tabContext: ecosystemTabContext(),
+            sourceOrigin: location.origin,
+            knooppuntId: item.knooppuntId,
+            bronGebeurtenisId: item.bronGebeurtenisId,
+            reden: item.reden,
+            gepauzeerdOpUtc: item.gepauzeerdOpUtc,
+            thuisVoorrangActief: item.thuisVoorrangActief,
+          });
+          aantal += 1;
+        } catch {
+          rest.push(...huidig.slice(i));
+          break;
+        }
+      }
+      schrijfHuisPauzeWachtrij(rest);
+      setWachtrij(rest);
+    } finally {
+      spoelRef.current = false;
+    }
+    return aantal;
+  }, []);
+
+  const leesStand = useCallback(async () => {
+    if (ecosystemSessionHint() === 'out') return;
+    await spoelWachtrij();
+    try {
+      const res = await api.post('/api/owner/verbinden/overzicht', {
+        service: 'huis',
+        tabContext: ecosystemTabContext(),
+        sourceOrigin: location.origin,
+      });
+      const d = (res.data && typeof res.data === 'object' ? res.data : {}) as Record<string, unknown>;
+      const rol = String(d.rol || '');
+      if (rol === 'familie' || rol === 'sponsor') {
+        setMagBeheren(false);
+        return;
+      }
+      setMagBeheren(true);
+      const kn = (d.knooppunt && typeof d.knooppunt === 'object' ? d.knooppunt : {}) as Record<string, unknown>;
+      const ap = (d.actievePauze && typeof d.actievePauze === 'object' ? d.actievePauze : null) as Record<string, unknown> | null;
+      setVerbonden(d.knooppuntVerbonden === true || kn.verbonden === true || kn.status === 'verbonden');
+      setGepauzeerd(Boolean((ap && ap.actief !== false) || kn.gepauzeerd || kn.status === 'gepauzeerd' || d.knooppuntGepauzeerd));
+      const id = String(kn.knooppuntId || kn.knooppunt_id || ap?.knooppuntId || d.knooppuntId || '').trim();
+      if (id) setKnooppuntId(id);
+    } catch {
+      /* автономний режим господаря без центрального API */
+    }
+  }, [spoelWachtrij]);
+
+  useEffect(() => {
+    void leesStand();
+  }, [leesStand]);
+
+  useEffect(() => {
+    const bijOnline = () => {
+      if (leesHuisPauzeWachtrij().length > 0) void leesStand();
+    };
+    window.addEventListener('online', bijOnline);
+    const timer =
+      wachtrij.length > 0
+        ? window.setInterval(() => {
+            if (document.visibilityState === 'visible') void leesStand();
+          }, 2500)
+        : undefined;
+    return () => {
+      window.removeEventListener('online', bijOnline);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [leesStand, wachtrij.length]);
+
+  const startLokalePauze = async () => {
+    if (bezig) return;
+    setBezig(true);
+    const gekozenReden = reden.trim() || woorden.standaardReden;
+    const item: HuisLokalePauzeItem = {
+      knooppuntId: knooppuntId.trim() || 'edge-box-thuis',
+      bronGebeurtenisId: maakHuisPauzeBronId(),
+      reden: gekozenReden,
+      gepauzeerdOpUtc: new Date().toISOString(),
+      thuisVoorrangActief: true,
+    };
+    const bijgewerkt = [...leesHuisPauzeWachtrij(), item];
+    schrijfHuisPauzeWachtrij(bijgewerkt);
+    setWachtrij(bijgewerkt);
+    setGepauzeerd(true);
+    setReden('');
+    try {
+      const gesync = await spoelWachtrij();
+      if (gesync > 0) {
+        setStatusMelding(woorden.opgeslagenSync);
+        await leesStand();
+      } else {
+        setStatusMelding(woorden.opgeslagenLokaal);
+      }
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  if (!magBeheren) return null;
+  const connectKnooppuntHref = canonicalNavigationUrl('connect', 'node', lang);
+  const standChip = gepauzeerd || wachtrij.length > 0 ? woorden.gepauzeerd : verbonden ? woorden.verbonden : woorden.nietVerbonden;
+
+  return (
+    <section className='hv-blok' data-huis-connect-knooppunt='1' data-huis-connect-wachtrij={String(wachtrij.length)}>
+      <div className='hv-rij' style={{ justifyContent: 'space-between' }}>
+        <h3>
+          <Wifi aria-hidden='true' />
+          <span>{woorden.titel}</span>
+        </h3>
+        <span className={`hv-chip is-passief${verbonden && !gepauzeerd ? ' is-verbonden' : ''}`} data-huis-connect-stand='1'>
+          {standChip}
+        </span>
+      </div>
+      <p className='hv-hint'>{woorden.uitleg}</p>
+      {wachtrij.length > 0 ? (
+        <p className='hv-melding is-info' role='status' data-huis-connect-wachtrij-melding='1'>
+          <PauseCircle aria-hidden='true' />
+          <span>{`${woorden.wachtrijMelding} ${wachtrij.length} (${wachtrij[wachtrij.length - 1].gepauzeerdOpUtc})`}</span>
+        </p>
+      ) : null}
+      {statusMelding ? (
+        <p className='hv-melding is-ok' role='status' data-huis-connect-pauze-status='1'>
+          <span>{statusMelding}</span>
+        </p>
+      ) : null}
+      <form
+        className='hv-rij'
+        onSubmit={(e) => {
+          e.preventDefault();
+          void startLokalePauze();
+        }}
+      >
+        <input
+          value={reden}
+          maxLength={300}
+          aria-label={woorden.redenLabel}
+          placeholder={woorden.redenVoorbeeld}
+          onChange={(e) => setReden(e.target.value)}
+          data-huis-connect-pauze-reden='1'
+        />
+        <button type='submit' className='hv-knop is-hoofd' disabled={bezig} data-huis-connect-pauze-knop='1'>
+          <PauseCircle aria-hidden='true' />
+          <span>{woorden.pauzeActie}</span>
+        </button>
+        <a
+          className='hv-knop'
+          href={connectKnooppuntHref}
+          data-huis-naar-connect-knooppunt='1'
+          onClick={(e) => {
+            if (leesHuisPauzeWachtrij().length === 0) return;
+            e.preventDefault();
+            void Promise.race([spoelWachtrij(), new Promise((r) => window.setTimeout(r, 1200))]).finally(() => {
+              location.assign(connectKnooppuntHref);
+            });
+          }}
+        >
+          <span>{woorden.journaalKoppeling}</span>
+        </a>
+      </form>
+    </section>
+  );
+}
 
 type HeldTekst = {
   voor: readonly [string, string];
@@ -117,6 +376,7 @@ const HUIS_HELD_TEKSTEN: Record<HuisTab, HeldTekst> = {
 
 export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; tab: string; onNavigateTab: (id: string) => void }) {
   const isMaquette = useIsMaquette();
+  const connectFamilieAan = useVlag('connect-familie-v1', false);
   const [laagOpen, setLaagOpen] = useState(false);
   const smal = useSmal();
   const huidig: HuisTab = (HUIS_TABS as readonly string[]).includes(tab) ? (tab as HuisTab) : 'overview';
@@ -426,6 +686,7 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
         </div>
       </header>
       {fout ? <p className='hv-melding is-fout' role='alert'><AlertCircle aria-hidden='true' />{fout}</p> : null}
+      {connectFamilieAan && huidig === 'overview' ? <HuisConnectKnooppuntSectie lang={lang} /> : null}
 
       {!publiek && lijstFout ? (
         <section className='hv-foutkaart' role='alert' data-hv-fout-kaart='1'>

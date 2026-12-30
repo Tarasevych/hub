@@ -2,7 +2,7 @@
 // (deploy/agent/agent.mjs → apps.route, lokale Caddy) krijgt een eigen hostnaam. Omdat DNS en de tunnel daarbij veranderen en
 // een vergissing de site onbereikbaar kan maken, controleert de server hier VOORAF wat er mag:
 //   • een volledige hostnaam (minstens twee labels), kleine letters, geen IP-adres, geen jokerteken;
-//   • NOOIT een adres van de site zelf (hub, id, mail, cloud, ai, github, huis, api, admin, mcp, dashboard) of het kale domein
+//   • NOOIT een adres van de site zelf (hub, id, mail, cloud, ai, github, crm, huis, connect, api, admin, mcp, dashboard) of het kale domein
 //     daarvan — anders zou een app het verkeer van de site kunnen overnemen;
 //   • en elk voorstel wordt pas uitgevoerd nadat de eigenaar het op de site met zijn passkey bevestigde (backend/ai-bevestiging.ts).
 // Puur: server, bevestigingskaart en test lezen dezelfde regels.

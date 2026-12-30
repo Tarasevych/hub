@@ -1,0 +1,3124 @@
+// Захищені серверні маршрути окремої служби «Connect для родини» (CONNECT-001, Фаза 7, 27 вимог P0–P1).
+// Усі запити користувача виконуються через inLade / alsGebruiker під роллю mijnruimte_app (FORCE ROW LEVEL SECURITY).
+// Читання /overzicht ніколи не створює пулу й не бронює трафік. При вимкненому прапорці connect-familie-v1
+// кожен маршрут /api/owner/verbinden/* повертає 404 CONNECT_UIT.
+//
+// Beveiligde serverroutes van de losse dienst «Connect voor familie» (CONNECT-001, Fase 7, 27 eisen P0–P1).
+// Alle gebruikersqueries draaien via inLade / alsGebruiker onder mijnruimte_app (FORCE ROW LEVEL SECURITY).
+// Lezen van /overzicht maakt nooit een pool aan en reserveert nooit verkeer. Staat connect-familie-v1 uit,
+// dan antwoordt elke route onder /api/owner/verbinden/* met 404 CONNECT_UIT.
+
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { error, json } from '../server/platform';
+import { alsSysteem, huidigeContext } from '../server/platform/context';
+import { getPool } from '../server/platform/pg';
+import type { RouterContext, RouterResponse, RouterRoutes } from '../server/platform/router';
+import {
+  CONNECT_ROLLEN,
+  GI_BYTES,
+  PLATFORM_VERGOEDING_BPS,
+  aggregeerRegioVoordeel,
+  controleerConnectVoorwaarden,
+  filterOndersteundeModulen,
+  isConnectRol,
+  normaliseerPeriodeSleutel,
+  rekenVerkeerDrieLagen,
+  type ConnectRol,
+} from '../shared/verbinden-familie-model';
+import { inLade } from './ecosysteem-koppelingen';
+import { gebruikerVeldenZetten } from './gebruiker-schrijven';
+import { rejectForeignOwnerUserId } from './rbac';
+import {
+  MtgKoppelaarFout,
+  genereerMtgGeheim,
+  isMtgBinairBeschikbaar,
+  kiesVrijeMtgSlotPoorten,
+  leesMtgCapabilities,
+  leesMtgSlotStatus,
+  startMtgSlot,
+  stopMtgSlot,
+} from './verbinden-mtg-koppelaar';
+
+export type VerbindenGebruiker = {
+  id: string;
+  email?: string;
+  name?: string;
+  role?: string;
+  status?: string;
+  accessLevel?: string;
+};
+
+export type VerbindenSessieUitkomst =
+  | { service: string; user: VerbindenGebruiker; tab?: string; session?: { id?: string } }
+  | { errorCode: string; status?: number };
+
+export type VerbindenFamilieDeps = {
+  requireSession: (event: Record<string, unknown>, body: unknown) => Promise<VerbindenSessieUitkomst>;
+  vlagAan: (user: VerbindenGebruiker) => Promise<boolean>;
+  audit: (
+    userId: string,
+    action: string,
+    result: string,
+    details?: Record<string, unknown>,
+  ) => Promise<unknown>;
+};
+
+type DbQueryFn = (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>;
+
+type ConnectRuimte = 'prive' | 'technisch';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CODE_RE = /^[a-z0-9][a-z0-9._:-]{1,79}$/;
+const KNOOPPUNT_ID_RE = /^[A-Za-z0-9._:-]{2,80}$/;
+
+/** Структуровані строки зберігання для відповіді виходу та вивантаження шаблону (вимога T59, §8 juridisch.ts). */
+export const BEWAARTERMIJNEN_CONNECT = Object.freeze([
+  Object.freeze({
+    onderdeel: 'connect_transport_toegangen',
+    termijn: 'direct_ingetrokken_bij_uittreden',
+    uk: 'Транспортні доступи пристроїв Connect відкликаються негайно під час виходу або скасування; відкриті секрети на сервері не зберігаються.',
+    nl: 'Transporttoegangen van Connect-apparaten worden direct ingetrokken bij uittreden of annulering; onversleutelde geheimen staan nooit op de server.',
+  }),
+  Object.freeze({
+    onderdeel: 'verwijderd_account',
+    termijn: '30d_herstel_daarna_definitief',
+    uk: 'Вилучений обліковий запис можна відновити протягом 30 днів; після цього всі записи остаточно стираються.',
+    nl: 'Een verwijderd account kan gedurende 30 dagen worden hersteld; daarna worden alle gegevens definitief gewist.',
+  }),
+  Object.freeze({
+    onderdeel: 'versleutelde_reservekopieen',
+    termijn: '7d_server_30d_dagelijks_12m_maandelijks',
+    uk: 'Зашифровані запасні копії (age): 7 днів на сервері, до 30 щоденних і до 12 місячних копій.',
+    nl: 'Versleutelde reservekopieën (age): 7 dagen op de server, tot 30 dagelijkse en tot 12 maandelijkse kopieën.',
+  }),
+  Object.freeze({
+    onderdeel: 'beveiligingslogboek',
+    termijn: 'bewaard_voor_misbruikpreventie',
+    uk: 'Журнал безпеки зберігається для захисту від зловживань без збереження транспортних секретів чи IP-адрес у відкритому вигляді.',
+    nl: 'Het beveiligingslogboek blijft bewaard voor misbruikpreventie zonder transportgeheimen of onversleutelde IP-adressen.',
+  }),
+]);
+
+function sha256Hex(tekst: string): string {
+  return createHash('sha256').update(tekst, 'utf8').digest('hex');
+}
+
+function lijfObject(body: unknown): Record<string, unknown> {
+  return body && typeof body === 'object' && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : {};
+}
+
+function schoneTekst(waarde: unknown, maxLengte: number): string {
+  return String(waarde ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLengte);
+}
+
+function naarNietNegatieveInt(waarde: unknown): number | null {
+  if (waarde === undefined || waarde === null || waarde === '') return null;
+  const n = Number(waarde);
+  if (!Number.isFinite(n) || n < 0 || !Number.isSafeInteger(Math.trunc(n))) return null;
+  return Math.trunc(n);
+}
+
+function naarPositieveInt(waarde: unknown): number | null {
+  const n = naarNietNegatieveInt(waarde);
+  return n !== null && n > 0 ? n : null;
+}
+
+function naarIso(waarde: unknown): string | null {
+  if (!waarde) return null;
+  const d = waarde instanceof Date ? waarde : new Date(String(waarde));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function heeftBetaalkaartVelden(body: Record<string, unknown>): boolean {
+  const verboden = ['kaartNummer', 'cardNumber', 'cvv', 'cvc', 'iban', 'pan', 'stripeToken'];
+  return verboden.some((veld) => body[veld] !== undefined && body[veld] !== null && body[veld] !== '');
+}
+
+function huidigeRuimte(): ConnectRuimte {
+  return huidigeContext()?.ruimte === 'technisch' ? 'technisch' : 'prive';
+}
+
+class ConnectFout extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly status = 400,
+  ) {
+    super(code);
+    this.name = 'ConnectFout';
+  }
+}
+
+type FamilieContext = {
+  rol: ConnectRol;
+  familieEigenaarId: string;
+  eigenLidRij: Record<string, unknown> | null;
+  heeftIngetrokkenOperator: boolean;
+};
+
+const ROL_PRIORITEIT: Readonly<Record<ConnectRol, number>> = {
+  eigenaar: 5,
+  gastheer: 4,
+  familie: 3,
+  operator: 2,
+  sponsor: 1,
+};
+
+async function bepaalFamilieContext(
+  q: DbQueryFn,
+  user: VerbindenGebruiker,
+  ruimte: ConnectRuimte,
+  gevraagdeEigenaarId?: string,
+): Promise<FamilieContext> {
+  const ledenRes = await q(
+    `SELECT * FROM app.connect_familie_leden
+      WHERE ruimte = $1 AND user_id = $2
+      ORDER BY bijgewerkt_op DESC, aangemaakt_op DESC`,
+    [ruimte, user.id],
+  );
+  const eigenRijen = ledenRes.rows;
+  const heeftIngetrokkenOperator = eigenRijen.some(
+    (r) => r.rol === 'operator' && r.status === 'ingetrokken',
+  );
+
+  const doelEigenaar = schoneTekst(gevraagdeEigenaarId, 160);
+  if (doelEigenaar && doelEigenaar !== user.id) {
+    const actieveVoorDoel = eigenRijen
+      .filter((r) => String(r.familie_eigenaar_id) === doelEigenaar && r.status === 'actief' && isConnectRol(r.rol))
+      .sort((a, b) => ROL_PRIORITEIT[b.rol as ConnectRol] - ROL_PRIORITEIT[a.rol as ConnectRol]);
+
+    if (actieveVoorDoel.length > 0) {
+      return {
+        rol: actieveVoorDoel[0].rol as ConnectRol,
+        familieEigenaarId: doelEigenaar,
+        eigenLidRij: actieveVoorDoel[0],
+        heeftIngetrokkenOperator,
+      };
+    }
+
+    const ingetrokkenOperatorVoorDoel = eigenRijen.some(
+      (r) => String(r.familie_eigenaar_id) === doelEigenaar && r.rol === 'operator' && r.status === 'ingetrokken',
+    );
+    if (ingetrokkenOperatorVoorDoel) {
+      throw new ConnectFout('OPERATOR_TOEGANG_INGETROKKEN', 401);
+    }
+
+    // Перевіряємо також призначення у фізичних активах Edge Box цієї родини.
+    const actiefRes = await q(
+      `SELECT * FROM app.connect_actieven
+        WHERE ruimte = $1 AND eigenaar_user_id = $2 AND status <> 'ingetrokken'
+        ORDER BY aangemaakt_op DESC LIMIT 1`,
+      [ruimte, doelEigenaar],
+    );
+    const actief = actiefRes.rows[0];
+    if (actief) {
+      if (String(actief.gastheer_user_id || '') === user.id) {
+        return { rol: 'gastheer', familieEigenaarId: doelEigenaar, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+      if (String(actief.operator_user_id || '') === user.id) {
+        return { rol: 'operator', familieEigenaarId: doelEigenaar, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+      if (String(actief.betaler_user_id || '') === user.id) {
+        return { rol: 'sponsor', familieEigenaarId: doelEigenaar, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+    }
+
+    throw new ConnectFout('FAMILIE_TOEGANG_GEWEIGERD', 403);
+  }
+
+  // Якщо користувач сам є власником власного сімейного запису або активів чи пулу — він працює як eigenaar.
+  const eigenEigenaarRij = eigenRijen.find(
+    (r) => String(r.familie_eigenaar_id) === user.id && r.rol === 'eigenaar' && r.status === 'actief',
+  );
+  if (eigenEigenaarRij || doelEigenaar === user.id) {
+    return {
+      rol: 'eigenaar',
+      familieEigenaarId: user.id,
+      eigenLidRij: eigenEigenaarRij ?? null,
+      heeftIngetrokkenOperator,
+    };
+  }
+
+  // Активна участь у родині іншого власника (familie, gastheer, sponsor, operator).
+  const vreemdeActieve = eigenRijen
+    .filter((r) => String(r.familie_eigenaar_id) !== user.id && r.status === 'actief' && isConnectRol(r.rol))
+    .sort((a, b) => ROL_PRIORITEIT[b.rol as ConnectRol] - ROL_PRIORITEIT[a.rol as ConnectRol]);
+
+  if (vreemdeActieve.length > 0 && user.role !== 'owner') {
+    const gekozen = vreemdeActieve[0];
+    return {
+      rol: gekozen.rol as ConnectRol,
+      familieEigenaarId: String(gekozen.familie_eigenaar_id),
+      eigenLidRij: gekozen,
+      heeftIngetrokkenOperator,
+    };
+  }
+
+  // Перевіряємо призначення у фізичному активі іншого власника, якщо окремого рядка в connect_familie_leden ще немає.
+  if (user.role !== 'owner') {
+    const actiefRes = await q(
+      `SELECT * FROM app.connect_actieven
+        WHERE ruimte = $1 AND eigenaar_user_id <> $2 AND status <> 'ingetrokken'
+        ORDER BY aangemaakt_op DESC LIMIT 1`,
+      [ruimte, user.id],
+    );
+    const actief = actiefRes.rows[0];
+    if (actief) {
+      const eigId = String(actief.eigenaar_user_id);
+      if (String(actief.gastheer_user_id || '') === user.id) {
+        return { rol: 'gastheer', familieEigenaarId: eigId, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+      if (String(actief.operator_user_id || '') === user.id) {
+        return { rol: 'operator', familieEigenaarId: eigId, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+      if (String(actief.betaler_user_id || '') === user.id) {
+        return { rol: 'sponsor', familieEigenaarId: eigId, eigenLidRij: null, heeftIngetrokkenOperator };
+      }
+    }
+  }
+
+  return {
+    rol: 'eigenaar',
+    familieEigenaarId: user.id,
+    eigenLidRij: eigenEigenaarRij ?? null,
+    heeftIngetrokkenOperator,
+  };
+}
+
+function berekenQuotaBalansSha256(pools: readonly Record<string, unknown>[]): string {
+  const canoniek = [...pools]
+    .map((p) => ({
+      periodeSleutel: String(p.periode_sleutel || ''),
+      limietBytes: String(p.limiet_bytes ?? '0'),
+      gereserveerdBytes: String(p.gereserveerd_bytes ?? '0'),
+      verbruiktBytes: String(p.verbruikt_bytes ?? '0'),
+    }))
+    .sort((a, b) => a.periodeSleutel.localeCompare(b.periodeSleutel));
+  return sha256Hex(JSON.stringify(canoniek));
+}
+
+function bouwQuotaWeergave(
+  poolRij: Record<string, unknown> | undefined,
+  leasesRijen: readonly Record<string, unknown>[],
+  wanGemetenBytes?: number,
+) {
+  if (!poolRij) {
+    return {
+      quotaStatus: 'geen_gegevens' as const,
+      quota: null,
+    };
+  }
+  const limiet = Math.max(0, Number(poolRij.limiet_bytes ?? 0));
+  const gereserveerd = Math.max(0, Number(poolRij.gereserveerd_bytes ?? 0));
+  const verbruikt = Math.max(0, Number(poolRij.verbruikt_bytes ?? 0));
+  const beschikbaar = Math.max(0, limiet - gereserveerd - verbruikt);
+  const nuMs = Date.now();
+  let bevrorenLeaseBytes = 0;
+  for (const l of leasesRijen) {
+    const st = String(l.status || '');
+    const verlopen = l.verloopt_op ? new Date(String(l.verloopt_op)).getTime() <= nuMs : false;
+    if (st === 'bevroren' || (st === 'actief' && verlopen)) {
+      const lb = Math.max(0, Number(l.lease_bytes ?? 0));
+      const vb = Math.max(0, Number(l.verbruikt_bytes ?? 0));
+      bevrorenLeaseBytes += Math.max(0, lb - vb);
+    }
+  }
+  const quotaStatus = beschikbaar === 0 ? ('uitgeput' as const) : ('beschikbaar' as const);
+  const balansSha256 = berekenQuotaBalansSha256([poolRij]);
+  const drieLagen = rekenVerkeerDrieLagen(verbruikt, wanGemetenBytes);
+  return {
+    quotaStatus,
+    quota: {
+      poolId: String(poolRij.id),
+      periodeSleutel: String(poolRij.periode_sleutel),
+      periodeStart: naarIso(poolRij.periode_start),
+      periodeEind: naarIso(poolRij.periode_eind),
+      limietBytes: limiet,
+      gereserveerdBytes: gereserveerd,
+      verbruiktBytes: verbruikt,
+      beschikbaarBytes: beschikbaar,
+      bevrorenLeaseBytes,
+      klantBytes: drieLagen.klant.bytes,
+      wanBytes: drieLagen.wanKnooppunt.bytes,
+      ispBytes: drieLagen.providerRaming.bytes,
+      limietGib: Math.round((limiet / GI_BYTES) * 10_000) / 10_000,
+      gereserveerdGib: Math.round((gereserveerd / GI_BYTES) * 10_000) / 10_000,
+      verbruiktGib: Math.round((verbruikt / GI_BYTES) * 10_000) / 10_000,
+      beschikbaarGib: Math.round((beschikbaar / GI_BYTES) * 10_000) / 10_000,
+      drieLagen,
+      balansSha256,
+      bijgewerktOp: naarIso(poolRij.bijgewerkt_op),
+    },
+  };
+}
+
+function toegangVoorWeergave(rij: Record<string, unknown>) {
+  const slotPoort = rij.slot_poort !== null && rij.slot_poort !== undefined ? Number(rij.slot_poort) : null;
+  const metriekPoort =
+    rij.metriek_poort !== null && rij.metriek_poort !== undefined ? Number(rij.metriek_poort) : null;
+  const hash = String(rij.geheim_hash || '');
+  return {
+    id: String(rij.id),
+    userId: String(rij.user_id),
+    familieEigenaarId: String(rij.familie_eigenaar_id),
+    apparaatNaam: String(rij.apparaat_naam),
+    motorSoort: String(rij.motor_soort || 'mtg-2.3.0'),
+    geheimHashKort: hash.slice(0, 12),
+    slotPoort,
+    metriekPoort,
+    status: String(rij.status),
+    verlooptOp: naarIso(rij.verloopt_op),
+    ingetrokkenOp: naarIso(rij.ingetrokken_op),
+    ingetrokkenReden: String(rij.ingetrokken_reden || ''),
+    rotatieVolgnummer: Number(rij.rotatie_volgnummer ?? 1),
+    sjabloonCode: String(rij.sjabloon_code || ''),
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+    bijgewerktOp: naarIso(rij.bijgewerkt_op),
+  };
+}
+
+function lidVoorWeergave(rij: Record<string, unknown>, verbergEmail = false) {
+  const spiegel = Boolean(rij.toestemming_spiegel);
+  const relais = Boolean(rij.toestemming_relais);
+  const betaald = Boolean(rij.toestemming_betaald);
+  return {
+    id: String(rij.id),
+    userId: String(rij.user_id),
+    familieEigenaarId: String(rij.familie_eigenaar_id),
+    rol: String(rij.rol),
+    status: String(rij.status),
+    uitnodigingEmail: verbergEmail ? '' : String(rij.uitnodiging_email || ''),
+    uitnodigingVerlooptOp: naarIso(rij.uitnodiging_verloopt_op),
+    toestemmingSpiegel: spiegel,
+    toestemmingRelais: relais,
+    toestemmingBetaald: betaald,
+    toestemming: {
+      spiegel,
+      relais,
+      betaald,
+    },
+    platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+    lijnLimietBytes: Math.max(0, Number(rij.lijn_limiet_bytes ?? 0)),
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+    bijgewerktOp: naarIso(rij.bijgewerkt_op),
+  };
+}
+
+function actiefVoorWeergave(rij: Record<string, unknown>) {
+  return {
+    id: String(rij.id),
+    naam: String(rij.naam),
+    serieCode: String(rij.serie_code),
+    eigenaarUserId: String(rij.eigenaar_user_id),
+    gastheerUserId: rij.gastheer_user_id ? String(rij.gastheer_user_id) : null,
+    betalerUserId: rij.betaler_user_id ? String(rij.betaler_user_id) : null,
+    operatorUserId: rij.operator_user_id ? String(rij.operator_user_id) : null,
+    status: String(rij.status),
+    verliesGemeldOp: naarIso(rij.verlies_gemeld_op),
+    verliesReden: String(rij.verlies_reden || ''),
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+    bijgewerktOp: naarIso(rij.bijgewerkt_op),
+  };
+}
+
+function pauzeVoorWeergave(rij: Record<string, unknown>) {
+  const verlooptIso = naarIso(rij.verloopt_op_utc);
+  const verlopen = verlooptIso ? Date.parse(verlooptIso) <= Date.now() : false;
+  const hervatIso = naarIso(rij.hervat_op_utc) ?? (verlopen ? verlooptIso : null);
+  return {
+    id: String(rij.id),
+    knooppuntId: String(rij.knooppunt_id),
+    gepauzeerdOpUtc: naarIso(rij.gepauzeerd_op_utc),
+    hervatOpUtc: hervatIso,
+    reden: String(rij.reden),
+    thuisVoorrangActief: Boolean(rij.thuis_voorrang_actief),
+    verlooptOpUtc: verlooptIso,
+    verlopen,
+    actief: !hervatIso && !verlopen,
+    bronGebeurtenisId: String(rij.bron_gebeurtenis_id),
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+  };
+}
+
+function incidentVoorWeergave(rij: Record<string, unknown>) {
+  const storingen = Array.isArray(rij.dienst_storingen) ? rij.dienst_storingen : [];
+  return {
+    id: String(rij.id),
+    actiefId: String(rij.actief_id),
+    titel: String(rij.titel),
+    actiefVerlies: Boolean(rij.actief_verlies),
+    dienstStoringen: storingen,
+    dienstStoringenAantal: storingen.length,
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+  };
+}
+
+function poortVoorWeergave(rij: Record<string, unknown>) {
+  return {
+    id: String(rij.id),
+    soort: String(rij.soort),
+    code: String(rij.code),
+    titel: String(rij.titel),
+    verantwoordelijke: String(rij.verantwoordelijke || ''),
+    status: String(rij.status),
+    limietTekst: String(rij.limiet_tekst || ''),
+    bewijsPad: String(rij.bewijs_pad || ''),
+    gegevens: rij.gegevens && typeof rij.gegevens === 'object' ? rij.gegevens : {},
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+    bijgewerktOp: naarIso(rij.bijgewerkt_op),
+  };
+}
+
+function leaseVoorWeergave(rij: Record<string, unknown>) {
+  const verlooptIso = naarIso(rij.verloopt_op);
+  const verlopen = verlooptIso ? Date.parse(verlooptIso) <= Date.now() : false;
+  const ruwStatus = String(rij.status || 'actief');
+  const effectieveStatus = ruwStatus === 'actief' && verlopen ? 'bevroren' : ruwStatus;
+  return {
+    id: String(rij.id),
+    poolId: String(rij.pool_id),
+    knooppuntId: String(rij.knooppunt_id),
+    leaseSleutel: String(rij.lease_sleutel),
+    leaseBytes: Math.max(0, Number(rij.lease_bytes ?? 0)),
+    verbruiktBytes: Math.max(0, Number(rij.verbruikt_bytes ?? 0)),
+    status: effectieveStatus,
+    verlooptOp: verlooptIso,
+    afgestemdOp: naarIso(rij.afgestemd_op),
+    aangemaaktOp: naarIso(rij.aangemaakt_op),
+  };
+}
+
+export function createVerbindenFamilieRoutes(deps: VerbindenFamilieDeps): RouterRoutes {
+  async function poort(
+    ctx: RouterContext,
+    opties: { staNietGoedgekeurdToe?: boolean } = {},
+  ): Promise<
+    | { ok: true; user: VerbindenGebruiker; service: string; body: Record<string, unknown>; ruimte: ConnectRuimte }
+    | { ok: false; res: RouterResponse }
+  > {
+    const auth = await deps.requireSession(ctx.event as unknown as Record<string, unknown>, ctx.body);
+    if ('errorCode' in auth) {
+      return { ok: false, res: error(auth.errorCode || 'OWNER_SESSION_REQUIRED', auth.status || 401) };
+    }
+    const userStatus = String(auth.user?.status || '');
+    if (userStatus === 'blocked' || userStatus === 'deleted') {
+      return { ok: false, res: error('OWNER_ACCOUNT_BLOCKED', 403) };
+    }
+    if (!opties.staNietGoedgekeurdToe && userStatus !== 'approved') {
+      return { ok: false, res: error('OWNER_APPROVED_SESSION_REQUIRED', 403) };
+    }
+    const vreemd = rejectForeignOwnerUserId(auth.user, ctx.body);
+    if (vreemd) return { ok: false, res: vreemd };
+
+    if (!(await deps.vlagAan(auth.user))) {
+      return { ok: false, res: error('CONNECT_UIT', 404) };
+    }
+
+    return {
+      ok: true,
+      user: auth.user,
+      service: auth.service,
+      body: lijfObject(ctx.body),
+      ruimte: huidigeRuimte(),
+    };
+  }
+
+  async function behandelConnectFout(fn: () => Promise<RouterResponse>): Promise<RouterResponse> {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof ConnectFout) {
+        return error(err.code, err.status);
+      }
+      if (err instanceof MtgKoppelaarFout) {
+        return error(err.code, err.status);
+      }
+      throw err;
+    }
+  }
+
+  return {
+    // -------------------------------------------------------------------------
+    // 1. Огляд для Connect, Hub, Huis та ID (ЧИТАННЯ БЕЗ СТВОРЕННЯ ПУЛУ Й БЕЗ РЕЗЕРВУВАННЯ!)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/overzicht': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel ?? ctx.query?.periode);
+          const gedeeldePoortModus =
+            typeof body.gedeeldePoortModus === 'boolean' ? body.gedeeldePoortModus : undefined;
+          const motor = leesMtgCapabilities({ gedeeldePoortModus });
+          const ondersteundeModulen = filterOndersteundeModulen({
+            platform: process.platform,
+            architectuur: process.arch,
+            heeftContainerMotor: false,
+            heeftMtgBinair: isMtgBinairBeschikbaar(),
+          });
+
+          const resultaat = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            const { rol, familieEigenaarId, eigenLidRij } = fam;
+
+            const poolRes = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                LIMIT 1`,
+              [familieEigenaarId, ruimte, periode.sleutel],
+            );
+            const poolRij = poolRes.rows[0];
+
+            const leasesRes = poolRij
+              ? await q(
+                  `SELECT * FROM app.connect_knooppunt_leases
+                    WHERE pool_id = $1
+                    ORDER BY aangemaakt_op DESC LIMIT 50`,
+                  [poolRij.id],
+                )
+              : { rows: [] };
+
+            const intervallenRes = poolRij
+              ? await q(
+                  `SELECT * FROM app.connect_gebruik_intervallen
+                    WHERE pool_id = $1
+                    ORDER BY periode_start DESC, volgnummer DESC LIMIT 500`,
+                  [poolRij.id],
+                )
+              : { rows: [] };
+
+            let wanGemeten: number | undefined;
+            if (intervallenRes.rows.length > 0) {
+              wanGemeten = intervallenRes.rows.reduce(
+                (som, r) => som + Math.max(0, Number(r.rx_bytes ?? 0)) + Math.max(0, Number(r.tx_bytes ?? 0)),
+                0,
+              );
+            }
+
+            const { quotaStatus, quota } = bouwQuotaWeergave(poolRij, leasesRes.rows, wanGemeten);
+
+            // Спонсор бачить ВИКЛЮЧНО ліміт спонсорованої лінії та 0 % комісії платформи без пристроїв і вузлів (T03, T36).
+            if (rol === 'sponsor') {
+              const lijnLimietBytes = Math.max(
+                0,
+                Number(eigenLidRij?.lijn_limiet_bytes ?? poolRij?.limiet_bytes ?? 0),
+              );
+              const laatsteOp = poolRij ? naarIso(poolRij.bijgewerkt_op) : null;
+              const toestemmingStand = {
+                spiegel: Boolean(eigenLidRij?.toestemming_spiegel),
+                relais: Boolean(eigenLidRij?.toestemming_relais),
+                betaald: Boolean(eigenLidRij?.toestemming_betaald),
+                platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+              };
+              return {
+                ok: true,
+                rol,
+                familieEigenaarId,
+                periodeSleutel: periode.sleutel,
+                periode,
+                platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+                lijnLimietBytes,
+                lijnLimietGib: Math.round((lijnLimietBytes / GI_BYTES) * 10_000) / 10_000,
+                motor,
+                capabilities: motor,
+                ondersteundeModulen: [],
+                knooppuntVerbonden: Boolean(poolRij),
+                knooppuntId: '',
+                knooppuntGepauzeerd: false,
+                thuisVoorrangActief: false,
+                laatsteAfstemmingOp: laatsteOp,
+                laatstAfgestemdOp: laatsteOp,
+                quotaStatus,
+                quota: quota
+                  ? {
+                      periodeSleutel: quota.periodeSleutel,
+                      limietBytes: lijnLimietBytes || quota.limietBytes,
+                      beschikbaarBytes: quota.beschikbaarBytes,
+                      limietGib: quota.limietGib,
+                      beschikbaarGib: quota.beschikbaarGib,
+                    }
+                  : null,
+                regioVoordeel: null,
+                toestemming: toestemmingStand,
+                mijnToestemming: toestemmingStand,
+                toegangen: [],
+                leden: eigenLidRij ? [lidVoorWeergave(eigenLidRij)] : [],
+                actieven: [],
+                actievePauze: null,
+                pauzes: [],
+                incidenten: [],
+                leases: [],
+                poorten: [],
+                voorwaarden: controleerConnectVoorwaarden(),
+              };
+            }
+
+            const actievenRes = await q(
+              `SELECT * FROM app.connect_actieven
+                WHERE ruimte = $1 AND eigenaar_user_id = $2
+                ORDER BY aangemaakt_op DESC LIMIT 50`,
+              [ruimte, familieEigenaarId],
+            );
+
+            const pauzesRes = await q(
+              `SELECT * FROM app.connect_knooppunt_pauzes
+                WHERE ruimte = $1 AND familie_eigenaar_id = $2
+                ORDER BY gepauzeerd_op_utc DESC LIMIT 50`,
+              [ruimte, familieEigenaarId],
+            );
+            const pauzes = pauzesRes.rows.map(pauzeVoorWeergave);
+            const actievePauze = pauzes.find((item) => item.actief) ?? null;
+
+            const toegangenRes =
+              rol === 'operator'
+                ? { rows: [] }
+                : rol === 'eigenaar'
+                  ? await q(
+                      `SELECT * FROM app.connect_toegangen
+                        WHERE ruimte = $1 AND familie_eigenaar_id = $2
+                        ORDER BY aangemaakt_op DESC LIMIT 100`,
+                      [ruimte, familieEigenaarId],
+                    )
+                  : await q(
+                      `SELECT * FROM app.connect_toegangen
+                        WHERE ruimte = $1 AND familie_eigenaar_id = $2 AND user_id = $3
+                        ORDER BY aangemaakt_op DESC LIMIT 100`,
+                      [ruimte, familieEigenaarId, user.id],
+                    );
+
+            const toegangen = [];
+            let heeftLevendMtgSlot = false;
+            for (const r of toegangenRes.rows) {
+              const basis = toegangVoorWeergave(r);
+              if (basis.status !== 'ingetrokken' && basis.slotPoort !== null) {
+                const slotSt = await leesMtgSlotStatus(basis.slotPoort);
+                if (slotSt.tcpOpen) heeftLevendMtgSlot = true;
+                toegangen.push({ ...basis, slotTcpOpen: slotSt.tcpOpen });
+              } else {
+                toegangen.push({ ...basis, slotTcpOpen: false });
+              }
+            }
+
+            const heeftActiefApparaat = actievenRes.rows.some(
+              (a) => a.status === 'actief' || a.status === 'gepauzeerd',
+            );
+            const heeftActieveLease = leasesRes.rows.some((l) => l.status === 'actief');
+            const knooppuntVerbonden =
+              heeftActiefApparaat || heeftLevendMtgSlot || heeftActieveLease || intervallenRes.rows.length > 0;
+
+            const laatsteAfstemmingOp =
+              naarIso(intervallenRes.rows[0]?.aangemaakt_op) ??
+              naarIso(leasesRes.rows[0]?.afgestemd_op) ??
+              (poolRij ? naarIso(poolRij.bijgewerkt_op) : null);
+
+            const regioVoordeel = aggregeerRegioVoordeel(
+              intervallenRes.rows.map((r) => ({
+                regioCode: String(r.regio_code || 'ONBEKEND'),
+                knooppuntId: String(r.knooppunt_id || ''),
+                klantBytes: Number(r.klant_bytes ?? 0),
+                rxBytes: Number(r.rx_bytes ?? 0),
+                txBytes: Number(r.tx_bytes ?? 0),
+              })),
+            );
+
+            const primairKnooppuntId =
+              actievePauze?.knooppuntId ||
+              pauzes[0]?.knooppuntId ||
+              (actievenRes.rows[0]?.serie_code ? String(actievenRes.rows[0].serie_code) : '') ||
+              (leasesRes.rows[0]?.knooppunt_id ? String(leasesRes.rows[0].knooppunt_id) : '') ||
+              (intervallenRes.rows[0]?.knooppunt_id ? String(intervallenRes.rows[0].knooppunt_id) : '');
+            const knooppuntGepauzeerd = Boolean(
+              actievePauze || actievenRes.rows.some((a) => a.status === 'gepauzeerd'),
+            );
+            const thuisVoorrangActief = Boolean(actievePauze?.thuisVoorrangActief);
+            const knooppuntSamenvatting = {
+              verbonden: knooppuntVerbonden,
+              gepauzeerd: knooppuntGepauzeerd,
+              knooppuntId: primairKnooppuntId,
+              thuisVoorrangActief,
+            };
+            const toestemmingStand = {
+              spiegel: Boolean(eigenLidRij?.toestemming_spiegel),
+              relais: Boolean(eigenLidRij?.toestemming_relais),
+              betaald: Boolean(eigenLidRij?.toestemming_betaald),
+              platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+            };
+
+            // Оператор бачить лише знеособлений операційний зріз із 0 секретів і без особистих пристроїв/пошти.
+            if (rol === 'operator') {
+              return {
+                ok: true,
+                rol,
+                familieEigenaarId,
+                periodeSleutel: periode.sleutel,
+                periode,
+                platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+                lijnLimietBytes: 0,
+                motor,
+                capabilities: motor,
+                ondersteundeModulen,
+                knooppuntVerbonden,
+                knooppuntId: primairKnooppuntId,
+                knooppuntGepauzeerd,
+                thuisVoorrangActief,
+                knooppunt: knooppuntSamenvatting,
+                laatsteAfstemmingOp,
+                laatstAfgestemdOp: laatsteAfstemmingOp,
+                quotaStatus,
+                quota,
+                regioVoordeel,
+                toestemming: toestemmingStand,
+                mijnToestemming: toestemmingStand,
+                toegangen: [],
+                leden: [],
+                actieven: actievenRes.rows.map(actiefVoorWeergave),
+                actievePauze,
+                pauzes,
+                incidenten: [],
+                leases: leasesRes.rows.map(leaseVoorWeergave),
+                poorten: [],
+                voorwaarden: controleerConnectVoorwaarden(),
+              };
+            }
+
+            const ledenRes =
+              rol === 'eigenaar'
+                ? await q(
+                    `SELECT * FROM app.connect_familie_leden
+                      WHERE ruimte = $1 AND familie_eigenaar_id = $2
+                      ORDER BY aangemaakt_op ASC LIMIT 100`,
+                    [ruimte, familieEigenaarId],
+                  )
+                : { rows: eigenLidRij ? [eigenLidRij] : [] };
+
+            const incidentenRes =
+              rol === 'eigenaar' || rol === 'gastheer'
+                ? await q(
+                    `SELECT * FROM app.connect_incidenten
+                      WHERE ruimte = $1 AND user_id = $2
+                      ORDER BY aangemaakt_op DESC LIMIT 50`,
+                    [ruimte, user.id],
+                  )
+                : { rows: [] };
+
+            const poortenRes =
+              rol === 'eigenaar'
+                ? await q(
+                    `SELECT * FROM app.connect_risicos_en_poorten
+                      WHERE ruimte = $1 AND user_id = $2
+                      ORDER BY bijgewerkt_op DESC LIMIT 100`,
+                    [ruimte, user.id],
+                  )
+                : { rows: [] };
+
+            const poorten = poortenRes.rows.map(poortVoorWeergave);
+            const voorwaarden = controleerConnectVoorwaarden({
+              poorten: poorten.map((item) => ({
+                soort: item.soort,
+                code: item.code,
+                titel: item.titel,
+                verantwoordelijke: item.verantwoordelijke,
+                status: item.status,
+              })),
+            });
+
+            return {
+              ok: true,
+              rol,
+              familieEigenaarId,
+              periodeSleutel: periode.sleutel,
+              periode,
+              platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+              lijnLimietBytes: Math.max(0, Number(eigenLidRij?.lijn_limiet_bytes ?? 0)),
+              motor,
+              capabilities: motor,
+              ondersteundeModulen,
+              knooppuntVerbonden,
+              knooppuntId: primairKnooppuntId,
+              knooppuntGepauzeerd,
+              thuisVoorrangActief,
+              knooppunt: knooppuntSamenvatting,
+              laatsteAfstemmingOp,
+              laatstAfgestemdOp: laatsteAfstemmingOp,
+              quotaStatus,
+              quota,
+              regioVoordeel,
+              toestemming: toestemmingStand,
+              mijnToestemming: toestemmingStand,
+              toegangen,
+              leden: ledenRes.rows.map((r) => lidVoorWeergave(r, rol !== 'eigenaar')),
+              actieven: rol === 'eigenaar' || rol === 'gastheer' ? actievenRes.rows.map(actiefVoorWeergave) : [],
+              actievePauze,
+              pauzes,
+              incidenten: incidentenRes.rows.map(incidentVoorWeergave),
+              leases: rol === 'eigenaar' ? leasesRes.rows.map(leaseVoorWeergave) : [],
+              poorten,
+              voorwaarden,
+            };
+          });
+
+          return json(resultaat);
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 2. Родинні запрошення, прийняття, згоди та добровільний вихід (T03, T36, T58, T59, T62)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/familie/uitnodigen': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          if (heeftBetaalkaartVelden(body)) {
+            return error('BETAALKAART_NIET_TOEGESTAAN', 400);
+          }
+          if (body.platformVergoedingBps !== undefined && Number(body.platformVergoedingBps) !== 0) {
+            return error('PLATFORM_VERGOEDING_MOET_NUL_ZIJN', 400);
+          }
+
+          const doelRolRaw = String(body.rol || 'familie').trim().toLowerCase();
+          if (!isConnectRol(doelRolRaw) || doelRolRaw === 'eigenaar') {
+            return error('FAMILIE_ROL_ONGELDIG', 400);
+          }
+          const doelRol: ConnectRol = doelRolRaw;
+          const uitnodigingEmail = schoneTekst(body.email ?? body.uitnodigingEmail, 254).toLowerCase();
+          if (uitnodigingEmail && !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(uitnodigingEmail)) {
+            return error('UITNODIGING_EMAIL_ONGELDIG', 400);
+          }
+          const lijnLimietBytes =
+            naarNietNegatieveInt(body.lijnLimietBytes) ??
+            (naarNietNegatieveInt(body.lijnLimietGib) !== null
+              ? naarNietNegatieveInt(body.lijnLimietGib)! * GI_BYTES
+              : 0);
+
+          let doelUserId = schoneTekst(body.doelUserId ?? body.userId, 160);
+          if (!doelUserId && uitnodigingEmail) {
+            const gevonden = await getPool('systeem').query(
+              `SELECT id FROM app.records
+                WHERE tbl = 'users' AND lower(COALESCE(data->>'email', '')) = $1
+                ORDER BY seq ASC LIMIT 1`,
+              [uitnodigingEmail],
+            );
+            if (gevonden.rows[0]?.id) {
+              doelUserId = String(gevonden.rows[0].id);
+            }
+          }
+          if (!doelUserId) {
+            doelUserId = `uitnodiging:${randomUUID()}`;
+          }
+          if (doelUserId === user.id) {
+            return error('ZELF_UITNODIGEN_NIET_NODIG', 400);
+          }
+
+          const uitnodigingCode = `mr-conn-${randomBytes(18).toString('base64url')}`;
+          const uitnodigingCodeHash = sha256Hex(uitnodigingCode);
+          const geldigDagen = Math.max(1, Math.min(30, Number(body.geldigDagen) || 7));
+          const verlooptOp = new Date(Date.now() + geldigDagen * 86_400_000).toISOString();
+
+          const lidRij = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(q, user, ruimte);
+            if (fam.rol !== 'eigenaar' || fam.familieEigenaarId !== user.id) {
+              throw new ConnectFout('ALLEEN_FAMILIE_EIGENAAR', 403);
+            }
+
+            // Переконуємося, що власник має і власний запис ролі eigenaar з 0 % комісії.
+            await q(
+              `INSERT INTO app.connect_familie_leden
+                (user_id, familie_eigenaar_id, ruimte, rol, status, platform_vergoeding_bps)
+               VALUES ($1, $1, $2, 'eigenaar', 'actief', 0)
+               ON CONFLICT (familie_eigenaar_id, user_id, rol) DO NOTHING`,
+              [user.id, ruimte],
+            );
+
+            const ins = await q(
+              `INSERT INTO app.connect_familie_leden
+                (user_id, familie_eigenaar_id, ruimte, rol, status, uitnodiging_email,
+                 uitnodiging_code_hash, uitnodiging_verloopt_op, toestemming_spiegel,
+                 toestemming_relais, toestemming_betaald, platform_vergoeding_bps, lijn_limiet_bytes)
+               VALUES ($1, $2, $3, $4, 'uitgenodigd', $5, $6, $7, false, false, false, 0, $8)
+               ON CONFLICT (familie_eigenaar_id, user_id, rol)
+               DO UPDATE SET
+                 status = 'uitgenodigd',
+                 uitnodiging_email = EXCLUDED.uitnodiging_email,
+                 uitnodiging_code_hash = EXCLUDED.uitnodiging_code_hash,
+                 uitnodiging_verloopt_op = EXCLUDED.uitnodiging_verloopt_op,
+                 platform_vergoeding_bps = 0,
+                 lijn_limiet_bytes = EXCLUDED.lijn_limiet_bytes,
+                 bijgewerkt_op = now()
+               RETURNING *`,
+              [
+                doelUserId,
+                user.id,
+                ruimte,
+                doelRol,
+                uitnodigingEmail,
+                uitnodigingCodeHash,
+                verlooptOp,
+                lijnLimietBytes,
+              ],
+            );
+            return ins.rows[0];
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.uitnodiging.gemaakt', 'success', {
+            lidId: String(lidRij.id),
+            rol: doelRol,
+            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+            lijnLimietBytes,
+          });
+
+          return json({
+            ok: true,
+            lid: lidVoorWeergave(lidRij),
+            uitnodigingCode,
+            verlooptOp,
+            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/familie/aanvaarden': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx, { staNietGoedgekeurdToe: true });
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          if (heeftBetaalkaartVelden(body)) {
+            return error('BETAALKAART_NIET_TOEGESTAAN', 400);
+          }
+
+          const ruweCode = schoneTekst(body.uitnodigingCode ?? body.code, 200);
+          if (!ruweCode || ruweCode.length < 8) {
+            return error('UITNODIGING_CODE_ONGELDIG', 400);
+          }
+          const codeHash = sha256Hex(ruweCode);
+
+          const client = await getPool('systeem').connect();
+          let bijgewerktLid: Record<string, unknown>;
+          try {
+            await client.query('BEGIN');
+            const zoek = await client.query(
+              `SELECT * FROM app.connect_familie_leden
+                WHERE uitnodiging_code_hash = $1
+                  AND ruimte = $2
+                  AND status = 'uitgenodigd'
+                  AND (uitnodiging_verloopt_op IS NULL OR uitnodiging_verloopt_op > now())
+                FOR UPDATE`,
+              [codeHash, ruimte],
+            );
+            const uitnodiging = zoek.rows[0];
+            if (!uitnodiging) {
+              await client.query('ROLLBACK');
+              return error('UITNODIGING_NIET_GEVONDEN_OF_VERLOPEN', 404);
+            }
+
+            const verwachtEmail = String(uitnodiging.uitnodiging_email || '').trim().toLowerCase();
+            const gebruikerEmail = String(user.email || '').trim().toLowerCase();
+            if (
+              verwachtEmail &&
+              String(uitnodiging.user_id) !== user.id &&
+              (!gebruikerEmail || verwachtEmail !== gebruikerEmail)
+            ) {
+              await client.query('ROLLBACK');
+              return error('UITNODIGING_EMAIL_KOMT_NIET_OVEREEN', 403);
+            }
+
+            if (String(uitnodiging.familie_eigenaar_id) === user.id) {
+              await client.query('ROLLBACK');
+              return error('EIGENAAR_KAN_EIGEN_UITNODIGING_NIET_AANVAARDEN', 400);
+            }
+
+            // Якщо раніше існував окремий неактивний рядок (familie_eigenaar_id, user.id, rol), видаляємо дублікат перед прив’язкою.
+            await client.query(
+              `DELETE FROM app.connect_familie_leden
+                WHERE familie_eigenaar_id = $1 AND user_id = $2 AND rol = $3 AND id <> $4`,
+              [uitnodiging.familie_eigenaar_id, user.id, uitnodiging.rol, uitnodiging.id],
+            );
+
+            const upd = await client.query(
+              `UPDATE app.connect_familie_leden
+                  SET user_id = $1,
+                      status = 'actief',
+                      uitnodiging_code_hash = NULL,
+                      platform_vergoeding_bps = 0,
+                      bijgewerkt_op = now()
+                WHERE id = $2
+                RETURNING *`,
+              [user.id, uitnodiging.id],
+            );
+            bijgewerktLid = upd.rows[0];
+            await client.query('COMMIT');
+          } catch (err) {
+            await client.query('ROLLBACK').catch(() => undefined);
+            throw err;
+          } finally {
+            client.release();
+          }
+
+          // Схвалюємо запрошеного учасника родини без надання адміністративних прав чи прав ШІ-агентів (T03, T62).
+          if (user.status !== 'approved') {
+            await alsSysteem(() =>
+              gebruikerVeldenZetten(user.id, {
+                status: 'approved',
+                ...(user.role ? {} : { role: 'member' }),
+                ...(user.accessLevel ? {} : { accessLevel: 'full' }),
+                updatedAt: Date.now(),
+              }),
+            );
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.uitnodiging.aanvaard', 'success', {
+            lidId: String(bijgewerktLid.id),
+            familieEigenaarId: String(bijgewerktLid.familie_eigenaar_id),
+            rol: String(bijgewerktLid.rol),
+            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+          });
+
+          return json({
+            ok: true,
+            goedgekeurd: true,
+            lid: lidVoorWeergave(bijgewerktLid),
+            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/familie/toestemming': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          if (heeftBetaalkaartVelden(body)) {
+            return error('BETAALKAART_NIET_TOEGESTAAN', 400);
+          }
+          if (body.platformVergoedingBps !== undefined && Number(body.platformVergoedingBps) !== 0) {
+            return error('PLATFORM_VERGOEDING_MOET_NUL_ZIJN', 400);
+          }
+
+          const spiegel = body.spiegel === true || body.toestemmingSpiegel === true;
+          const relais = body.relais === true || body.toestemmingRelais === true;
+          const betaald = body.betaald === true || body.toestemmingBetaald === true;
+
+          const rij = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            const upsert = await q(
+              `INSERT INTO app.connect_familie_leden
+                (user_id, familie_eigenaar_id, ruimte, rol, status, toestemming_spiegel,
+                 toestemming_relais, toestemming_betaald, platform_vergoeding_bps)
+               VALUES ($1, $2, $3, $4, 'actief', $5, $6, $7, 0)
+               ON CONFLICT (familie_eigenaar_id, user_id, rol)
+               DO UPDATE SET
+                 toestemming_spiegel = EXCLUDED.toestemming_spiegel,
+                 toestemming_relais = EXCLUDED.toestemming_relais,
+                 toestemming_betaald = EXCLUDED.toestemming_betaald,
+                 platform_vergoeding_bps = 0,
+                 bijgewerkt_op = now()
+               RETURNING *`,
+              [user.id, fam.familieEigenaarId, ruimte, fam.rol, spiegel, relais, betaald],
+            );
+            return upsert.rows[0];
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.toestemming.bewaard', 'success', {
+            spiegel,
+            relais,
+            betaald,
+            platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+          });
+
+          return json({
+            ok: true,
+            toestemming: {
+              spiegel: Boolean(rij.toestemming_spiegel),
+              relais: Boolean(rij.toestemming_relais),
+              betaald: Boolean(rij.toestemming_betaald),
+              platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+            },
+            lid: lidVoorWeergave(rij),
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/familie/uittreden': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const doelEigenaar = schoneTekst(body.familieEigenaarId, 160);
+            const ledenUpd = doelEigenaar
+              ? await q(
+                  `UPDATE app.connect_familie_leden
+                      SET status = 'uitgetreden',
+                          toestemming_spiegel = false,
+                          toestemming_relais = false,
+                          toestemming_betaald = false,
+                          bijgewerkt_op = now()
+                    WHERE ruimte = $1 AND user_id = $2 AND familie_eigenaar_id = $3
+                    RETURNING id`,
+                  [ruimte, user.id, doelEigenaar],
+                )
+              : await q(
+                  `UPDATE app.connect_familie_leden
+                      SET status = 'uitgetreden',
+                          toestemming_spiegel = false,
+                          toestemming_relais = false,
+                          toestemming_betaald = false,
+                          bijgewerkt_op = now()
+                    WHERE ruimte = $1 AND user_id = $2
+                    RETURNING id`,
+                  [ruimte, user.id],
+                );
+
+            const toegangenUpd = await q(
+              `UPDATE app.connect_toegangen
+                  SET status = 'ingetrokken',
+                      ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                      ingetrokken_reden = 'lid_uitgetreden',
+                      bijgewerkt_op = now()
+                WHERE ruimte = $1 AND user_id = $2 AND status <> 'ingetrokken'
+                RETURNING id, slot_poort`,
+              [ruimte, user.id],
+            );
+
+            return {
+              uitgetredenLeden: ledenUpd.rowCount ?? 0,
+              ingetrokkenToegangen: toegangenUpd.rows,
+            };
+          });
+
+          for (const rij of uitkomst.ingetrokkenToegangen) {
+            await stopMtgSlot(String(rij.id));
+            if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
+              await stopMtgSlot(Number(rij.slot_poort));
+            }
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.lid.uitgetreden', 'success', {
+            uitgetredenLeden: uitkomst.uitgetredenLeden,
+            ingetrokkenToegangen: uitkomst.ingetrokkenToegangen.length,
+            accountBehouden: true,
+          });
+
+          return json({
+            ok: true,
+            status: 'uitgetreden',
+            accountBehouden: true,
+            ingetrokkenToegangenAantal: uitkomst.ingetrokkenToegangen.length,
+            bewaartermijnen: BEWAARTERMIJNEN_CONNECT,
+          });
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 3. Поіменні транспортні доступи пристроїв і слоти mtg 2.3.0 (T05, T15, T21, T22, T62)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/toegang/uitgeven': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const apparaatNaam = schoneTekst(body.apparaatNaam ?? body.naam, 120);
+          if (!apparaatNaam) {
+            return error('APPARAAT_NAAM_VEREIST', 400);
+          }
+          const sjabloonCode = schoneTekst(body.sjabloonCode, 80);
+          if (sjabloonCode && !CODE_RE.test(sjabloonCode)) {
+            return error('SJABLOON_CODE_ONGELDIG', 400);
+          }
+          const hostNaam = schoneTekst(body.hostNaam, 120) || 'localhost';
+          const { geheim, geheimHash } = await genereerMtgGeheim(hostNaam);
+          const wilSlotStarten = body.startSlot !== false && isMtgBinairBeschikbaar();
+
+          const opgeslagen = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol === 'sponsor' || fam.rol === 'operator') {
+              throw new ConnectFout('ROL_MAG_GEEN_APPARAAT_UITGEVEN', 403);
+            }
+
+            if (fam.rol === 'eigenaar') {
+              const poortenRes = await q(
+                `SELECT soort, code, titel, verantwoordelijke, status
+                   FROM app.connect_risicos_en_poorten
+                  WHERE ruimte = $1 AND user_id = $2`,
+                [ruimte, user.id],
+              );
+              const poortBesluit = controleerConnectVoorwaarden({
+                poorten: poortenRes.rows.map((r) => ({
+                  soort: String(r.soort),
+                  code: String(r.code),
+                  titel: String(r.titel || ''),
+                  verantwoordelijke: String(r.verantwoordelijke || ''),
+                  status: String(r.status),
+                })),
+              });
+              if (poortBesluit.geblokkeerd) {
+                throw new ConnectFout(poortBesluit.foutCode || 'PILOT_GEBLOKKEERD', 409);
+              }
+              if (sjabloonCode) {
+                const sjab = poortenRes.rows.find(
+                  (r) => r.soort === 'sjabloon' && String(r.code) === sjabloonCode,
+                );
+                if (sjab && sjab.status === 'uitgeschakeld') {
+                  throw new ConnectFout('SJABLOON_UITGESCHAKELD', 409);
+                }
+              }
+            }
+
+            let slotPoort: number | null =
+              body.slotPoort !== undefined && body.slotPoort !== null ? Number(body.slotPoort) : null;
+            let metriekPoort: number | null =
+              body.metriekPoort !== undefined && body.metriekPoort !== null ? Number(body.metriekPoort) : null;
+
+            if (slotPoort === 8091 || metriekPoort === 8091) {
+              throw new ConnectFout('MTG_POORT_8091_VERBODEN', 400);
+            }
+
+            if (wilSlotStarten && slotPoort === null) {
+              const bezetRes = await q(
+                `SELECT slot_poort FROM app.connect_toegangen
+                  WHERE status <> 'ingetrokken' AND slot_poort IS NOT NULL`,
+              );
+              const bezet = bezetRes.rows.map((r) => Number(r.slot_poort));
+              const vrij = kiesVrijeMtgSlotPoorten(bezet);
+              if (vrij) {
+                slotPoort = vrij.slotPoort;
+                metriekPoort = vrij.metriekPoort;
+              }
+            } else if (slotPoort !== null && metriekPoort === null) {
+              metriekPoort = 19541 + (slotPoort - 19441);
+            }
+
+            const beginStatus = body.directActief === true ? 'actief' : 'wacht_op_bevestiging';
+            const ins = await q(
+              `INSERT INTO app.connect_toegangen
+                (user_id, familie_eigenaar_id, ruimte, apparaat_naam, motor_soort,
+                 geheim_hash, geheim_envelop, slot_poort, metriek_poort, status, sjabloon_code)
+               VALUES ($1, $2, $3, $4, 'mtg-2.3.0', $5, '', $6, $7, $8, $9)
+               RETURNING *`,
+              [
+                user.id,
+                fam.familieEigenaarId,
+                ruimte,
+                apparaatNaam,
+                geheimHash,
+                slotPoort,
+                metriekPoort,
+                beginStatus,
+                sjabloonCode,
+              ],
+            );
+            return ins.rows[0];
+          });
+
+          let slotStatus = null;
+          if (wilSlotStarten && opgeslagen.slot_poort !== null && opgeslagen.slot_poort !== undefined) {
+            slotStatus = await startMtgSlot({
+              toegangId: String(opgeslagen.id),
+              geheim,
+              slotPoort: Number(opgeslagen.slot_poort),
+              metriekPoort:
+                opgeslagen.metriek_poort !== null && opgeslagen.metriek_poort !== undefined
+                  ? Number(opgeslagen.metriek_poort)
+                  : undefined,
+            });
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.uitgegeven', 'success', {
+            toegangId: String(opgeslagen.id),
+            apparaatNaam,
+            slotPoort: opgeslagen.slot_poort ?? null,
+            geheimHashKort: geheimHash.slice(0, 12),
+            sjabloonCode: sjabloonCode || undefined,
+          });
+
+          return json({
+            ok: true,
+            toegang: toegangVoorWeergave(opgeslagen),
+            eenmaligGeheim: geheim,
+            geheim,
+            slot: slotStatus,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/toegang/bevestigen': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const toegangId = schoneTekst(body.toegangId ?? body.id, 80);
+          if (!UUID_RE.test(toegangId)) {
+            return error('TOEGANG_ID_ONGELDIG', 400);
+          }
+
+          const bijgewerkt = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoek = await q(
+              `SELECT * FROM app.connect_toegangen WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
+              [toegangId, ruimte],
+            );
+            const rij = zoek.rows[0];
+            if (!rij) throw new ConnectFout('TOEGANG_NIET_GEVONDEN', 404);
+            if (rij.status === 'ingetrokken') {
+              throw new ConnectFout('TOEGANG_AL_INGETROKKEN', 409);
+            }
+            const upd = await q(
+              `UPDATE app.connect_toegangen
+                  SET status = 'actief', bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [toegangId],
+            );
+            return upd.rows[0];
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.bevestigd', 'success', {
+            toegangId,
+            apparaatNaam: String(bijgewerkt.apparaat_naam),
+          });
+
+          return json({
+            ok: true,
+            toegang: toegangVoorWeergave(bijgewerkt),
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/toegang/intrekken': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const gedeeldePoortModus =
+            typeof body.gedeeldePoortModus === 'boolean' ? body.gedeeldePoortModus : undefined;
+          const motor = leesMtgCapabilities({ gedeeldePoortModus });
+          if (!motor.individualRevocation) {
+            return error('INDIVIDUELE_INTREKKING_NIET_ONDERSTEUND', 409);
+          }
+
+          const toegangId = schoneTekst(body.toegangId ?? body.id, 80);
+          if (!UUID_RE.test(toegangId)) {
+            return error('TOEGANG_ID_ONGELDIG', 400);
+          }
+          const reden = schoneTekst(body.reden, 300) || 'ingetrokken_door_gebruiker';
+
+          const ingetrokken = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoek = await q(
+              `SELECT * FROM app.connect_toegangen WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
+              [toegangId, ruimte],
+            );
+            const rij = zoek.rows[0];
+            if (!rij) throw new ConnectFout('TOEGANG_NIET_GEVONDEN', 404);
+            const upd = await q(
+              `UPDATE app.connect_toegangen
+                  SET status = 'ingetrokken',
+                      ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                      ingetrokken_reden = CASE WHEN ingetrokken_reden = '' THEN $2 ELSE ingetrokken_reden END,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [toegangId, reden],
+            );
+            return upd.rows[0];
+          });
+
+          const stopOpId = await stopMtgSlot(toegangId);
+          let stopOpPoort = { gestopt: false };
+          if (ingetrokken.slot_poort !== null && ingetrokken.slot_poort !== undefined) {
+            stopOpPoort = await stopMtgSlot(Number(ingetrokken.slot_poort));
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.ingetrokken', 'success', {
+            toegangId,
+            apparaatNaam: String(ingetrokken.apparaat_naam),
+            slotPoort: ingetrokken.slot_poort ?? null,
+            reden,
+          });
+
+          return json({
+            ok: true,
+            toegang: toegangVoorWeergave(ingetrokken),
+            slotGestopt: stopOpId.gestopt || stopOpPoort.gestopt,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/toegang/roteren': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const toegangId = schoneTekst(body.toegangId ?? body.id, 80);
+          if (!UUID_RE.test(toegangId)) {
+            return error('TOEGANG_ID_ONGELDIG', 400);
+          }
+          const hostNaam = schoneTekst(body.hostNaam, 120) || 'localhost';
+          const { geheim, geheimHash } = await genereerMtgGeheim(hostNaam);
+
+          const geroteerd = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoek = await q(
+              `SELECT * FROM app.connect_toegangen WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
+              [toegangId, ruimte],
+            );
+            const rij = zoek.rows[0];
+            if (!rij) throw new ConnectFout('TOEGANG_NIET_GEVONDEN', 404);
+            if (rij.status === 'ingetrokken') {
+              throw new ConnectFout('TOEGANG_AL_INGETROKKEN', 409);
+            }
+            const upd = await q(
+              `UPDATE app.connect_toegangen
+                  SET geheim_hash = $2,
+                      rotatie_volgnummer = rotatie_volgnummer + 1,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [toegangId, geheimHash],
+            );
+            return upd.rows[0];
+          });
+
+          let slotStatus = null;
+          if (
+            body.startSlot !== false &&
+            isMtgBinairBeschikbaar() &&
+            geroteerd.slot_poort !== null &&
+            geroteerd.slot_poort !== undefined
+          ) {
+            slotStatus = await startMtgSlot({
+              toegangId,
+              geheim,
+              slotPoort: Number(geroteerd.slot_poort),
+              metriekPoort:
+                geroteerd.metriek_poort !== null && geroteerd.metriek_poort !== undefined
+                  ? Number(geroteerd.metriek_poort)
+                  : undefined,
+            });
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.toegang.geroteerd', 'success', {
+            toegangId,
+            apparaatNaam: String(geroteerd.apparaat_naam),
+            rotatieVolgnummer: Number(geroteerd.rotatie_volgnummer),
+            geheimHashKort: geheimHash.slice(0, 12),
+          });
+
+          return json({
+            ok: true,
+            toegang: toegangVoorWeergave(geroteerd),
+            eenmaligGeheim: geheim,
+            geheim,
+            slot: slotStatus,
+          });
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 4. Спільна сімейна квота, бронювання під FOR UPDATE, частки вузлів та інтервали (T02, T13, T16, T49, T63)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/quota/instellen': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel);
+          const explicieteBytes = naarNietNegatieveInt(body.limietBytes);
+          const explicieteGib = naarNietNegatieveInt(body.limietGib ?? body.limietGiB);
+          const limietBytes =
+            explicieteBytes !== null
+              ? explicieteBytes
+              : explicieteGib !== null
+                ? explicieteGib * GI_BYTES
+                : null;
+          if (limietBytes === null) {
+            return error('LIMIET_BYTES_ONGELDIG', 400);
+          }
+
+          const resultaat = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(q, user, ruimte);
+            if (fam.rol !== 'eigenaar' || fam.familieEigenaarId !== user.id) {
+              throw new ConnectFout('ALLEEN_FAMILIE_EIGENAAR', 403);
+            }
+
+            const bestaand = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                FOR UPDATE`,
+              [user.id, ruimte, periode.sleutel],
+            );
+            const huidigeRij = bestaand.rows[0];
+            if (huidigeRij && limietBytes < Number(huidigeRij.gereserveerd_bytes ?? 0)) {
+              throw new ConnectFout('LIMIET_ONDER_GERESERVEERD', 409);
+            }
+
+            const upsert = await q(
+              `INSERT INTO app.connect_quota_pools
+                (user_id, ruimte, periode_sleutel, periode_start, periode_eind, limiet_bytes)
+               VALUES ($1, $2, $3, $4, $5, $6)
+               ON CONFLICT (user_id, ruimte, periode_sleutel)
+               DO UPDATE SET
+                 limiet_bytes = EXCLUDED.limiet_bytes,
+                 bijgewerkt_op = now()
+               RETURNING *`,
+              [user.id, ruimte, periode.sleutel, periode.startIso, periode.eindIso, limietBytes],
+            );
+            const leasesRes = await q(
+              `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+              [upsert.rows[0].id],
+            );
+            return bouwQuotaWeergave(upsert.rows[0], leasesRes.rows);
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.ingesteld', 'success', {
+            periodeSleutel: periode.sleutel,
+            limietBytes,
+          });
+
+          return json({
+            ok: true,
+            ...resultaat,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/quota/reserveren': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel);
+          const idempotencySleutel = schoneTekst(
+            body.idempotencySleutel ?? body.idempotencyKey,
+            120,
+          );
+          if (idempotencySleutel.length < 4) {
+            return error('IDEMPOTENCY_SLEUTEL_ONGELDIG', 400);
+          }
+          const bytes =
+            naarPositieveInt(body.bytes) ??
+            (naarPositieveInt(body.gib) !== null ? naarPositieveInt(body.gib)! * GI_BYTES : null);
+          if (bytes === null) {
+            return error('RESERVE_BYTES_ONGELDIG', 400);
+          }
+          const knooppuntId = schoneTekst(body.knooppuntId, 80);
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol === 'sponsor') {
+              throw new ConnectFout('ROL_MAG_GEEN_QUOTA_RESERVEREN', 403);
+            }
+
+            // Блокування рядка пулу SELECT ... FOR UPDATE на цьому самому клієнті транзакції (T49, TS-09).
+            const poolRes = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                FOR UPDATE`,
+              [fam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            const pool = poolRes.rows[0];
+            if (!pool) {
+              throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+            }
+
+            const alAanwezig = await q(
+              `SELECT * FROM app.connect_allocaties
+                WHERE pool_id = $1 AND idempotency_sleutel = $2
+                LIMIT 1`,
+              [pool.id, idempotencySleutel],
+            );
+            if (alAanwezig.rows[0]) {
+              const leasesRes = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                geweigerd: false as const,
+                herhaald: true,
+                allocatie: alAanwezig.rows[0],
+                ...bouwQuotaWeergave(pool, leasesRes.rows),
+              };
+            }
+
+            const limiet = BigInt(String(pool.limiet_bytes ?? '0'));
+            const gereserveerd = BigInt(String(pool.gereserveerd_bytes ?? '0'));
+            const verbruikt = BigInt(String(pool.verbruikt_bytes ?? '0'));
+            const beschikbaar = limiet - gereserveerd - verbruikt;
+
+            if (beschikbaar < BigInt(bytes)) {
+              return {
+                geweigerd: true as const,
+                beschikbaarBytes: beschikbaar > 0n ? Number(beschikbaar) : 0,
+              };
+            }
+
+            const insAlloc = await q(
+              `INSERT INTO app.connect_allocaties
+                (pool_id, user_id, ruimte, idempotency_sleutel, bytes, knooppunt_id, status)
+               VALUES ($1, $2, $3, $4, $5, $6, 'bevestigd')
+               ON CONFLICT (pool_id, idempotency_sleutel) DO NOTHING
+               RETURNING *`,
+              [pool.id, user.id, ruimte, idempotencySleutel, bytes, knooppuntId],
+            );
+            if (!insAlloc.rows[0]) {
+              throw new ConnectFout('IDEMPOTENCY_SLEUTEL_CONFLICT', 409);
+            }
+
+            const updPool = await q(
+              `UPDATE app.connect_quota_pools
+                  SET gereserveerd_bytes = gereserveerd_bytes + $2,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [pool.id, bytes],
+            );
+            const leasesRes = await q(
+              `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+              [pool.id],
+            );
+            return {
+              geweigerd: false as const,
+              herhaald: false,
+              allocatie: insAlloc.rows[0],
+              ...bouwQuotaWeergave(updPool.rows[0], leasesRes.rows),
+            };
+          });
+
+          if (uitkomst.geweigerd) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.gereserveerd', 'denied', {
+              periodeSleutel: periode.sleutel,
+              gevraagdBytes: bytes,
+              beschikbaarBytes: uitkomst.beschikbaarBytes,
+              reden: 'QUOTA_BEREIKT',
+            });
+            return error('QUOTA_BEREIKT', 409);
+          }
+
+          if (!uitkomst.herhaald) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.gereserveerd', 'success', {
+              periodeSleutel: periode.sleutel,
+              allocatieId: String(uitkomst.allocatie.id),
+              bytes,
+            });
+          }
+
+          return json({
+            ok: true,
+            herhaald: uitkomst.herhaald,
+            allocatie: {
+              id: String(uitkomst.allocatie.id),
+              poolId: String(uitkomst.allocatie.pool_id),
+              idempotencySleutel: String(uitkomst.allocatie.idempotency_sleutel),
+              bytes: Number(uitkomst.allocatie.bytes),
+              knooppuntId: String(uitkomst.allocatie.knooppunt_id || ''),
+              status: String(uitkomst.allocatie.status),
+              aangemaaktOp: naarIso(uitkomst.allocatie.aangemaakt_op),
+            },
+            quotaStatus: uitkomst.quotaStatus,
+            quota: uitkomst.quota,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/quota/lease': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel);
+          const knooppuntId = schoneTekst(body.knooppuntId, 80);
+          if (!KNOOPPUNT_ID_RE.test(knooppuntId)) {
+            return error('KNOOPPUNT_ID_ONGELDIG', 400);
+          }
+          const leaseSleutel = schoneTekst(body.leaseSleutel, 120);
+          if (leaseSleutel.length < 4) {
+            return error('LEASE_SLEUTEL_ONGELDIG', 400);
+          }
+          const leaseBytes =
+            naarPositieveInt(body.leaseBytes) ??
+            (naarPositieveInt(body.leaseGib) !== null ? naarPositieveInt(body.leaseGib)! * GI_BYTES : null);
+          if (leaseBytes === null) {
+            return error('LEASE_BYTES_ONGELDIG', 400);
+          }
+          const duurSeconden = Math.max(1, Math.min(86_400, Number(body.duurSeconden) || 900));
+          const explicieteVerloopt = naarIso(body.verlooptOpUtc);
+          const verlooptOp = explicieteVerloopt ?? new Date(Date.now() + duurSeconden * 1000).toISOString();
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol !== 'eigenaar' && fam.rol !== 'gastheer' && fam.rol !== 'operator') {
+              throw new ConnectFout('ROL_MAG_GEEN_LEASE_AANVRAGEN', 403);
+            }
+
+            const poolRes = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                FOR UPDATE`,
+              [fam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            const pool = poolRes.rows[0];
+            if (!pool) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+
+            const bestaand = await q(
+              `SELECT * FROM app.connect_knooppunt_leases
+                WHERE pool_id = $1 AND lease_sleutel = $2
+                LIMIT 1`,
+              [pool.id, leaseSleutel],
+            );
+            if (bestaand.rows[0]) {
+              const alleLeases = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                geweigerd: false as const,
+                herhaald: true,
+                lease: bestaand.rows[0],
+                ...bouwQuotaWeergave(pool, alleLeases.rows),
+              };
+            }
+
+            const beschikbaar =
+              BigInt(String(pool.limiet_bytes ?? '0')) -
+              BigInt(String(pool.gereserveerd_bytes ?? '0')) -
+              BigInt(String(pool.verbruikt_bytes ?? '0'));
+
+            if (beschikbaar < BigInt(leaseBytes)) {
+              return { geweigerd: true as const };
+            }
+
+            const insLease = await q(
+              `INSERT INTO app.connect_knooppunt_leases
+                (pool_id, user_id, ruimte, knooppunt_id, lease_sleutel, lease_bytes, verbruikt_bytes, status, verloopt_op)
+               VALUES ($1, $2, $3, $4, $5, $6, 0, 'actief', $7)
+               ON CONFLICT (pool_id, lease_sleutel) DO NOTHING
+               RETURNING *`,
+              [pool.id, user.id, ruimte, knooppuntId, leaseSleutel, leaseBytes, verlooptOp],
+            );
+            if (!insLease.rows[0]) {
+              throw new ConnectFout('LEASE_SLEUTEL_CONFLICT', 409);
+            }
+
+            const updPool = await q(
+              `UPDATE app.connect_quota_pools
+                  SET gereserveerd_bytes = gereserveerd_bytes + $2,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [pool.id, leaseBytes],
+            );
+            const alleLeases = await q(
+              `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+              [pool.id],
+            );
+            return {
+              geweigerd: false as const,
+              herhaald: false,
+              lease: insLease.rows[0],
+              ...bouwQuotaWeergave(updPool.rows[0], alleLeases.rows),
+            };
+          });
+
+          if (uitkomst.geweigerd) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.lease', 'denied', {
+              knooppuntId,
+              leaseBytes,
+              reden: 'QUOTA_BEREIKT',
+            });
+            return error('QUOTA_BEREIKT', 409);
+          }
+
+          if (!uitkomst.herhaald) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.lease', 'success', {
+              leaseId: String(uitkomst.lease.id),
+              knooppuntId,
+              leaseBytes,
+            });
+          }
+
+          return json({
+            ok: true,
+            herhaald: uitkomst.herhaald,
+            lease: leaseVoorWeergave(uitkomst.lease),
+            quotaStatus: uitkomst.quotaStatus,
+            quota: uitkomst.quota,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/quota/afstemmen': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel);
+          const leaseSleutel = schoneTekst(body.leaseSleutel, 120);
+          const leaseId = schoneTekst(body.leaseId, 80);
+
+          if (body.bevries === true && (leaseSleutel || UUID_RE.test(leaseId))) {
+            const bevroren = await inLade({ userId: user.id, ruimte }, async (q) => {
+              const fam = await bepaalFamilieContext(
+                q,
+                user,
+                ruimte,
+                typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+              );
+              const poolRes = await q(
+                `SELECT * FROM app.connect_quota_pools
+                  WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                  FOR UPDATE`,
+                [fam.familieEigenaarId, ruimte, periode.sleutel],
+              );
+              const pool = poolRes.rows[0];
+              if (!pool) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+              const upd = await q(
+                `UPDATE app.connect_knooppunt_leases
+                    SET status = 'bevroren', user_id = $1
+                  WHERE pool_id = $2
+                    AND status = 'actief'
+                    AND (${UUID_RE.test(leaseId) ? 'id = $3' : 'lease_sleutel = $3'})
+                  RETURNING *`,
+                [user.id, pool.id, UUID_RE.test(leaseId) ? leaseId : leaseSleutel],
+              );
+              if (!upd.rows[0]) throw new ConnectFout('LEASE_NIET_GEVONDEN', 404);
+              const alleLeases = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                lease: upd.rows[0],
+                ...bouwQuotaWeergave(pool, alleLeases.rows),
+              };
+            });
+
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.afgestemd', 'success', {
+              leaseId: String(bevroren.lease.id),
+              status: 'bevroren',
+            });
+
+            return json({
+              ok: true,
+              herhaald: false,
+              lease: leaseVoorWeergave(bevroren.lease),
+              quotaStatus: bevroren.quotaStatus,
+              quota: bevroren.quota,
+            });
+          }
+
+          if (!leaseSleutel && !UUID_RE.test(leaseId)) {
+            return error('LEASE_SLEUTEL_VEREIST', 400);
+          }
+          const verbruiktBytes =
+            naarNietNegatieveInt(body.verbruiktBytes) ??
+            (naarNietNegatieveInt(body.verbruiktGib) !== null
+              ? naarNietNegatieveInt(body.verbruiktGib)! * GI_BYTES
+              : null);
+          if (verbruiktBytes === null) {
+            return error('LEASE_VERBRUIKT_BYTES_ONGELDIG', 400);
+          }
+
+          const afgestemd = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            const poolRes = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                FOR UPDATE`,
+              [fam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            const pool = poolRes.rows[0];
+            if (!pool) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+
+            const zoekLease = UUID_RE.test(leaseId)
+              ? await q(
+                  `SELECT * FROM app.connect_knooppunt_leases
+                    WHERE pool_id = $1 AND id = $2 FOR UPDATE`,
+                  [pool.id, leaseId],
+                )
+              : await q(
+                  `SELECT * FROM app.connect_knooppunt_leases
+                    WHERE pool_id = $1 AND lease_sleutel = $2 FOR UPDATE`,
+                  [pool.id, leaseSleutel],
+                );
+            const lease = zoekLease.rows[0];
+            if (!lease) throw new ConnectFout('LEASE_NIET_GEVONDEN', 404);
+
+            if (lease.status === 'afgestemd') {
+              const alleLeases = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                herhaald: true,
+                lease,
+                ...bouwQuotaWeergave(pool, alleLeases.rows),
+              };
+            }
+
+            const maxLeaseBytes = Number(lease.lease_bytes ?? 0);
+            if (verbruiktBytes > maxLeaseBytes) {
+              throw new ConnectFout('LEASE_VERBRUIK_OVERSCHRIJDT_DEEL', 409);
+            }
+
+            const updLease = await q(
+              `UPDATE app.connect_knooppunt_leases
+                  SET verbruikt_bytes = $2,
+                      status = 'afgestemd',
+                      afgestemd_op = now(),
+                      user_id = $3
+                WHERE id = $1
+                RETURNING *`,
+              [lease.id, verbruiktBytes, user.id],
+            );
+
+            const updPool = await q(
+              `UPDATE app.connect_quota_pools
+                  SET gereserveerd_bytes = GREATEST(0, gereserveerd_bytes - $2),
+                      verbruikt_bytes = verbruikt_bytes + $3,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [pool.id, maxLeaseBytes, verbruiktBytes],
+            );
+
+            const alleLeases = await q(
+              `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+              [pool.id],
+            );
+            return {
+              herhaald: false,
+              lease: updLease.rows[0],
+              ...bouwQuotaWeergave(updPool.rows[0], alleLeases.rows),
+            };
+          });
+
+          if (!afgestemd.herhaald) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.afgestemd', 'success', {
+              leaseId: String(afgestemd.lease.id),
+              knooppuntId: String(afgestemd.lease.knooppunt_id),
+              verbruiktBytes,
+            });
+          }
+
+          return json({
+            ok: true,
+            herhaald: afgestemd.herhaald,
+            lease: leaseVoorWeergave(afgestemd.lease),
+            quotaStatus: afgestemd.quotaStatus,
+            quota: afgestemd.quota,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/gebruik/interval': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const periode = normaliseerPeriodeSleutel(body.periodeSleutel);
+          const knooppuntId = schoneTekst(body.knooppuntId ?? body.nodeId, 80);
+          const bootId = schoneTekst(body.bootId, 80);
+          const volgnummer = naarNietNegatieveInt(body.volgnummer ?? body.sequence);
+          if (!KNOOPPUNT_ID_RE.test(knooppuntId) || !KNOOPPUNT_ID_RE.test(bootId) || volgnummer === null) {
+            return error('INTERVAL_SLEUTEL_ONGELDIG', 400);
+          }
+
+          const ruwRx = naarNietNegatieveInt(body.rxBytes) ?? 0;
+          const ruwTx = naarNietNegatieveInt(body.txBytes) ?? 0;
+          const ruwKlant =
+            naarNietNegatieveInt(body.klantBytes) ?? Math.floor((ruwRx + ruwTx) / 2);
+          const ruweRegio = schoneTekst(body.regioCode, 32).toUpperCase() || 'ONBEKEND';
+          const regioCode = /^[A-Z0-9_-]{2,32}$/.test(ruweRegio) ? ruweRegio : 'ONBEKEND';
+          const periodeStart = naarIso(body.periodeStart) ?? periode.startIso;
+          const periodeEind = naarIso(body.periodeEind) ?? new Date().toISOString();
+          if (Date.parse(periodeEind) < Date.parse(periodeStart)) {
+            return error('INTERVAL_PERIODE_ONGELDIG', 400);
+          }
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol === 'sponsor') {
+              throw new ConnectFout('ROL_MAG_GEEN_INTERVAL_MELDEN', 403);
+            }
+
+            const poolRes = await q(
+              `SELECT * FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2 AND periode_sleutel = $3
+                FOR UPDATE`,
+              [fam.familieEigenaarId, ruimte, periode.sleutel],
+            );
+            const pool = poolRes.rows[0];
+            if (!pool) throw new ConnectFout('QUOTA_POOL_NIET_GEVONDEN', 404);
+
+            // Якщо передано кумулятивний лічильник у межах того самого boot_id, стійко обробляємо можливе скидання в 0 (T16).
+            let deltaRx = ruwRx;
+            let deltaTx = ruwTx;
+            let deltaKlant = ruwKlant;
+            if (body.cumulatief === true) {
+              const vorigeRes = await q(
+                `SELECT COALESCE(SUM(rx_bytes), 0) AS som_rx,
+                        COALESCE(SUM(tx_bytes), 0) AS som_tx,
+                        COALESCE(SUM(klant_bytes), 0) AS som_klant
+                   FROM app.connect_gebruik_intervallen
+                  WHERE pool_id = $1 AND knooppunt_id = $2 AND boot_id = $3 AND volgnummer < $4`,
+                [pool.id, knooppuntId, bootId, volgnummer],
+              );
+              const somRx = Number(vorigeRes.rows[0]?.som_rx ?? 0);
+              const somTx = Number(vorigeRes.rows[0]?.som_tx ?? 0);
+              const somKlant = Number(vorigeRes.rows[0]?.som_klant ?? 0);
+              deltaRx = ruwRx >= somRx ? ruwRx - somRx : ruwRx;
+              deltaTx = ruwTx >= somTx ? ruwTx - somTx : ruwTx;
+              deltaKlant = ruwKlant >= somKlant ? ruwKlant - somKlant : ruwKlant;
+            }
+
+            const ins = await q(
+              `INSERT INTO app.connect_gebruik_intervallen
+                (pool_id, user_id, ruimte, knooppunt_id, boot_id, volgnummer,
+                 rx_bytes, tx_bytes, klant_bytes, regio_code, periode_start, periode_eind)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+               ON CONFLICT (knooppunt_id, boot_id, volgnummer) DO NOTHING
+               RETURNING *`,
+              [
+                pool.id,
+                user.id,
+                ruimte,
+                knooppuntId,
+                bootId,
+                volgnummer,
+                deltaRx,
+                deltaTx,
+                deltaKlant,
+                regioCode,
+                periodeStart,
+                periodeEind,
+              ],
+            );
+
+            if (!ins.rows[0]) {
+              const bestaand = await q(
+                `SELECT * FROM app.connect_gebruik_intervallen
+                  WHERE knooppunt_id = $1 AND boot_id = $2 AND volgnummer = $3
+                  LIMIT 1`,
+                [knooppuntId, bootId, volgnummer],
+              );
+              const leasesRes = await q(
+                `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+                [pool.id],
+              );
+              return {
+                herhaald: true,
+                aangerekendBytes: 0,
+                interval: bestaand.rows[0] ?? null,
+                ...bouwQuotaWeergave(pool, leasesRes.rows),
+              };
+            }
+
+            const aangerekendBytes = deltaKlant > 0 ? deltaKlant : deltaRx + deltaTx;
+            const updPool = await q(
+              `UPDATE app.connect_quota_pools
+                  SET verbruikt_bytes = verbruikt_bytes + $2,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [pool.id, aangerekendBytes],
+            );
+            const leasesRes = await q(
+              `SELECT * FROM app.connect_knooppunt_leases WHERE pool_id = $1`,
+              [pool.id],
+            );
+            return {
+              herhaald: false,
+              aangerekendBytes,
+              interval: ins.rows[0],
+              ...bouwQuotaWeergave(updPool.rows[0], leasesRes.rows),
+            };
+          });
+
+          if (!uitkomst.herhaald) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.quota.interval', 'success', {
+              knooppuntId,
+              bootId,
+              volgnummer,
+              aangerekendBytes: uitkomst.aangerekendBytes,
+            });
+          }
+
+          return json({
+            ok: true,
+            herhaald: uitkomst.herhaald,
+            aangerekendBytes: uitkomst.aangerekendBytes,
+            interval: uitkomst.interval
+              ? {
+                  id: String(uitkomst.interval.id),
+                  knooppuntId: String(uitkomst.interval.knooppunt_id),
+                  bootId: String(uitkomst.interval.boot_id),
+                  volgnummer: Number(uitkomst.interval.volgnummer),
+                  rxBytes: Number(uitkomst.interval.rx_bytes),
+                  txBytes: Number(uitkomst.interval.tx_bytes),
+                  klantBytes: Number(uitkomst.interval.klant_bytes),
+                  regioCode: String(uitkomst.interval.regio_code),
+                }
+              : null,
+            quotaStatus: uitkomst.quotaStatus,
+            quota: uitkomst.quota,
+          });
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 5. Локальна пауза домашнього вузла з повторостійкою синхронізацією (T04, T08, T14)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/knooppunt/pauze': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const knooppuntId = schoneTekst(body.knooppuntId, 80) || 'thuis-knooppunt-01';
+          if (!KNOOPPUNT_ID_RE.test(knooppuntId)) {
+            return error('KNOOPPUNT_ID_ONGELDIG', 400);
+          }
+          const bronGebeurtenisId =
+            schoneTekst(body.bronGebeurtenisId ?? body.eventId, 120) || `pauze-${randomUUID()}`;
+          if (bronGebeurtenisId.length < 2) {
+            return error('BRON_GEBEURTENIS_ID_ONGELDIG', 400);
+          }
+          const reden = schoneTekst(body.reden, 300) || 'Локальна пауза домашнього вузла';
+          const gepauzeerdOpUtc = naarIso(body.gepauzeerdOpUtc) ?? new Date().toISOString();
+          const verlooptOpUtc = naarIso(body.verlooptOpUtc);
+          const alVerlopen = verlooptOpUtc ? Date.parse(verlooptOpUtc) <= Date.now() : false;
+          const hervatOpUtc =
+            body.hervat === true
+              ? naarIso(body.hervatOpUtc) ?? new Date().toISOString()
+              : naarIso(body.hervatOpUtc) ?? (alVerlopen ? verlooptOpUtc : null);
+          const thuisVoorrangActief = body.thuisVoorrangActief === true;
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (fam.rol !== 'eigenaar' && fam.rol !== 'gastheer' && fam.rol !== 'operator') {
+              throw new ConnectFout('ALLEEN_GASTHEER_OF_EIGENAAR', 403);
+            }
+
+            const ins = await q(
+              `INSERT INTO app.connect_knooppunt_pauzes
+                (user_id, familie_eigenaar_id, ruimte, knooppunt_id, gepauzeerd_op_utc,
+                 hervat_op_utc, reden, thuis_voorrang_actief, verloopt_op_utc, bron_gebeurtenis_id)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+               ON CONFLICT (knooppunt_id, bron_gebeurtenis_id) DO NOTHING
+               RETURNING *`,
+              [
+                user.id,
+                fam.familieEigenaarId,
+                ruimte,
+                knooppuntId,
+                gepauzeerdOpUtc,
+                hervatOpUtc,
+                reden,
+                thuisVoorrangActief,
+                verlooptOpUtc,
+                bronGebeurtenisId,
+              ],
+            );
+
+            if (ins.rows[0]) {
+              return { herhaald: false, pauze: ins.rows[0] };
+            }
+
+            const bestaand = await q(
+              `SELECT * FROM app.connect_knooppunt_pauzes
+                WHERE knooppunt_id = $1 AND bron_gebeurtenis_id = $2
+                LIMIT 1`,
+              [knooppuntId, bronGebeurtenisId],
+            );
+            const gevonden = bestaand.rows[0];
+            if (!gevonden) {
+              throw new ConnectFout('PAUZE_CONFLICT', 409);
+            }
+
+            if (hervatOpUtc && !gevonden.hervat_op_utc) {
+              const upd = await q(
+                `UPDATE app.connect_knooppunt_pauzes
+                    SET hervat_op_utc = $2
+                  WHERE id = $1
+                  RETURNING *`,
+                [gevonden.id, hervatOpUtc],
+              );
+              return { herhaald: false, pauze: upd.rows[0] ?? gevonden };
+            }
+
+            return { herhaald: true, pauze: gevonden };
+          });
+
+          if (!uitkomst.herhaald) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.knooppunt.pauze', 'success', {
+              pauzeId: String(uitkomst.pauze.id),
+              knooppuntId,
+              bronGebeurtenisId,
+              thuisVoorrangActief,
+              verlopen: alVerlopen,
+            });
+          }
+
+          return json({
+            ok: true,
+            herhaald: uitkomst.herhaald,
+            verlopen: alVerlopen,
+            pauze: pauzeVoorWeergave(uitkomst.pauze),
+          });
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 6. Фізичні активи Edge Box та інциденти простоїв (T23, T29)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/actief/bewaren': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const naam = schoneTekst(body.naam, 160);
+          const serieCode = schoneTekst(body.serieCode, 80);
+          if (naam.length < 2 || serieCode.length < 2) {
+            return error('ACTIEF_GEGEVENS_ONGELDIG', 400);
+          }
+          const gastheerUserId = schoneTekst(body.gastheerUserId, 160) || null;
+          const betalerUserId = schoneTekst(body.betalerUserId, 160) || null;
+          const operatorUserId = schoneTekst(body.operatorUserId, 160) || null;
+          const ruwStatus = String(body.status || 'actief').trim();
+          const status = ['actief', 'gepauzeerd', 'verloren', 'ingetrokken'].includes(ruwStatus)
+            ? ruwStatus
+            : 'actief';
+
+          const opgeslagen = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(q, user, ruimte);
+            if (fam.rol !== 'eigenaar' || fam.familieEigenaarId !== user.id) {
+              throw new ConnectFout('ASSET_NOT_OWNER', 403);
+            }
+            const upsert = await q(
+              `INSERT INTO app.connect_actieven
+                (user_id, ruimte, naam, serie_code, eigenaar_user_id,
+                 gastheer_user_id, betaler_user_id, operator_user_id, status)
+               VALUES ($1, $2, $3, $4, $1, $5, $6, $7, $8)
+               ON CONFLICT (user_id, ruimte, serie_code)
+               DO UPDATE SET
+                 naam = EXCLUDED.naam,
+                 gastheer_user_id = EXCLUDED.gastheer_user_id,
+                 betaler_user_id = EXCLUDED.betaler_user_id,
+                 operator_user_id = EXCLUDED.operator_user_id,
+                 status = EXCLUDED.status,
+                 bijgewerkt_op = now()
+               RETURNING *`,
+              [user.id, ruimte, naam, serieCode, gastheerUserId, betalerUserId, operatorUserId, status],
+            );
+            return upsert.rows[0];
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.actief.bewaard', 'success', {
+            actiefId: String(opgeslagen.id),
+            serieCode,
+            gastheerUserId,
+          });
+
+          return json({
+            ok: true,
+            actief: actiefVoorWeergave(opgeslagen),
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/actief/verlies': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const actiefId = schoneTekst(body.actiefId ?? body.id, 80);
+          if (!UUID_RE.test(actiefId)) {
+            return error('ACTIEF_ID_ONGELDIG', 400);
+          }
+          const reden = schoneTekst(body.reden ?? body.verliesReden, 400) || 'Втрата фізичного вузла';
+
+          const bijgewerkt = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoek = await q(
+              `SELECT * FROM app.connect_actieven WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
+              [actiefId, ruimte],
+            );
+            const rij = zoek.rows[0];
+            if (!rij) throw new ConnectFout('ACTIEF_NIET_GEVONDEN', 404);
+            if (
+              String(rij.eigenaar_user_id) !== user.id &&
+              String(rij.gastheer_user_id || '') !== user.id
+            ) {
+              throw new ConnectFout('ACTIEF_VERLIES_NIET_TOEGESTAAN', 403);
+            }
+            const upd = await q(
+              `UPDATE app.connect_actieven
+                  SET status = 'verloren',
+                      verlies_gemeld_op = COALESCE(verlies_gemeld_op, now()),
+                      verlies_reden = $2,
+                      bijgewerkt_op = now()
+                WHERE id = $1
+                RETURNING *`,
+              [actiefId, reden],
+            );
+            return upd.rows[0];
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.actief.verlies', 'success', {
+            actiefId,
+            gemeldDoor: user.id,
+            reden,
+          });
+
+          return json({
+            ok: true,
+            actief: actiefVoorWeergave(bijgewerkt),
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/actief/overdragen': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const actiefId = schoneTekst(body.actiefId ?? body.id, 80);
+          if (!UUID_RE.test(actiefId)) {
+            return error('ACTIEF_ID_ONGELDIG', 400);
+          }
+          const nieuweEigenaarUserId = schoneTekst(body.nieuweEigenaarUserId, 160);
+
+          const controle = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoek = await q(
+              `SELECT * FROM app.connect_actieven WHERE id = $1 AND ruimte = $2`,
+              [actiefId, ruimte],
+            );
+            return zoek.rows[0] ?? null;
+          });
+
+          // Якщо актив належить іншому власникові (наприклад, господар або інший учасник намагається відчужити обладнання) -> 403 ASSET_NOT_OWNER (T23).
+          if (!controle || String(controle.eigenaar_user_id) !== user.id) {
+            const bestaatElders =
+              controle !== null ||
+              ((
+                await getPool('systeem').query(
+                  `SELECT 1 FROM app.connect_actieven WHERE id = $1 AND ruimte = $2 LIMIT 1`,
+                  [actiefId, ruimte],
+                )
+              ).rowCount ?? 0) > 0;
+
+            if (bestaatElders) {
+              await deps.audit(
+                user.id,
+                'owner.ecosysteem.verbinden.actief.overdracht_geweigerd',
+                'denied',
+                {
+                  actiefId,
+                  pogingDoor: user.id,
+                  reden: 'ASSET_NOT_OWNER',
+                },
+              );
+              return error('ASSET_NOT_OWNER', 403);
+            }
+            return error('ACTIEF_NIET_GEVONDEN', 404);
+          }
+
+          if (!nieuweEigenaarUserId) {
+            return error('NIEUWE_EIGENAAR_VEREIST', 400);
+          }
+
+          const overgedragen = await getPool('systeem').query(
+            `UPDATE app.connect_actieven
+                SET user_id = $2,
+                    eigenaar_user_id = $2,
+                    bijgewerkt_op = now()
+              WHERE id = $1 AND eigenaar_user_id = $3 AND ruimte = $4
+              RETURNING *`,
+            [actiefId, nieuweEigenaarUserId, user.id, ruimte],
+          );
+          if (!overgedragen.rows[0]) {
+            return error('ACTIEF_NIET_GEVONDEN', 404);
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.actief.bewaard', 'success', {
+            actiefId,
+            overgedragenNaar: nieuweEigenaarUserId,
+          });
+
+          return json({
+            ok: true,
+            actief: actiefVoorWeergave(overgedragen.rows[0]),
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/incident/melden': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+          const actiefId = schoneTekst(body.actiefId, 80);
+          const titel = schoneTekst(body.titel, 240);
+          if (!UUID_RE.test(actiefId) || titel.length < 2) {
+            return error('INCIDENT_GEGEVENS_ONGELDIG', 400);
+          }
+          const ruweStoringen = Array.isArray(body.dienstStoringen) ? body.dienstStoringen : [];
+          const dienstStoringen = ruweStoringen.slice(0, 20).map((item, idx) => {
+            const rec = lijfObject(item);
+            const tekst = schoneTekst(rec.omschrijving ?? rec.reden, 240);
+            return {
+              volgorde: idx + 1,
+              dienst: schoneTekst(rec.dienst, 40) || 'connect',
+              startUtc: naarIso(rec.startUtc) ?? new Date().toISOString(),
+              eindUtc: naarIso(rec.eindUtc),
+              reden: tekst,
+              omschrijving: tekst,
+            };
+          });
+          const gevraagdVerlies = body.actiefVerlies === true;
+
+          const gemeld = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const zoekActief = await q(
+              `SELECT * FROM app.connect_actieven WHERE id = $1 AND ruimte = $2 FOR UPDATE`,
+              [actiefId, ruimte],
+            );
+            const actief = zoekActief.rows[0];
+            if (!actief) throw new ConnectFout('ACTIEF_NIET_GEVONDEN', 404);
+            if (
+              String(actief.eigenaar_user_id) !== user.id &&
+              String(actief.gastheer_user_id || '') !== user.id
+            ) {
+              throw new ConnectFout('INCIDENT_MELDEN_NIET_TOEGESTAAN', 403);
+            }
+
+            const eerdereVerliezen = await q(
+              `SELECT count(*)::int AS aantal
+                 FROM app.connect_incidenten
+                WHERE actief_id = $1 AND ruimte = $2 AND actief_verlies = true`,
+              [actiefId, ruimte],
+            );
+            const reedsVerloren =
+              actief.status === 'verloren' || Number(eerdereVerliezen.rows[0]?.aantal ?? 0) > 0;
+            const effectiefActiefVerlies = gevraagdVerlies && !reedsVerloren;
+
+            if (gevraagdVerlies && actief.status !== 'verloren') {
+              await q(
+                `UPDATE app.connect_actieven
+                    SET status = 'verloren',
+                        verlies_gemeld_op = COALESCE(verlies_gemeld_op, now()),
+                        verlies_reden = CASE WHEN verlies_reden = '' THEN $2 ELSE verlies_reden END,
+                        bijgewerkt_op = now()
+                  WHERE id = $1`,
+                [actiefId, titel],
+              );
+            }
+
+            const ins = await q(
+              `INSERT INTO app.connect_incidenten
+                (user_id, ruimte, actief_id, titel, actief_verlies, dienst_storingen)
+               VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+               RETURNING *`,
+              [
+                user.id,
+                ruimte,
+                actiefId,
+                titel,
+                effectiefActiefVerlies,
+                JSON.stringify(dienstStoringen),
+              ],
+            );
+
+            return {
+              incident: ins.rows[0],
+              reedsAfgeschreven: gevraagdVerlies && reedsVerloren,
+              actiefVerliesTelling: gevraagdVerlies || reedsVerloren ? 1 : 0,
+            };
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.incident.gemeld', 'success', {
+            incidentId: String(gemeld.incident.id),
+            actiefId,
+            actiefVerlies: Boolean(gemeld.incident.actief_verlies),
+            dienstStoringenAantal: dienstStoringen.length,
+          });
+
+          return json({
+            ok: true,
+            incident: incidentVoorWeergave(gemeld.incident),
+            actiefVerliesTelling: gemeld.actiefVerliesTelling,
+            dienstStoringenTelling: dienstStoringen.length,
+            reedsAfgeschreven: gemeld.reedsAfgeschreven,
+          });
+        }),
+    ],
+
+    // -------------------------------------------------------------------------
+    // 7. Ворота зупинки, ризики, життєвий цикл шаблону та передача зміни оператора (T15, T18, T20, T48, T61)
+    // -------------------------------------------------------------------------
+    'POST /api/owner/verbinden/poort/bewaren': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const soort = String(body.soort || '').trim();
+          if (soort !== 'herstel_poort' && soort !== 'risico') {
+            return error('POORT_SOORT_ONGELDIG', 400);
+          }
+          const code = schoneTekst(body.code, 80).toLowerCase();
+          const titel = schoneTekst(body.titel, 240);
+          if (!CODE_RE.test(code) || titel.length < 2) {
+            return error('POORT_CODE_OF_TITEL_ONGELDIG', 400);
+          }
+          const verantwoordelijke = schoneTekst(body.verantwoordelijke, 160);
+          const ruwStatus = String(body.status || 'open').trim();
+          const status = ['open', 'gesloten', 'actief', 'uitgeschakeld'].includes(ruwStatus)
+            ? ruwStatus
+            : 'open';
+          const limietTekst = schoneTekst(body.limietTekst, 300);
+          const bewijsPad = schoneTekst(body.bewijsPad, 400);
+          const gegevens = lijfObject(body.gegevens);
+
+          if (soort === 'risico' && status !== 'uitgeschakeld' && status !== 'gesloten' && !verantwoordelijke) {
+            await deps.audit(user.id, 'owner.ecosysteem.verbinden.poort.bewaard', 'denied', {
+              soort,
+              code,
+              reden: 'RISK_OWNER_REQUIRED',
+            });
+            return error('RISK_OWNER_REQUIRED', 409);
+          }
+
+          const resultaat = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(q, user, ruimte);
+            if (fam.rol !== 'eigenaar' || fam.familieEigenaarId !== user.id) {
+              throw new ConnectFout('ALLEEN_FAMILIE_EIGENAAR', 403);
+            }
+
+            const upsert = await q(
+              `INSERT INTO app.connect_risicos_en_poorten
+                (user_id, ruimte, soort, code, titel, verantwoordelijke, status, limiet_tekst, bewijs_pad, gegevens)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
+               ON CONFLICT (user_id, ruimte, soort, code)
+               DO UPDATE SET
+                 titel = EXCLUDED.titel,
+                 verantwoordelijke = EXCLUDED.verantwoordelijke,
+                 status = EXCLUDED.status,
+                 limiet_tekst = EXCLUDED.limiet_tekst,
+                 bewijs_pad = EXCLUDED.bewijs_pad,
+                 gegevens = EXCLUDED.gegevens,
+                 bijgewerkt_op = now()
+               RETURNING *`,
+              [
+                user.id,
+                ruimte,
+                soort,
+                code,
+                titel,
+                verantwoordelijke,
+                status,
+                limietTekst,
+                bewijsPad,
+                JSON.stringify(gegevens),
+              ],
+            );
+
+            const alleRes = await q(
+              `SELECT * FROM app.connect_risicos_en_poorten WHERE user_id = $1 AND ruimte = $2`,
+              [user.id, ruimte],
+            );
+            const voorwaarden = controleerConnectVoorwaarden({
+              poorten: alleRes.rows.map((r) => ({
+                soort: String(r.soort),
+                code: String(r.code),
+                titel: String(r.titel),
+                verantwoordelijke: String(r.verantwoordelijke || ''),
+                status: String(r.status),
+              })),
+            });
+
+            return {
+              poort: poortVoorWeergave(upsert.rows[0]),
+              voorwaarden,
+            };
+          });
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.poort.bewaard', 'success', {
+            soort,
+            code,
+            status,
+            besluit: resultaat.voorwaarden.besluit,
+          });
+
+          return json({
+            ok: true,
+            ...resultaat,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/sjabloon/levenscyclus': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const actie = String(body.actie || '').trim().toLowerCase();
+          if (actie !== 'installeer' && actie !== 'exporteer' && actie !== 'verwijder') {
+            return error('SJABLOON_ACTIE_ONGELDIG', 400);
+          }
+          const sjabloonCode = schoneTekst(body.sjabloonCode ?? body.code, 80).toLowerCase();
+          if (!CODE_RE.test(sjabloonCode)) {
+            return error('SJABLOON_CODE_ONGELDIG', 400);
+          }
+          const titel = schoneTekst(body.titel, 240) || `Шаблон ${sjabloonCode}`;
+
+          const uitkomst = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const fam = await bepaalFamilieContext(q, user, ruimte);
+            if (fam.rol !== 'eigenaar' || fam.familieEigenaarId !== user.id) {
+              throw new ConnectFout('ALLEEN_FAMILIE_EIGENAAR', 403);
+            }
+
+            if (actie === 'installeer') {
+              const ins = await q(
+                `INSERT INTO app.connect_risicos_en_poorten
+                  (user_id, ruimte, soort, code, titel, verantwoordelijke, status, gegevens)
+                 VALUES ($1, $2, 'sjabloon', $3, $4, $5, 'actief', $6::jsonb)
+                 ON CONFLICT (user_id, ruimte, soort, code)
+                 DO UPDATE SET
+                   titel = EXCLUDED.titel,
+                   status = 'actief',
+                   bijgewerkt_op = now()
+                 RETURNING *`,
+                [
+                  user.id,
+                  ruimte,
+                  sjabloonCode,
+                  titel,
+                  schoneTekst(body.verantwoordelijke, 160) || user.id,
+                  JSON.stringify(lijfObject(body.gegevens)),
+                ],
+              );
+              return {
+                sjabloon: poortVoorWeergave(ins.rows[0]),
+                exportPakket: null,
+                ingetrokkenToegangen: [] as Record<string, unknown>[],
+              };
+            }
+
+            if (actie === 'exporteer') {
+              const sjabRes = await q(
+                `SELECT * FROM app.connect_risicos_en_poorten
+                  WHERE user_id = $1 AND ruimte = $2 AND soort = 'sjabloon' AND code = $3
+                  LIMIT 1`,
+                [user.id, ruimte, sjabloonCode],
+              );
+              const sjabRij = sjabRes.rows[0];
+              if (!sjabRij) throw new ConnectFout('SJABLOON_NIET_GEVONDEN', 404);
+              const toegangenRes = await q(
+                `SELECT * FROM app.connect_toegangen
+                  WHERE familie_eigenaar_id = $1 AND ruimte = $2 AND sjabloon_code = $3
+                  ORDER BY aangemaakt_op ASC`,
+                [user.id, ruimte, sjabloonCode],
+              );
+              return {
+                sjabloon: poortVoorWeergave(sjabRij),
+                exportPakket: {
+                  formaat: 'mijn-ruimte-connect-sjabloon-v1',
+                  geexporteerdOp: new Date().toISOString(),
+                  bevatGeheimen: false,
+                  sjabloon: poortVoorWeergave(sjabRij),
+                  toegangen: toegangenRes.rows.map(toegangVoorWeergave),
+                  bewaartermijnen: BEWAARTERMIJNEN_CONNECT,
+                },
+                ingetrokkenToegangen: [] as Record<string, unknown>[],
+              };
+            }
+
+            // actie === 'verwijder': вимикаємо шаблон та каскадно відкликаємо всі connect_toegangen цього sjabloon_code (T48).
+            const sjabUpd = await q(
+              `UPDATE app.connect_risicos_en_poorten
+                  SET status = 'uitgeschakeld', bijgewerkt_op = now()
+                WHERE user_id = $1 AND ruimte = $2 AND soort = 'sjabloon' AND code = $3
+                RETURNING *`,
+              [user.id, ruimte, sjabloonCode],
+            );
+            if (!sjabUpd.rows[0]) throw new ConnectFout('SJABLOON_NIET_GEVONDEN', 404);
+
+            const ingetrokkenRes = await q(
+              `UPDATE app.connect_toegangen
+                  SET status = 'ingetrokken',
+                      ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                      ingetrokken_reden = 'sjabloon_verwijderd',
+                      bijgewerkt_op = now()
+                WHERE familie_eigenaar_id = $1 AND ruimte = $2 AND sjabloon_code = $3 AND status <> 'ingetrokken'
+                RETURNING id, slot_poort`,
+              [user.id, ruimte, sjabloonCode],
+            );
+
+            return {
+              sjabloon: poortVoorWeergave(sjabUpd.rows[0]),
+              exportPakket: null,
+              ingetrokkenToegangen: ingetrokkenRes.rows,
+            };
+          });
+
+          for (const rij of uitkomst.ingetrokkenToegangen) {
+            await stopMtgSlot(String(rij.id));
+            if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
+              await stopMtgSlot(Number(rij.slot_poort));
+            }
+          }
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.sjabloon.levenscyclus', 'success', {
+            actie,
+            sjabloonCode,
+            ingetrokkenToegangenAantal: uitkomst.ingetrokkenToegangen.length,
+          });
+
+          return json({
+            ok: true,
+            actie,
+            sjabloon: uitkomst.sjabloon,
+            ...(uitkomst.exportPakket ? { exportPakket: uitkomst.exportPakket } : {}),
+            ingetrokkenToegangenAantal: uitkomst.ingetrokkenToegangen.length,
+          });
+        }),
+    ],
+
+    'POST /api/owner/verbinden/operator/zicht': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          const zicht = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const eigenOperatorRijen = await q(
+              `SELECT * FROM app.connect_familie_leden
+                WHERE ruimte = $1 AND user_id = $2 AND rol = 'operator'
+                ORDER BY bijgewerkt_op DESC`,
+              [ruimte, user.id],
+            );
+
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+
+            // Якщо колишній оператор А вже відкликаний і не є власником іншої родини з власними даними — 401 (T61).
+            if (
+              fam.rol !== 'operator' &&
+              eigenOperatorRijen.rows.length > 0 &&
+              eigenOperatorRijen.rows.every((r) => r.status === 'ingetrokken')
+            ) {
+              throw new ConnectFout('OPERATOR_TOEGANG_INGETROKKEN', 401);
+            }
+
+            if (fam.rol !== 'operator' && fam.rol !== 'eigenaar') {
+              throw new ConnectFout('OPERATOR_ROL_VEREIST', 403);
+            }
+
+            const poolsRes = await q(
+              `SELECT periode_sleutel, limiet_bytes, gereserveerd_bytes, verbruikt_bytes, bijgewerkt_op
+                 FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2
+                ORDER BY periode_sleutel ASC`,
+              [fam.familieEigenaarId, ruimte],
+            );
+            const balansSha256 = berekenQuotaBalansSha256(poolsRes.rows);
+
+            const actievenRes = await q(
+              `SELECT id, serie_code, status
+                 FROM app.connect_actieven
+                WHERE eigenaar_user_id = $1 AND ruimte = $2
+                ORDER BY aangemaakt_op ASC`,
+              [fam.familieEigenaarId, ruimte],
+            );
+
+            const pauzesRes = await q(
+              `SELECT knooppunt_id, gepauzeerd_op_utc, hervat_op_utc, thuis_voorrang_actief, verloopt_op_utc
+                 FROM app.connect_knooppunt_pauzes
+                WHERE familie_eigenaar_id = $1 AND ruimte = $2
+                ORDER BY gepauzeerd_op_utc DESC LIMIT 25`,
+              [fam.familieEigenaarId, ruimte],
+            );
+
+            return {
+              ok: true,
+              rol: fam.rol,
+              familieEigenaarId: fam.familieEigenaarId,
+              bevatGeheimen: false,
+              bevatHerstelsleutels: false,
+              bevatPriveBestanden: false,
+              balansSha256,
+              quotaPools: poolsRes.rows.map((r) => ({
+                periodeSleutel: String(r.periode_sleutel),
+                limietBytes: Number(r.limiet_bytes ?? 0),
+                gereserveerdBytes: Number(r.gereserveerd_bytes ?? 0),
+                verbruiktBytes: Number(r.verbruikt_bytes ?? 0),
+                beschikbaarBytes: Math.max(
+                  0,
+                  Number(r.limiet_bytes ?? 0) -
+                    Number(r.gereserveerd_bytes ?? 0) -
+                    Number(r.verbruikt_bytes ?? 0),
+                ),
+                bijgewerktOp: naarIso(r.bijgewerkt_op),
+              })),
+              knooppuntActieven: actievenRes.rows.map((a) => ({
+                id: String(a.id),
+                serieCode: String(a.serie_code),
+                status: String(a.status),
+              })),
+              knooppuntPauzes: pauzesRes.rows.map((pz) => ({
+                knooppuntId: String(pz.knooppunt_id),
+                gepauzeerdOpUtc: naarIso(pz.gepauzeerd_op_utc),
+                hervatOpUtc: naarIso(pz.hervat_op_utc),
+                thuisVoorrangActief: Boolean(pz.thuis_voorrang_actief),
+              })),
+            };
+          });
+
+          return json(zicht);
+        }),
+    ],
+
+    'POST /api/owner/verbinden/operator/overdracht': [
+      async (ctx) =>
+        behandelConnectFout(async () => {
+          const p = await poort(ctx);
+          if (!p.ok) return p.res;
+          const { user, body, ruimte } = p;
+
+          let nieuweOperatorUserId = schoneTekst(body.nieuweOperatorUserId, 160);
+          const nieuweOperatorEmail = schoneTekst(body.nieuweOperatorEmail, 254).toLowerCase();
+          if (!nieuweOperatorUserId && nieuweOperatorEmail) {
+            const gevonden = await getPool('systeem').query(
+              `SELECT id FROM app.records
+                WHERE tbl = 'users' AND lower(COALESCE(data->>'email', '')) = $1
+                ORDER BY seq ASC LIMIT 1`,
+              [nieuweOperatorEmail],
+            );
+            if (gevonden.rows[0]?.id) {
+              nieuweOperatorUserId = String(gevonden.rows[0].id);
+            }
+          }
+          if (!nieuweOperatorUserId) {
+            return error('NIEUWE_OPERATOR_VEREIST', 400);
+          }
+
+          const verwachteBalansSha256 = schoneTekst(body.verwachteBalansSha256, 64).toLowerCase();
+
+          // Крок 1: перевіряємо права поточного викликача (eigenaar або чинний невідкликаний operator) під RLS mijnruimte_app.
+          const machtiging = await inLade({ userId: user.id, ruimte }, async (q) => {
+            const eigenOp = await q(
+              `SELECT * FROM app.connect_familie_leden
+                WHERE ruimte = $1 AND user_id = $2 AND rol = 'operator'`,
+              [ruimte, user.id],
+            );
+            const fam = await bepaalFamilieContext(
+              q,
+              user,
+              ruimte,
+              typeof body.familieEigenaarId === 'string' ? body.familieEigenaarId : undefined,
+            );
+            if (
+              fam.rol !== 'operator' &&
+              eigenOp.rows.length > 0 &&
+              eigenOp.rows.every((r) => r.status === 'ingetrokken')
+            ) {
+              throw new ConnectFout('OPERATOR_TOEGANG_INGETROKKEN', 401);
+            }
+            if (fam.rol !== 'eigenaar' && fam.rol !== 'operator') {
+              throw new ConnectFout('OPERATOR_OVERDRACHT_GEWEIGERD', 403);
+            }
+
+            const poolsRes = await q(
+              `SELECT periode_sleutel, limiet_bytes, gereserveerd_bytes, verbruikt_bytes
+                 FROM app.connect_quota_pools
+                WHERE user_id = $1 AND ruimte = $2
+                ORDER BY periode_sleutel ASC`,
+              [fam.familieEigenaarId, ruimte],
+            );
+            return {
+              familieEigenaarId: fam.familieEigenaarId,
+              balansSha256: berekenQuotaBalansSha256(poolsRes.rows),
+            };
+          });
+
+          if (verwachteBalansSha256 && verwachteBalansSha256 !== machtiging.balansSha256) {
+            return error('QUOTA_CHECKSUM_AFWIJKING', 409);
+          }
+
+          // Крок 2: атомарна передача зміни новому оператору Б із відкликанням усіх попередніх операторів А (T61).
+          const client = await getPool('systeem').connect();
+          let ingetrokkenOperatoren: string[] = [];
+          let ingetrokkenToegangen: Record<string, unknown>[] = [];
+          try {
+            await client.query('BEGIN');
+            const oudRes = await client.query(
+              `UPDATE app.connect_familie_leden
+                  SET status = 'ingetrokken', bijgewerkt_op = now()
+                WHERE familie_eigenaar_id = $1
+                  AND ruimte = $2
+                  AND rol = 'operator'
+                  AND user_id <> $3
+                  AND status <> 'ingetrokken'
+                RETURNING user_id`,
+              [machtiging.familieEigenaarId, ruimte, nieuweOperatorUserId],
+            );
+            ingetrokkenOperatoren = oudRes.rows.map((r) => String(r.user_id));
+
+            if (ingetrokkenOperatoren.length > 0) {
+              const toegRes = await client.query(
+                `UPDATE app.connect_toegangen
+                    SET status = 'ingetrokken',
+                        ingetrokken_op = COALESCE(ingetrokken_op, now()),
+                        ingetrokken_reden = 'operator_overdracht',
+                        bijgewerkt_op = now()
+                  WHERE familie_eigenaar_id = $1
+                    AND ruimte = $2
+                    AND user_id = ANY($3::text[])
+                    AND status <> 'ingetrokken'
+                  RETURNING id, slot_poort`,
+                [machtiging.familieEigenaarId, ruimte, ingetrokkenOperatoren],
+              );
+              ingetrokkenToegangen = toegRes.rows;
+            }
+
+            await client.query(
+              `INSERT INTO app.connect_familie_leden
+                (user_id, familie_eigenaar_id, ruimte, rol, status, platform_vergoeding_bps)
+               VALUES ($1, $2, $3, 'operator', 'actief', 0)
+               ON CONFLICT (familie_eigenaar_id, user_id, rol)
+               DO UPDATE SET
+                 status = 'actief',
+                 platform_vergoeding_bps = 0,
+                 bijgewerkt_op = now()`,
+              [nieuweOperatorUserId, machtiging.familieEigenaarId, ruimte],
+            );
+
+            await client.query(
+              `UPDATE app.connect_actieven
+                  SET operator_user_id = $1, bijgewerkt_op = now()
+                WHERE eigenaar_user_id = $2 AND ruimte = $3`,
+              [nieuweOperatorUserId, machtiging.familieEigenaarId, ruimte],
+            );
+
+            await client.query('COMMIT');
+          } catch (err) {
+            await client.query('ROLLBACK').catch(() => undefined);
+            throw err;
+          } finally {
+            client.release();
+          }
+
+          for (const rij of ingetrokkenToegangen) {
+            await stopMtgSlot(String(rij.id));
+            if (rij.slot_poort !== null && rij.slot_poort !== undefined) {
+              await stopMtgSlot(Number(rij.slot_poort));
+            }
+          }
+
+          await alsSysteem(() =>
+            gebruikerVeldenZetten(
+              nieuweOperatorUserId,
+              { status: 'approved', updatedAt: Date.now() },
+              { alsStatus: 'new' },
+            ),
+          );
+          await alsSysteem(() =>
+            gebruikerVeldenZetten(
+              nieuweOperatorUserId,
+              { status: 'approved', updatedAt: Date.now() },
+              { alsStatus: 'pending' },
+            ),
+          );
+
+          await deps.audit(user.id, 'owner.ecosysteem.verbinden.operator.overdracht', 'success', {
+            familieEigenaarId: machtiging.familieEigenaarId,
+            nieuweOperatorUserId,
+            ingetrokkenOperatoren,
+            balansSha256: machtiging.balansSha256,
+          });
+
+          return json({
+            ok: true,
+            familieEigenaarId: machtiging.familieEigenaarId,
+            nieuweOperatorUserId,
+            ingetrokkenOperatoren,
+            ingetrokkenToegangenAantal: ingetrokkenToegangen.length,
+            balansSha256: machtiging.balansSha256,
+            checksumGeverifieerd: true,
+          });
+        }),
+    ],
+  };
+}

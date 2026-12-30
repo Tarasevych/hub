@@ -23,6 +23,11 @@ export const EXTRA_WIS: WisTabel[] = [
   { schema: 'app', tabel: 'mail_dienstbruggen', kolommen: ['gebruiker_id'] },
   // 0307 (CRM): рядки особистої книги контактів і справ належать користувачеві за колонкою gebruiker.
   { schema: 'app', tabel: 'klantrelatieboek', kolommen: ['gebruiker'] },
+  // 0394 (CONNECT-001): коли власник родини стирає обліковий запис, стираються його родинні записи, доступи та паузи.
+  { schema: 'app', tabel: 'connect_actieven', kolommen: ['eigenaar_user_id'] },
+  { schema: 'app', tabel: 'connect_familie_leden', kolommen: ['familie_eigenaar_id'] },
+  { schema: 'app', tabel: 'connect_toegangen', kolommen: ['familie_eigenaar_id'] },
+  { schema: 'app', tabel: 'connect_knooppunt_pauzes', kolommen: ['familie_eigenaar_id'] },
 ];
 
 /**
@@ -49,6 +54,9 @@ export const GEEN_ACCOUNT_KOLOM: Record<string, Record<string, string>> = {
   },
   remote_verbindingen: {
     gebruiker: 'віддалене ім’я входу на цільовому комп’ютері (0067), не ідентифікатор облікового запису людини; рядок стирається за user_id / externe inlognaam op de doelmachine, rij wordt gewist op user_id',
+  },
+  ai_dienst_motoren: {
+    eigenaar_user_id: 'спільний рушій ШІ сайту (0295): підпис власника сайту, який створив рядок сайту; не рядок облікового запису користувача / gedeelde AI-motor van de site (0295): verwijzing naar wie de siterij aanmaakte, geen accountrij',
   },
 };
 
@@ -102,6 +110,14 @@ export const ONTKOPPELEN: Ontkoppeling[] = [
     waar: '$1::text = ANY(gebruikers)',
     reden: 'спільний прапорець сайту: з адресного списку gebruikers прибрано id того, кого стирають, прапорець лишається',
   },
+  {
+    // 0394 (CONNECT-001): якщо стирається обліковий запис господаря місця, платника або оператора на чужому фізичному активі Edge Box,
+    // сам актив власника обладнання лишається, а посилання на стертий обліковий запис обнуляються.
+    schema: 'app', tabel: 'connect_actieven', veld: 'gastheer_user_id', kolommen: ['gastheer_user_id', 'betaler_user_id', 'operator_user_id'],
+    zet: 'gastheer_user_id = CASE WHEN gastheer_user_id = $1 THEN NULL ELSE gastheer_user_id END, betaler_user_id = CASE WHEN betaler_user_id = $1 THEN NULL ELSE betaler_user_id END, operator_user_id = CASE WHEN operator_user_id = $1 THEN NULL ELSE operator_user_id END',
+    waar: 'user_id <> $1 AND (gastheer_user_id = $1 OR betaler_user_id = $1 OR operator_user_id = $1)',
+    reden: 'чужий фізичний актив Edge Box: відв’язуємо стертого господаря, платника або оператора без видалення активу власника',
+  },
 ];
 
 /** Не стираємо цілим DELETE: окремий шлях або це не рядок облікового запису. */
@@ -151,7 +167,7 @@ const geenAccount = (tabel: string, kolom: string) => Boolean(GEEN_ACCOUNT_KOLOM
 /** Колонка з id людини, але це не «свій рядок»: чужий журнал або підпис на спільному стані. */
 export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door', 'verwijderd_door', 'moderatie_door', 'sla_afgehandeld_door', 'bewerkt_door', 'vrijgegeven_door', 'bevroren_door', 'aangemaakt_door'] as const;
 
-export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door|verwijderd_door|moderatie_door|sla_afgehandeld_door|bewerkt_door|vrijgegeven_door|bevroren_door|aangemaakt_door)$/;
+export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|eigenaar_user_id|gastheer_user_id|betaler_user_id|operator_user_id|familie_eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door|verwijderd_door|moderatie_door|sla_afgehandeld_door|bewerkt_door|vrijgegeven_door|bevroren_door|aangemaakt_door)$/;
 
 const expressie = (t: WisTabel, kolom: string) =>
   kolom === 'eigenaar_id' || (t.tabel === 'agent_namens_sessies' && kolom === 'user_id') || t.uuidKolommen?.includes(kolom)

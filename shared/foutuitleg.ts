@@ -94,6 +94,7 @@ const DIENST_NAMEN: Readonly<Record<string, [string, string]>> = Object.freeze({
   cloud: ['Диск (cloud)', 'Schijf (cloud)'],
   github: ['GitHub (github)', 'GitHub (github)'],
   huis: ['Дім (huis)', 'Huis (huis)'],
+  connect: ['Connect (connect)', 'Connect (connect)'],
   identity: ['Вхід (id)', 'Aanmelden (id)'],
   id: ['Вхід (id)', 'Aanmelden (id)'],
   ai: ['Агенти (ai)', 'Agenten (ai)'],

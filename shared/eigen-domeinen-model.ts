@@ -20,7 +20,7 @@ import { canoniekDomein, canoniekSubdomein } from './domein-idna';
 export type RouteringModus = 'A' | 'B' | 'C';
 export type TaalBundel = 'uk' | 'nl' | 'eigen';
 /** Ті самі значення, що в CHECK doel_dienst міграції 0344. · Zelfde waarden als de CHECK doel_dienst in 0344. */
-export const DOEL_DIENSTEN = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'] as const;
+export const DOEL_DIENSTEN = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'connect', 'api', 'admin', 'mcp', 'gedeeld_map', 'vitrine'] as const;
 export type DoelDienst = typeof DOEL_DIENSTEN[number];
 
 /** Зарезервовані системні префікси шляху: їх обробляє сервер, а не карта. · Gereserveerde systeempaden: de server, niet de kaart. */
@@ -32,21 +32,23 @@ export type MovnyiNabir = { diensten: Partial<Record<DoelDienst, string>>; tabs:
 
 export const TAAL_BUNDELS: Readonly<Record<'uk' | 'nl', MovnyiNabir>> = Object.freeze({
   uk: {
-    diensten: { mail: 'пошта', cloud: 'хмара', ai: 'ші', identity: 'налаштування', crm: 'клієнти', huis: 'дім', github: 'розробка' },
+    diensten: { mail: 'пошта', cloud: 'хмара', ai: 'ші', identity: 'налаштування', crm: 'клієнти', huis: 'дім', connect: 'звязок', github: 'розробка' },
     tabs: {
       overview: 'огляд', inbox: 'вхідні', sent: 'надіслані', drafts: 'чернетки', archive: 'архів', trash: 'кошик', starred: 'з-зіркою',
       spam: 'спам', settings: 'налаштування', contacts: 'контакти', files: 'файли', shared: 'спільні', photos: 'фото',
       calendar: 'календар', notes: 'нотатки', tasks: 'завдання', search: 'пошук', domeinen: 'домени', security: 'безпека',
       sessions: 'сеанси', themes: 'теми', languages: 'мови', workspace: 'робоча-область', agents: 'агенти', telegram: 'телеграм',
+      devices: 'пристрої', family: 'родина', quota: 'квота', node: 'вузол', history: 'історія',
     },
   },
   nl: {
-    diensten: { mail: 'post', cloud: 'wolk', ai: 'ai', identity: 'instellingen', crm: 'klanten', huis: 'huis', github: 'ontwikkeling' },
+    diensten: { mail: 'post', cloud: 'wolk', ai: 'ai', identity: 'instellingen', crm: 'klanten', huis: 'huis', connect: 'verbinden', github: 'ontwikkeling' },
     tabs: {
       overview: 'overzicht', inbox: 'postvak-in', sent: 'verzonden', drafts: 'concepten', archive: 'archief', trash: 'prullenbak',
       starred: 'met-ster', settings: 'instellingen', contacts: 'contacten', files: 'bestanden', shared: 'gedeeld', photos: 'fotos',
       calendar: 'agenda', notes: 'notities', tasks: 'taken', search: 'zoeken', domeinen: 'domeinen', security: 'beveiliging',
       sessions: 'sessies', themes: 'themas', languages: 'talen', workspace: 'werkgebied', agents: 'agenten', telegram: 'telegram',
+      devices: 'apparaten', family: 'familie', quota: 'quotum', node: 'knooppunt', history: 'geschiedenis',
     },
   },
 });
@@ -118,7 +120,7 @@ export function bouwDomeinKaart(domein: EigenDomeinRij, routes: readonly EigenDo
     (kaart.padNaarTab[dienst] ??= {})[w] = id;
     (kaart.tabNaarPad[dienst] ??= {})[id] = w;
   };
-  const dienstenMetTabs: DoelDienst[] = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'api', 'admin', 'mcp'];
+  const dienstenMetTabs: DoelDienst[] = ['hub', 'identity', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'connect', 'api', 'admin', 'mcp'];
   if (domein.taal_bundel !== 'eigen') for (const d of dienstenMetTabs) for (const [id, woord] of Object.entries(nabir.tabs)) zetTab(d, id, woord);
 
   const actieve = routes.filter((r) => r.actief);

@@ -31,6 +31,10 @@ const LABELS: Record<string, Pair> = {
   integrations: ['Інтеграції', 'Integraties'], assistant: ['ШІ-помічник', 'AI-assistent'], showroom: ['Вітрина', 'Toonzaal'], planner: ['Калькулятор', 'Planner'],
   files: ['Мої файли', 'Mijn bestanden'],
   shared: ['Спільний доступ', 'Gedeeld'],
+  family: ['Родина й ролі', 'Familie en rollen'],
+  quota: ['Спільна квота', 'Gedeeld quotum'],
+  node: ['Вузол і пауза', 'Knooppunt en pauze'],
+  history: ['Історія та вихід', 'Geschiedenis en vertrek'],
 };
 
 /** Контекстні підписи вкладок (усувають розбіжності між боковим меню, пошуком і самою сторінкою сервісу). */
@@ -68,6 +72,12 @@ const DIENST_TAB_LABELS: Record<string, Pair> = {
   'mcp/roadmap': ['Що далі', 'Wat hierna'],
   'mcp/download': ['Архів на ПК', 'Archief op de pc'],
   'mcp/verbindingen': ['Технічні підключення', 'Technische verbindingen'],
+  'connect/overview': ['Огляд', 'Overzicht'],
+  'connect/devices': ['Пристрої', 'Apparaten'],
+  'connect/family': ['Родина й ролі', 'Familie en rollen'],
+  'connect/quota': ['Спільна квота', 'Gedeeld quotum'],
+  'connect/node': ['Вузол і пауза', 'Knooppunt en pauze'],
+  'connect/history': ['Історія та вихід', 'Geschiedenis en vertrek'],
 };
 
 const titleCase = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/[-_]+/g, ' ');

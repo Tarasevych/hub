@@ -22,6 +22,7 @@
 .canonical-chrome [data-accent='rood'],.zijbalk-voorbeeld [data-accent='rood']{--a:#dc2626;--a2:#e35151}
 .canonical-chrome [data-accent='bruin'],.zijbalk-voorbeeld [data-accent='bruin']{--a:#8b5a2b;--a2:#a27b55}
 .canonical-chrome [data-accent='wijnrood'],.zijbalk-voorbeeld [data-accent='wijnrood']{--a:#641131;--a2:#913b57}
+.canonical-chrome [data-accent='petrol'],.zijbalk-voorbeeld [data-accent='petrol']{--a:#134e6f;--a2:#336b8a}
 /* accentpalet (donker) */
 .canonical-chrome.theme-dark [data-accent='teal']{--a:#5eead4;--a2:#4db3a5}
 .canonical-chrome.theme-dark [data-accent='violet']{--a:#d8b4fe;--a2:#a48cc3}
@@ -38,6 +39,7 @@
 .canonical-chrome.theme-dark [data-accent='rood']{--a:#fca5a5;--a2:#be8183}
 .canonical-chrome.theme-dark [data-accent='bruin']{--a:#d6b48f;--a2:#a38c74}
 .canonical-chrome.theme-dark [data-accent='wijnrood']{--a:#e05a81;--a2:#c85574}
+.canonical-chrome.theme-dark [data-accent='petrol']{--a:#38bdf8;--a2:#2f92bf}
 
 /* --------------------------------------------------------------- rail: breed genoeg, geen scrollbalk over iconen */
 @media(min-width: 641px){

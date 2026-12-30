@@ -4,8 +4,10 @@
 export function dienstVanHostnaam(hostnaam: string): string {
   const eerste = String(hostnaam || '')
     .toLowerCase()
+    .split(':')[0]
     .split('.')[0];
-  return ['mail', 'hub', 'admin', 'mcp', 'id', 'cloud', 'github', 'ai', 'huis', 'api', 'crm'].includes(eerste)
+  if (eerste === 'id') return 'identity';
+  return ['mail', 'hub', 'admin', 'mcp', 'identity', 'cloud', 'github', 'ai', 'huis', 'api', 'crm', 'connect'].includes(eerste)
     ? eerste
     : 'hub';
 }

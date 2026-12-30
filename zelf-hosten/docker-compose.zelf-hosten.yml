@@ -50,9 +50,10 @@ services:
       PORT: ${PORT:-8080}
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-voorbeeld.lokaal}
       OWNER_EMAIL: ${OWNER_EMAIL:-eigenaar@voorbeeld.lokaal}
-      DATABASE_URL: ${DATABASE_URL:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
-      DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
-      DATABASE_URL_APP: ${DATABASE_URL_APP:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
+      DATABASE_URL: ${DATABASE_URL:-postgres://mijnruimte_migrator:vervang-door-sterk-migrator-wachtwoord@postgres:5432/mijnruimte}
+      DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:-postgres://mijnruimte_system:vervang-door-sterk-systeem-wachtwoord@postgres:5432/mijnruimte}
+      DATABASE_URL_APP: ${DATABASE_URL_APP:-postgres://mijnruimte_app:vervang-door-sterk-app-wachtwoord@postgres:5432/mijnruimte}
+      REQUIRE_SEPARATE_APP_DB_ROLE: "${REQUIRE_SEPARATE_APP_DB_ROLE:-1}"
       UPLOADS_DIR: /srv/data/uploads
       DIST_DIR: /app/dist
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
