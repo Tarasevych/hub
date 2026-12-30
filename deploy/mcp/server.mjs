@@ -86,7 +86,7 @@ function appPad(pathName) {
     return `/.well-known/oauth-protected-resource/ai/${delen[3].toLowerCase()}`;
   }
   // De autorisatieserver van de app (issuer https://mcp.…/oauth2): alle ontdekkingsvormen van RFC 8414 / OpenID, en de eindpunten zelf.
-  if (delen[0] === ".well-known" && (delen[1] === "oauth-authorization-server" || delen[1] === "openid-configuration") && (delen.length === 1 + 1 || (delen.length === 3 && delen[2] === "oauth2"))) return schoon;
+  if (delen[0] === ".well-known" && (delen[1] === "oauth-authorization-server" || delen[1] === "openid-configuration") && (delen.length === 1 + 1 || (delen.length === 3 && delen[2] === "oauth2"))) return `/${delen.join("/")}`;
   if (delen[0] === "oauth2") return schoon;
   if (delen[0] === "mcp" && delen.length === 1) return schoon;
   return null;

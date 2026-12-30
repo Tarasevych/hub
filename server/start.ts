@@ -653,6 +653,7 @@ const CONNECTOR_PADEN: Record<string, string> = {
   // zonder deze paden kreeg een klant de SPA (HTML) of — zolang de oude tunnelregel `.well-known` naar de deur stuurde — de OAuth
   // van de DEUR, en daarmee het oude deurvenster in plaats van connector v2 (20.10.2026).
   '/.well-known/openid-configuration/oauth2': '/api/mcp-connector/asm',
+  '/.well-known/openid-configuration': '/api/mcp-connector/asm',
   '/oauth2/.well-known/openid-configuration': '/api/mcp-connector/asm',
   '/oauth2/.well-known/oauth-authorization-server': '/api/mcp-connector/asm',
   '/.well-known/oauth-authorization-server': '/api/mcp-connector/asm',
@@ -707,7 +708,10 @@ function connectorPad(url: URL): URL | null {
     naar.pathname = kortPrm ? `/api/connector-v2/${code}/prm` : `/api/connector-v2/${code}/${kort![2] ? 'prm' : 'rpc'}`;
     return naar;
   }
-  const intern = CONNECTOR_PADEN[url.pathname];
+  const padSleutel = (url.pathname.startsWith('/.well-known/') || url.pathname.startsWith('/oauth2/.well-known/'))
+    ? url.pathname.replace(/\/+$/, '')
+    : url.pathname;
+  const intern = CONNECTOR_PADEN[padSleutel];
   if (!intern) return null;
   const naar = new URL(url.toString());
   naar.pathname = intern;

@@ -40,7 +40,7 @@ import * as c from './mcp-connector';
 import * as v2 from './connector-v2';
 import * as v2st from './connector-v2-opslag';
 import { mcpOriginBesluit } from './mcp-origin';
-import { cimdAan, isCimdClientId, isNietPubliekIp } from './mcp-cimd';
+import { cimdAan, isCimdClientId, isNietPubliekIp, valideerCimd } from './mcp-cimd';
 import { leesVerzoekTaal } from '../shared/verzoek-taal';
 import { taalVanGebruiker } from './connectors-hulpmiddelen';
 import * as extStore from './mcp-klant-opslag';
@@ -586,7 +586,23 @@ export function createMcpInspectorRoutes(authorize: Authorize) {
       const cimdGoed = isCimdClientId('https://claude.ai/oauth/client-metadata.json');
       const cimdHttp = !isCimdClientId('http://claude.ai/oauth/client-metadata.json');
       const cimdLoopback = isNietPubliekIp('127.0.0.1') && isNietPubliekIp('::1') && isNietPubliekIp('10.0.0.1') && !isNietPubliekIp('160.79.104.10');
-      const cimdOk = cimdAan() && cimdGoed && cimdHttp && cimdLoopback && asmJson.client_id_metadata_document_supported === true;
+      const cimdSep3149 = (() => {
+        try {
+          const uit = valideerCimd({
+            client_id: 'https://chatgpt.com/oauth/client.json',
+            client_name: 'ChatGPT',
+            redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+            token_endpoint_auth_method: 'private_key_jwt',
+            token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+            grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'],
+            response_types: ['code'],
+          }, 'https://chatgpt.com/oauth/client.json', { redirectToegestaan: c.redirectUriAllowed, naamFout: c.klantNaamFout });
+          return uit.token_endpoint_auth_method === 'none';
+        } catch {
+          return false;
+        }
+      })();
+      const cimdOk = cimdAan() && cimdGoed && cimdHttp && cimdLoopback && cimdSep3149 && asmJson.client_id_metadata_document_supported === true;
 
       const issOk = asmJson.authorization_response_iss_parameter_supported === true && asmJson.issuer === c.ISSUER;
       const card = bouwServerCard(c.BASE, slug);
