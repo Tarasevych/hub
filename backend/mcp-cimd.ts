@@ -1,7 +1,9 @@
-// MCP-001 · R1 (12.11.2026): Client ID Metadata Documents (CIMD, SEP-991; MCP 2025-11-25 → SHOULD, 2026-07-28 — основний шлях
-// замість застарілої динамічної реєстрації DCR). Клієнт ШІ називає себе HTTPS-адресою (`client_id = https://…/client.json`);
-// ми завантажуємо цей документ і перевіряємо: `client_id` у документі ТОЧНО дорівнює адресі, є `client_name` і `redirect_uris`,
-// адреси повернення — лише ті, що й для DCR (відомі ШІ-клієнти, loopback, схеми застосунків).
+// MCP-001 · R1 (12.11.2026) + CIMD-001 (30.12.2026): Client ID Metadata Documents (CIMD, SEP-991 + SEP-3149; MCP 2025-11-25 → SHOULD,
+// 2026-07-28 — основний шлях замість застарілої динамічної реєстрації DCR). Клієнт ШІ називає себе HTTPS-адресою
+// (`client_id = https://…/client.json`); ми завантажуємо цей документ, зберігаємо перевірене зведення у проміжному сховищі й перевіряємо:
+// `client_id` у документі ТОЧНО дорівнює адресі, немає `client_secret`, є `client_name` і `redirect_uris`, адреси повернення — лише ті,
+// що й для DCR (відомі ШІ-клієнти, loopback, схеми застосунків), а спосіб автентифікації узгоджується зі спільним методом `'none'`
+// (публічний клієнт із обов'язковим PKCE S256, включно з масивом `token_endpoint_auth_methods_supported` за SEP-3149).
 //
 // Bescherming tegen SSRF (security best practices, MUST bij het ophalen van metadata):
 //  - alleen https, poort 443, geen gebruikersnaam/wachtwoord, geen fragment, pad verplicht (niet «/»);
@@ -87,7 +89,75 @@ export function veiligeLookup(hostname: string, options: dns.LookupOptions, cb: 
 
 // CIMD_LIMIET = grens per IP (/64) (gelijktijdig of per etmaal); CIMD_BEZET = het procesbrede plafond MAX_GELIJKTIJDIG (de server is bezet).
 export type CimdFout = 'CIMD_UIT' | 'CIMD_ADRES' | 'CIMD_LIMIET' | 'CIMD_BEZET' | 'CIMD_VOL' | 'CIMD_SSRF_GEBLOKKEERD' | 'CIMD_NETWERK' | 'CIMD_STATUS' | 'CIMD_TE_GROOT' | 'CIMD_GEEN_JSON' | 'CIMD_ONGELDIG';
-export class CimdFoutmelding extends Error { constructor(public code: CimdFout, detail = '') { super(`${code}${detail ? `: ${detail}` : ''}`); } }
+export type CimdOorzaak =
+  | 'cimd_uitgeschakeld'
+  | 'ongeldig_adres'
+  | 'ip_letterlijk_geblokkeerd'
+  | 'ssrf_niet_publiek_ip'
+  | 'limiet_per_ip'
+  | 'server_bezet'
+  | 'klantenplafond_vol'
+  | 'tijdslimiet'
+  | 'netwerkfout'
+  | 'http_omleiding_geweigerd'
+  | 'http_status_niet_200'
+  | 'antwoord_te_groot'
+  | 'geen_json_inhoudstype'
+  | 'ongeldige_json'
+  | 'geen_json_object'
+  | 'client_id_afwijkend'
+  | 'client_secret_verboden'
+  | 'client_name_ontbreekt'
+  | 'client_name_afgewezen'
+  | 'redirect_uris_ongeldig'
+  | 'auth_methoden_ongeldig'
+  | 'auth_methode_ongeldig'
+  | 'auth_methode_niet_ondersteund'
+  | 'grant_types_ongeldig'
+  | 'grant_types_zonder_authorization_code'
+  | 'response_types_ongeldig'
+  | 'response_types_zonder_code';
+
+export class CimdFoutmelding extends Error {
+  constructor(public code: CimdFout, detail = '', public oorzaak?: CimdOorzaak) {
+    super(`${code}${detail ? `: ${detail}` : ''}`);
+  }
+}
+
+/**
+ * Veilige weergave van een CIMD-clientadres voor het beveiligingslogboek (owner.mcp.cimd.denied): verwijdert altijd inloggegevens,
+ * zoekparameters (query) en fragmenten zodat nooit geheimen of toegangssleutels in het logboek belanden.
+ */
+export function veiligeCimdUrlVoorLog(raw: unknown): { adres: string; host: string; heeftQuery: boolean } {
+  const s = String(raw ?? '').trim();
+  try {
+    const u = new URL(s);
+    const heeftQuery = u.search.length > 0;
+    const protocol = u.protocol.toLowerCase();
+    const host = u.host.toLowerCase().slice(0, 120);
+    const pad = (u.pathname || '/').slice(0, 160);
+    return { adres: `${protocol}//${host}${pad}`.slice(0, 200), host: u.hostname.toLowerCase().slice(0, 120), heeftQuery };
+  } catch {
+    const heeftQuery = s.includes('?');
+    const zonderGeheim = s.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i, (m) => `${m.split('://')[0]}://`).split(/[?#]/)[0] || '';
+    return { adres: zonderGeheim.slice(0, 200), host: '', heeftQuery };
+  }
+}
+
+/** Diagnose van een URL-achtige client_id die geen geldig CIMD-adres is (zonder netwerk en zonder geheimen). */
+export function diagnoseCimdAdres(id: unknown): { code: 'CIMD_ADRES' | 'CIMD_SSRF_GEBLOKKEERD'; detail: string; oorzaak: CimdOorzaak } {
+  const s = String(id ?? '');
+  if (!s || s.length > 512) return { code: 'CIMD_ADRES', detail: 'adres ontbreekt of is langer dan 512 tekens', oorzaak: 'ongeldig_adres' };
+  let u: URL;
+  try { u = new URL(s); } catch { return { code: 'CIMD_ADRES', detail: 'ongeldig URL-adres', oorzaak: 'ongeldig_adres' }; }
+  if (u.protocol !== 'https:') return { code: 'CIMD_ADRES', detail: 'alleen https-adressen zijn toegestaan', oorzaak: 'ongeldig_adres' };
+  if (isIpHost(u.hostname)) return { code: 'CIMD_SSRF_GEBLOKKEERD', detail: 'IP-letterlijk adres als host is geblokkeerd', oorzaak: 'ip_letterlijk_geblokkeerd' };
+  if (u.username || u.password) return { code: 'CIMD_ADRES', detail: 'inloggegevens in het adres zijn verboden', oorzaak: 'ongeldig_adres' };
+  if (u.hash || s.includes('#')) return { code: 'CIMD_ADRES', detail: 'fragment in het adres is verboden', oorzaak: 'ongeldig_adres' };
+  if (u.port !== '' && u.port !== '443') return { code: 'CIMD_ADRES', detail: 'alleen standaardpoort 443 is toegestaan', oorzaak: 'ongeldig_adres' };
+  if (!u.pathname || u.pathname === '/') return { code: 'CIMD_ADRES', detail: 'pad naar het metadatadocument ontbreekt', oorzaak: 'ongeldig_adres' };
+  return { code: 'CIMD_ADRES', detail: 'ongeldig CIMD-adres', oorzaak: 'ongeldig_adres' };
+}
 
 export type Ophaler = (url: string, totaalMs?: number) => Promise<{ status: number; contentType: string; body: string; cacheControl: string }>;
 
@@ -101,30 +171,35 @@ export const httpsOphaler: Ophaler = (url, totaalMs = TIMEOUT_MS) => _httpsHalen
 export const _httpsHalen = (url: string, totaalMs: number, lookup: typeof veiligeLookup): ReturnType<Ophaler> => new Promise((resolve, reject) => {
   // SEC-002 (slot m, NET-1): ook hier (verdediging in de diepte) geen IP-letterlijk adres — daarvoor roept Node veiligeLookup niet aan.
   let host = '';
-  try { host = new URL(url).hostname; } catch { return reject(new CimdFoutmelding('CIMD_ADRES')); }
-  if (isIpHost(host)) return reject(new CimdFoutmelding('CIMD_SSRF_GEBLOKKEERD'));
+  try { host = new URL(url).hostname; } catch { return reject(new CimdFoutmelding('CIMD_ADRES', 'ongeldig URL-adres', 'ongeldig_adres')); }
+  if (isIpHost(host)) return reject(new CimdFoutmelding('CIMD_SSRF_GEBLOKKEERD', 'IP-letterlijk adres als host is geblokkeerd', 'ip_letterlijk_geblokkeerd'));
   // SEC-002 (slot m, MR-4/NET-2/MRG-04): `timeout` van https.get is alleen een NIETS-DOEN-tijd van de socket; elke druppel van één
   // byte zet die opnieuw. Daarom een harde klok voor het hele verzoek (verbinden, TLS, kop en lichaam samen).
   let klaar = false;
   const afronden = () => { klaar = true; clearTimeout(klok); };
-  const klok = setTimeout(() => { if (!klaar) req.destroy(new CimdFoutmelding('CIMD_NETWERK', 'tijdslimiet')); }, totaalMs);
+  const klok = setTimeout(() => { if (!klaar) req.destroy(new CimdFoutmelding('CIMD_NETWERK', 'tijdslimiet', 'tijdslimiet')); }, totaalMs);
   klok.unref?.();
   const req = https.get(url, {
     lookup: lookup as unknown as typeof dns.lookup, timeout: TIMEOUT_MS,
     headers: { Accept: 'application/json', 'User-Agent': 'mijn-ruimte-mcp/1 (client-metadata)' },
   }, (res) => {
     const status = res.statusCode ?? 0;
-    if (status >= 300 && status < 400) { afronden(); res.resume(); return reject(new CimdFoutmelding('CIMD_STATUS', `omleiding ${status} wordt niet gevolgd`)); }
+    if (status >= 300 && status < 400) { afronden(); res.resume(); return reject(new CimdFoutmelding('CIMD_STATUS', `omleiding ${status} wordt niet gevolgd`, 'http_omleiding_geweigerd')); }
     let n = 0; const delen: Buffer[] = [];
-    res.on('data', (d: Buffer) => { n += d.length; if (n > MAX_BYTES) { req.destroy(new CimdFoutmelding('CIMD_TE_GROOT')); return; } delen.push(d); });
+    res.on('data', (d: Buffer) => { n += d.length; if (n > MAX_BYTES) { req.destroy(new CimdFoutmelding('CIMD_TE_GROOT', 'document groter dan 16 KB', 'antwoord_te_groot')); return; } delen.push(d); });
     res.on('end', () => { afronden(); resolve({ status, contentType: String(res.headers['content-type'] || ''), body: Buffer.concat(delen).toString('utf8'), cacheControl: String(res.headers['cache-control'] || '') }); });
-    res.on('error', (e) => { afronden(); reject(e instanceof CimdFoutmelding ? e : new CimdFoutmelding('CIMD_NETWERK', (e as NodeJS.ErrnoException).code || 'res')); });
+    res.on('error', (e) => { afronden(); reject(e instanceof CimdFoutmelding ? e : new CimdFoutmelding('CIMD_NETWERK', (e as NodeJS.ErrnoException).code || 'res', 'netwerkfout')); });
   });
-  req.on('timeout', () => req.destroy(new CimdFoutmelding('CIMD_NETWERK', 'tijdslimiet')));
-  req.on('error', (e: NodeJS.ErrnoException) => { afronden(); reject(e instanceof CimdFoutmelding ? e : e.code === 'CIMD_SSRF_GEBLOKKEERD' ? new CimdFoutmelding('CIMD_SSRF_GEBLOKKEERD') : new CimdFoutmelding('CIMD_NETWERK', e.code || e.message)); });
+  req.on('timeout', () => req.destroy(new CimdFoutmelding('CIMD_NETWERK', 'tijdslimiet', 'tijdslimiet')));
+  req.on('error', (e: NodeJS.ErrnoException) => { afronden(); reject(e instanceof CimdFoutmelding ? e : e.code === 'CIMD_SSRF_GEBLOKKEERD' ? new CimdFoutmelding('CIMD_SSRF_GEBLOKKEERD', 'niet-publiek IP-adres in DNS-antwoord', 'ssrf_niet_publiek_ip') : new CimdFoutmelding('CIMD_NETWERK', e.code || e.message, 'netwerkfout')); });
 });
 
-export type CimdKlant = { client_id: string; client_name: string; redirect_uris: string[] };
+export type CimdKlant = {
+  client_id: string;
+  client_name: string;
+  redirect_uris: string[];
+  token_endpoint_auth_method: 'none';
+};
 export type CimdRegels = {
   /** dezelfde controle als DCR (mcp-connector.redirectUriAllowed) */ redirectToegestaan: (uri: string) => boolean;
   /** dezelfde naamcontrole als DCR (SEC-001-10): null = goed, anders de foutreden */ naamFout: (naam: string, uris: string[]) => string | null;
@@ -136,21 +211,63 @@ export type CimdRegels = {
   /** wordt aangeroepen als zo'n verouderde cachewaarde is gebruikt (voor het logboek) */ bijVerouderd?: () => void;
 };
 
-/** Controleer een opgehaald document (zuiver). Gooit CimdFoutmelding('CIMD_ONGELDIG', reden). */
+const isNietLegeTekenreeksLijst = (v: unknown, max = 16): v is string[] =>
+  Array.isArray(v) && v.length > 0 && v.length <= max && v.every((x) => typeof x === 'string' && x.trim().length > 0);
+
+/** Controleer een opgehaald document (zuiver, SEP-991 + SEP-3149). Gooit CimdFoutmelding('CIMD_ONGELDIG', reden, oorzaak). */
 export function valideerCimd(doc: unknown, id: string, regels: CimdRegels): CimdKlant {
-  const fout = (r: string) => { throw new CimdFoutmelding('CIMD_ONGELDIG', r); };
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) fout('geen JSON-object');
+  function fout(r: string, oorzaak: CimdOorzaak): never { throw new CimdFoutmelding('CIMD_ONGELDIG', r, oorzaak); }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) fout('geen JSON-object', 'geen_json_object');
   const d = doc as Record<string, unknown>;
-  if (d.client_id !== id) fout('client_id wijkt af van het adres van het document');
+  if (d.client_id !== id) fout('client_id wijkt af van het adres van het document', 'client_id_afwijkend');
+  if (d.client_secret !== undefined || d.client_secret_expires_at !== undefined) {
+    fout('client_secret is niet toegestaan in een publiek metadatadocument', 'client_secret_verboden');
+  }
   const naam = typeof d.client_name === 'string' ? d.client_name.trim() : '';
-  if (!naam) fout('client_name ontbreekt');
+  if (!naam) fout('client_name ontbreekt', 'client_name_ontbreekt');
   const uris = d.redirect_uris;
-  if (!Array.isArray(uris) || !uris.length || uris.length > 5 || !uris.every((u) => typeof u === 'string' && regels.redirectToegestaan(u))) fout('redirect_uris ontbreekt of bevat een niet-toegestaan adres');
+  if (!Array.isArray(uris) || !uris.length || uris.length > 5 || !uris.every((u) => typeof u === 'string' && regels.redirectToegestaan(u))) {
+    fout('redirect_uris ontbreekt of bevat een niet-toegestaan adres', 'redirect_uris_ongeldig');
+  }
+  // CIMD-001 · SEP-3149: een statisch metadatadocument (zoals ChatGPT https://chatgpt.com/oauth/client.json) mag meerdere methoden
+  // aanbieden in `token_endpoint_auth_methods_supported` (bv. ["none", "private_key_jwt"]) naast een voorkeursveld
+  // `token_endpoint_auth_method` ("private_key_jwt"). Onze autorisatieserver ondersteunt uitsluitend publieke klanten ("none") met
+  // verplichte PKCE S256: staat `token_endpoint_auth_methods_supported` erin, dan onderhandelen we "none" zodra die in de lijst staat.
+  // Zonder die lijst blijft het oude formaat gelden (`token_endpoint_auth_method` ontbreekt of is "none").
+  const methoden = d.token_endpoint_auth_methods_supported;
   const methode = d.token_endpoint_auth_method;
-  if (methode !== undefined && methode !== 'none') fout('alleen token_endpoint_auth_method "none" (publieke klant)');
+  if (methoden !== undefined) {
+    if (!isNietLegeTekenreeksLijst(methoden)) {
+      fout('token_endpoint_auth_methods_supported moet een niet-lege lijst van tekenreeksen zijn', 'auth_methoden_ongeldig');
+    }
+    if (methode !== undefined && (typeof methode !== 'string' || !methode.trim())) {
+      fout('token_endpoint_auth_method moet een niet-lege tekenreeks zijn', 'auth_methode_ongeldig');
+    }
+    if (!methoden.includes('none')) {
+      fout('token_endpoint_auth_methods_supported bevat geen ondersteunde methode "none" (publieke klant)', 'auth_methode_niet_ondersteund');
+    }
+  } else if (methode !== undefined && methode !== 'none') {
+    fout('alleen token_endpoint_auth_method "none" (publieke klant)', 'auth_methode_niet_ondersteund');
+  }
+  if (d.grant_types !== undefined) {
+    if (!isNietLegeTekenreeksLijst(d.grant_types)) {
+      fout('grant_types moet een niet-lege lijst van tekenreeksen zijn', 'grant_types_ongeldig');
+    }
+    if (!d.grant_types.includes('authorization_code')) {
+      fout('grant_types moet "authorization_code" bevatten', 'grant_types_zonder_authorization_code');
+    }
+  }
+  if (d.response_types !== undefined) {
+    if (!isNietLegeTekenreeksLijst(d.response_types)) {
+      fout('response_types moet een niet-lege lijst van tekenreeksen zijn', 'response_types_ongeldig');
+    }
+    if (!d.response_types.includes('code')) {
+      fout('response_types moet "code" bevatten', 'response_types_zonder_code');
+    }
+  }
   const nf = regels.naamFout(naam.slice(0, 80), uris as string[]);
-  if (nf) fout(nf);
-  return { client_id: id, client_name: naam.slice(0, 80), redirect_uris: uris as string[] };
+  if (nf) fout(nf, 'client_name_afgewezen');
+  return { client_id: id, client_name: naam.slice(0, 80), redirect_uris: uris as string[], token_endpoint_auth_method: 'none' };
 }
 
 /** Cache-Control: max-age → bewaartijd, begrensd op [1 min, 24 u]; no-store/no-cache → minimum. */
@@ -162,6 +279,7 @@ export function bewaarTijd(cacheControl: string): number {
   return Math.min(TTL_MAX, Math.max(TTL_MIN, Number(m[1]) * 1000));
 }
 
+export const CACHE_MAX = 500;
 const cache = new Map<string, { klant: CimdKlant; tot: number }>();
 // SEC-002 (slot m, MR-3/NET-2/MRG-04): ook mislukkingen kort onthouden (anders wordt hetzelfde slechte adres bij elke authorize opnieuw
 // opgehaald), gelijktijdige verzoeken voor hetzelfde adres samenvoegen, en een plafond op het aantal tegelijk lopende ophalingen.
@@ -169,51 +287,91 @@ const NEG_TTL_MS = 60 * 1000;
 export const MAX_GELIJKTIJDIG = 8;
 /** Hoe lang na het verlopen een cachewaarde van een bekende klant nog mag dienen als het plafond vol is (slot m2). */
 export const VEROUDERD_MAX_MS = TTL_MAX;
-const mislukt = new Map<string, { code: CimdFout; detail: string; tot: number }>();
+const mislukt = new Map<string, { code: CimdFout; detail: string; oorzaak?: CimdOorzaak; tot: number }>();
 const onderweg = new Map<string, Promise<CimdKlant>>();
 let lopend = 0;
 export const _legeCimdCache = () => { cache.clear(); mislukt.clear(); onderweg.clear(); lopend = 0; };
-/** Voor tests en de stand: hoeveel ophalingen lopen er nu. */
+/** Voor tests en de stand: hoeveel ophalingen lopen er nu en hoeveel ingangen er in de positieve/negatieve opslag staan. */
 export const cimdLopend = () => lopend;
+export const _cimdCacheStand = () => ({ positief: cache.size, negatief: mislukt.size, lopend });
+
+const klantVoldoetAanRegels = (klant: CimdKlant, regels: CimdRegels): boolean =>
+  klant.redirect_uris.every((u) => regels.redirectToegestaan(u)) && !regels.naamFout(klant.client_name, klant.redirect_uris);
+
+function ruimPositieveCacheOp(nu: number): void {
+  if (cache.size <= CACHE_MAX) return;
+  for (const [k, v] of cache) if (nu - v.tot > VEROUDERD_MAX_MS) cache.delete(k);
+  if (cache.size > CACHE_MAX) for (const [k, v] of cache) if (v.tot <= nu) cache.delete(k);
+  while (cache.size > CACHE_MAX) {
+    const k = cache.keys().next().value;
+    if (k === undefined) break;
+    cache.delete(k);
+  }
+}
+
+function ruimNegatieveCacheOp(nu: number): void {
+  if (mislukt.size <= CACHE_MAX) return;
+  for (const [k, v] of mislukt) if (v.tot <= nu) mislukt.delete(k);
+  while (mislukt.size > CACHE_MAX) {
+    const k = mislukt.keys().next().value;
+    if (k === undefined) break;
+    mislukt.delete(k);
+  }
+}
 
 async function haalEnControleer(id: string, regels: CimdRegels, ophaler: Ophaler, nu: number): Promise<CimdKlant> {
   const r = await ophaler(id);
-  if (r.status !== 200) throw new CimdFoutmelding('CIMD_STATUS', String(r.status));
-  if (!/^application\/([a-z.+-]*\+)?json\b/i.test(r.contentType.trim())) throw new CimdFoutmelding('CIMD_GEEN_JSON', r.contentType.slice(0, 60));
-  if (Buffer.byteLength(r.body) > MAX_BYTES) throw new CimdFoutmelding('CIMD_TE_GROOT');
+  if (r.status !== 200) throw new CimdFoutmelding('CIMD_STATUS', String(r.status), r.status >= 300 && r.status < 400 ? 'http_omleiding_geweigerd' : 'http_status_niet_200');
+  if (!/^application\/([a-z.+-]*\+)?json\b/i.test(r.contentType.trim())) throw new CimdFoutmelding('CIMD_GEEN_JSON', r.contentType.slice(0, 60), 'geen_json_inhoudstype');
+  if (Buffer.byteLength(r.body) > MAX_BYTES) throw new CimdFoutmelding('CIMD_TE_GROOT', 'document groter dan 16 KB', 'antwoord_te_groot');
   let doc: unknown;
-  try { doc = JSON.parse(r.body); } catch { throw new CimdFoutmelding('CIMD_GEEN_JSON', 'ongeldige JSON'); }
+  try { doc = JSON.parse(r.body); } catch { throw new CimdFoutmelding('CIMD_GEEN_JSON', 'ongeldige JSON', 'ongeldige_json'); }
   const klant = valideerCimd(doc, id, regels);
+  mislukt.delete(id);
+  cache.delete(id);
   cache.set(id, { klant, tot: nu + bewaarTijd(r.cacheControl) });
-  if (cache.size > 500) for (const [k, v] of cache) if (v.tot <= nu) cache.delete(k);
+  ruimPositieveCacheOp(nu);
   return klant;
 }
 
 /** Haal en controleer het document (met cache). Gooit CimdFoutmelding. */
 export async function cimdKlant(id: string, regels: CimdRegels, ophaler: Ophaler = httpsOphaler, nu = Date.now()): Promise<CimdKlant> {
-  if (!cimdAan()) throw new CimdFoutmelding('CIMD_UIT');
-  if (!isCimdClientId(id)) throw new CimdFoutmelding('CIMD_ADRES');
+  if (!cimdAan()) throw new CimdFoutmelding('CIMD_UIT', 'CIMD staat uit (MCP_CIMD=uit)', 'cimd_uitgeschakeld');
+  if (!isCimdClientId(id)) {
+    const diag = diagnoseCimdAdres(id);
+    throw new CimdFoutmelding(diag.code, diag.detail, diag.oorzaak);
+  }
   const c = cache.get(id);
-  if (c && c.tot > nu) return c.klant;
+  if (c && c.tot > nu) {
+    if (klantVoldoetAanRegels(c.klant, regels)) return c.klant;
+    cache.delete(id);
+  }
   const m = mislukt.get(id);
-  if (m && m.tot > nu) throw new CimdFoutmelding(m.code, m.detail);
+  if (m) {
+    if (m.tot > nu) throw new CimdFoutmelding(m.code, m.detail, m.oorzaak);
+    mislukt.delete(id);
+  }
   const al = onderweg.get(id);
   if (al) return al;
   if (lopend >= MAX_GELIJKTIJDIG) {
     // SEC-002 (slot m2): het plafond is vol. Een bekende klant (rij in de tabel) met een verlopen cachewaarde van hoogstens
     // VEROUDERD_MAX_MS oud krijgt die waarde — opnieuw getoetst aan de huidige regels; anders eerlijk «server bezet» (niet «dit adres»).
-    if (regels.verouderdBijDrukte && c && nu - c.tot <= VEROUDERD_MAX_MS && c.klant.redirect_uris.every((u) => regels.redirectToegestaan(u)) && !regels.naamFout(c.klant.client_name, c.klant.redirect_uris)) {
+    const huidig = cache.get(id);
+    if (regels.verouderdBijDrukte && huidig && nu - huidig.tot <= VEROUDERD_MAX_MS && klantVoldoetAanRegels(huidig.klant, regels)) {
       regels.bijVerouderd?.();
-      return c.klant;
+      return huidig.klant;
     }
-    throw new CimdFoutmelding('CIMD_BEZET', 'te veel gelijktijdige ophalingen op de server');
+    throw new CimdFoutmelding('CIMD_BEZET', 'te veel gelijktijdige ophalingen op de server', 'server_bezet');
   }
   lopend++;
   const p = haalEnControleer(id, regels, ophaler, nu).catch((e: unknown) => {
-    const f = e instanceof CimdFoutmelding ? e : new CimdFoutmelding('CIMD_NETWERK', String((e as Error)?.message ?? e).slice(0, 80));
+    const f = e instanceof CimdFoutmelding ? e : new CimdFoutmelding('CIMD_NETWERK', String((e as Error)?.message ?? e).slice(0, 80), 'netwerkfout');
+    // Als het externe metadatadocument zelf ongeldig is geworden, mag een oudere positieve cachewaarde ook bij drukte niet meer dienen.
+    if (f.code === 'CIMD_ONGELDIG') cache.delete(id);
     const detail = f.message.startsWith(`${f.code}: `) ? f.message.slice(f.code.length + 2) : '';
-    mislukt.set(id, { code: f.code, detail, tot: nu + NEG_TTL_MS });
-    if (mislukt.size > 500) { for (const [k, v] of mislukt) if (v.tot <= nu) mislukt.delete(k); while (mislukt.size > 500) { const k = mislukt.keys().next().value; if (k === undefined) break; mislukt.delete(k); } }
+    mislukt.delete(id);
+    mislukt.set(id, { code: f.code, detail, oorzaak: f.oorzaak, tot: nu + NEG_TTL_MS });
+    ruimNegatieveCacheOp(nu);
     throw f;
   }).finally(() => { lopend--; onderweg.delete(id); });
   onderweg.set(id, p);

@@ -29,7 +29,7 @@ import { callTool, listTools, resolveAlias, taalVanGebruiker, V2_ALLEEN, vertaal
 import type { ToolTaal } from '../shared/hulpmiddel-teksten';
 import { SERVICE_HOSTS } from './uitrol-identiteit';
 import * as st from './mcp-connector-opslag';
-import { CimdFoutmelding, cimdAan, cimdKlant, isCimdClientId, type Ophaler } from './mcp-cimd';
+import { CimdFoutmelding, cimdAan, cimdKlant, diagnoseCimdAdres, isCimdClientId, veiligeCimdUrlVoorLog, type CimdOorzaak, type Ophaler } from './mcp-cimd';
 import { eenKeerPer } from './beheer-journaal';
 import { UITROL_TOOLS, UITROL_TOOL_NAMEN, UitrolFout, heeftVoorbereiderGrant, isGoedkeurPoging, voerUitrolToolUit, type Onderwerp } from './uitrol-goedkeuring';
 import { BEHEER_ALLEEN_V2, BEHEER_TOOL_NAMEN, voerBeheerToolUit } from './ai-beheer-hulpmiddelen';
@@ -117,7 +117,7 @@ export const authorizationServerMetadata = () => respond(200, {
   response_types_supported: ['code'],
   grant_types_supported: ['authorization_code', 'refresh_token'],
   code_challenge_methods_supported: ['S256'],
-  token_endpoint_auth_methods_supported: ['none'], // Claude is een publieke client
+  token_endpoint_auth_methods_supported: ['none'], // publieke OAuth 2.1-klanten met verplichte PKCE S256 (ook CIMD SEP-3149, geen private_key_jwt)
   revocation_endpoint: `${ISSUER}/revoke`,
   revocation_endpoint_auth_methods_supported: ['none'],
   scopes_supported: [SCOPE],
@@ -171,13 +171,24 @@ const cimdPerIp = new Map<string, number>();
  * controleren (backend/mcp-cimd.ts) en in dezelfde tabel bewaren, zodat token, verversen, intrekken en de lijst van verbindingen
  * precies zo werken als bij DCR. Een fout geeft { fout } (nooit een omleiding: de redirect_uri is dan niet gecontroleerd).
  */
-export async function klantVoorId(clientId: string, ip = '', ophaler?: Ophaler): Promise<{ client_id: string; client_name: string; redirect_uris: string[] } | { fout: string } | null> {
+export async function klantVoorId(
+  clientId: string,
+  ip = '',
+  ophaler?: Ophaler,
+  context?: { resource?: string | null },
+): Promise<{ client_id: string; client_name: string; redirect_uris: string[]; token_endpoint_auth_method?: 'none' } | { fout: string } | null> {
   if (!clientId) return null;
   await verversAntigravityVlag();
-  if (!isCimdClientId(clientId)) return st.getClient(clientId);
+  const lijktUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(clientId);
+  if (!isCimdClientId(clientId) && !lijktUrl) return st.getClient(clientId);
   const ipSleutel = ip ? limietSleutel(ip) : '';
   let geteld = false;
   try {
+    if (!cimdAan()) throw new CimdFoutmelding('CIMD_UIT', 'CIMD staat uit (MCP_CIMD=uit)', 'cimd_uitgeschakeld');
+    if (!isCimdClientId(clientId)) {
+      const diag = diagnoseCimdAdres(clientId);
+      throw new CimdFoutmelding(diag.code, diag.detail, diag.oorzaak);
+    }
     // SEC-002 (slot m, MR-3/MRG-02/NET-3): een NIEUW documentadres is een nieuwe rij in app.mcp_oauth_clients — dezelfde grenzen als
     // DCR (registerClient): plafond per IP (/64) per etmaal en het totale plafond maxClients (eerst verdringen, dan pas weigeren).
     // Dit gebeurt VÓÓR het ophalen, zodat ook het uitgaande verkeer begrensd is. Een bestaande rij (al eens goedgekeurd) telt niet.
@@ -187,25 +198,28 @@ export async function klantVoorId(clientId: string, ip = '', ophaler?: Ophaler):
     // gelijktijdige authorize-verzoeken van één IP allemaal langs de controle voordat er één de teller verhoogt (wedloop).
     // De finally hieronder verlaagt de teller weer, ook bij een weigering door de daglimiet of maxClients.
     if (ipSleutel) {
-      if (!bestaand && (cimdPerIp.get(ipSleutel) ?? 0) >= CIMD_PER_IP_TEGELIJK) throw new CimdFoutmelding('CIMD_LIMIET', 'te veel gelijktijdige ophalingen vanaf dit adres');
+      if (!bestaand && (cimdPerIp.get(ipSleutel) ?? 0) >= CIMD_PER_IP_TEGELIJK) throw new CimdFoutmelding('CIMD_LIMIET', 'te veel gelijktijdige ophalingen vanaf dit adres', 'limiet_per_ip');
       cimdPerIp.set(ipSleutel, (cimdPerIp.get(ipSleutel) ?? 0) + 1); geteld = true;
     }
     if (!bestaand) {
       if (ipSleutel) {
         const dag = await rateLimit(`mcp-register-dag:${ipSleutel}`, st.LIMITS.maxRegistratiesPerIpPerDag, 86400, { failClosed: true });
-        if (!dag.ok) throw new CimdFoutmelding('CIMD_LIMIET', 'te veel registraties vanaf dit adres');
+        if (!dag.ok) throw new CimdFoutmelding('CIMD_LIMIET', 'te veel registraties vanaf dit adres', 'limiet_per_ip');
       }
       if ((await st.countClients()) >= st.LIMITS.maxClients) {
         await st.purgeStale({ vol: true });
-        if ((await st.countClients()) >= st.LIMITS.maxClients) throw new CimdFoutmelding('CIMD_VOL');
+        if ((await st.countClients()) >= st.LIMITS.maxClients) throw new CimdFoutmelding('CIMD_VOL', 'klantenplafond bereikt', 'klantenplafond_vol');
       }
     }
     // SEC-002 (slot m2): een bekende klant (rij in de tabel) valt bij een vol procesplafond terug op een verlopen cachewaarde
     // (zie CimdRegels.verouderdBijDrukte); een nieuwe klant krijgt dan CIMD_BEZET. Gebruik van zo'n waarde gaat naar het logboek.
     let verouderd = false;
     const k = await cimdKlant(clientId, { redirectToegestaan: redirectUriAllowed, naamFout: klantNaamFout, verouderdBijDrukte: !!bestaand, bijVerouderd: () => { verouderd = true; } }, ophaler);
-    if (verouderd && eenKeerPer(`mcp.cimd:verouderd:${clientId.slice(0, 200)}`)) {
-      await auditToevoegen({ ownerId: null, actorId: null, action: 'owner.mcp.cimd.verouderd', type: 'ai', result: 'success', service: 'mcp', details: { client: clientId.slice(0, 200), reden: 'plafond vol: verlopen cachewaarde van een bekende klant gebruikt' } }).catch(() => undefined);
+    if (verouderd) {
+      const veilig = veiligeCimdUrlVoorLog(clientId);
+      if (eenKeerPer(`mcp.cimd:verouderd:${veilig.adres}`)) {
+        await auditToevoegen({ ownerId: null, actorId: null, action: 'owner.mcp.cimd.verouderd', type: 'ai', result: 'success', service: 'mcp', details: { client: veilig.adres, ...(veilig.host ? { host: veilig.host } : {}), reden: 'plafond vol: verlopen cachewaarde van een bekende klant gebruikt' } }).catch(() => undefined);
+      }
     }
     // Alleen schrijven als er iets veranderd is (niet bij elke authorize een UPDATE).
     const zelfde = bestaand && bestaand.client_name === k.client_name && JSON.stringify(bestaand.redirect_uris ?? []) === JSON.stringify(k.redirect_uris);
@@ -213,10 +227,38 @@ export async function klantVoorId(clientId: string, ip = '', ophaler?: Ophaler):
     return k;
   } catch (e) {
     const code = e instanceof CimdFoutmelding ? e.code : 'CIMD_NETWERK';
-    // Gedempt per adres: een aanvaller die steeds hetzelfde slechte document aanbiedt, vult het logboek niet.
-    // Grensweigeringen gedempt per IP (/64) — anders schrijft elk nieuw adres van een aanvaller een eigen regel.
-    const dempSleutel = code === 'CIMD_LIMIET' || code === 'CIMD_BEZET' || code === 'CIMD_VOL' ?`mcp.cimd:${code}:${ipSleutel || '-'}` : `mcp.cimd:${clientId.slice(0, 200)}:${code}`;
-    if (eenKeerPer(dempSleutel)) await auditToevoegen({ ownerId: null, actorId: null, action: 'owner.mcp.cimd.denied', type: 'ai', result: 'denied', service: 'mcp', details: { client: clientId.slice(0, 200), code, reden: String((e as Error).message).slice(0, 200) } }).catch(() => undefined);
+    const oorzaak: CimdOorzaak = e instanceof CimdFoutmelding && e.oorzaak ? e.oorzaak : (code === 'CIMD_NETWERK' ? 'netwerkfout' : 'ongeldig_adres');
+    const veilig = veiligeCimdUrlVoorLog(clientId);
+    const agent = context?.resource ? slugUitResource(context.resource) : null;
+    // Zekerstellen dat foutteksten nooit ruwe zoekparameters of inloggegevens uit een URL herhalen.
+    const ruweReden = String((e as Error)?.message ?? code).replace(/https?:\/\/\S+/gi, (u) => veiligeCimdUrlVoorLog(u).adres);
+    // Gedempt per geschoond adres + oorzaak; weigeringen vóór of door de IP-daglimiet (CIMD_LIMIET, CIMD_BEZET, CIMD_VOL, CIMD_UIT,
+    // CIMD_ADRES, CIMD_SSRF_GEBLOKKEERD) worden per IP (/64) gedempt zodat één afzender met willekeurige ongeldige of interne URL's
+    // nooit app.audit kan overspoelen.
+    const dempSleutel = code === 'CIMD_LIMIET' || code === 'CIMD_BEZET' || code === 'CIMD_VOL'
+      ? `mcp.cimd:${code}:${ipSleutel || '-'}`
+      : code === 'CIMD_UIT' || code === 'CIMD_ADRES' || code === 'CIMD_SSRF_GEBLOKKEERD'
+        ? `mcp.cimd:${code}:${oorzaak}:${ipSleutel || veilig.adres}`
+        : `mcp.cimd:${veilig.adres}:${code}:${oorzaak}`;
+    if (eenKeerPer(dempSleutel)) {
+      await auditToevoegen({
+        ownerId: null,
+        actorId: null,
+        action: 'owner.mcp.cimd.denied',
+        type: 'ai',
+        result: 'denied',
+        service: 'mcp',
+        details: {
+          client: veilig.adres,
+          ...(veilig.host ? { host: veilig.host } : {}),
+          ...(veilig.heeftQuery ? { heeftQuery: true } : {}),
+          code,
+          oorzaak,
+          reden: ruweReden.slice(0, 200),
+          ...(agent ? { agent } : {}),
+        },
+      }).catch(() => undefined);
+    }
     return { fout: code };
   } finally {
     if (geteld) { const n = (cimdPerIp.get(ipSleutel) ?? 1) - 1; if (n <= 0) cimdPerIp.delete(ipSleutel); else cimdPerIp.set(ipSleutel, n); }
@@ -277,8 +319,8 @@ export async function registerClient(rawBody: string, ip = ''): Promise<RouterRe
 
 // ---------------- autorisatie: Claude stuurt de gebruiker hierheen ----------------
 
-export async function authorize(query: Record<string, string>, ip = ''): Promise<RouterResponse> {
-  const gevonden = await klantVoorId(query.client_id || '', ip);
+export async function authorize(query: Record<string, string>, ip = '', ophaler?: Ophaler): Promise<RouterResponse> {
+  const gevonden = await klantVoorId(query.client_id || '', ip, ophaler, { resource: query.resource });
   const redirectUri = query.redirect_uri || '';
   // Bij een onbekende client of ongeldige redirect nooit redirecten: dat zou een open redirect zijn.
   // SEC-002 (slot m): grensweigeringen eerlijk benoemen (tweetalig, met wat te doen), net als DCR (429/503).
@@ -446,16 +488,37 @@ const tokenResponse = (access: string, refresh: string, scope: string, duur: str
   access_token: access, token_type: 'Bearer', expires_in: st.levensduur(duur).accessSec, refresh_token: refresh, scope,
 }, { Pragma: 'no-cache' });
 
+/** Parseert zowel application/x-www-form-urlencoded als JSON-objecten voor publieke OAuth-eindpunten (/token en /revoke). */
+function parseOAuthBody(rawBody: string): URLSearchParams | null {
+  try {
+    const getrimd = rawBody.trim();
+    if (!getrimd.startsWith('{')) return new URLSearchParams(rawBody);
+    const parsed = JSON.parse(getrimd);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return new URLSearchParams(
+      Object.entries(parsed as Record<string, unknown>)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([k, v]): [string, string] => [k, String(v)]),
+    );
+  } catch {
+    return null;
+  }
+}
+
 export async function token(rawBody: string): Promise<RouterResponse> {
-  // Claude stuurt application/x-www-form-urlencoded; JSON accepteren we ook (sommige clients doen dat).
-  let p: URLSearchParams;
-  try { p = rawBody.trim().startsWith('{') ? new URLSearchParams(Object.entries(JSON.parse(rawBody) as Record<string, unknown>).map(([k, v]): [string, string] => [k, String(v)])) : new URLSearchParams(rawBody); }
-  catch { return tokenError(400, 'invalid_request', 'Ongeldige body'); }
+  // Claude en ChatGPT sturen application/x-www-form-urlencoded; JSON accepteren we ook (sommige klanten doen dat).
+  const p = parseOAuthBody(rawBody);
+  if (!p) return tokenError(400, 'invalid_request', 'Ongeldige body');
 
   const clientId = p.get('client_id') || '';
   const client = clientId ? await st.getClient(clientId) : null;
   if (!client) return tokenError(401, 'invalid_client', 'Onbekende client');
   const grant = p.get('grant_type');
+  const gevraagdeResource = (p.get('resource') || '').trim();
+  const gevraagdeAgent = gevraagdeResource ? slugUitResource(gevraagdeResource) : null;
+  if (gevraagdeResource && !gevraagdeAgent && gevraagdeResource.replace(/\/+$/, '') !== RESOURCE) {
+    return tokenError(400, 'invalid_target', 'Onbekende resource');
+  }
 
   if (grant === 'authorization_code') {
     const code = p.get('code') || '', verifier = p.get('code_verifier') || '', redirectUri = p.get('redirect_uri') || '';
@@ -465,6 +528,9 @@ export async function token(rawBody: string): Promise<RouterResponse> {
     if (!row || row.user_id === null || row.client_id !== client.client_id || row.redirect_uri !== redirectUri || !pkceMatches(verifier, row.code_challenge)) {
       return tokenError(400, 'invalid_grant', 'Code ongeldig, verlopen of al gebruikt');
     }
+    if (gevraagdeResource && (row.agent ?? null) !== gevraagdeAgent) {
+      return tokenError(400, 'invalid_target', 'Resource wijkt af van het autorisatieverzoek');
+    }
     return issue(row.user_id, client.client_id, client.client_name, row.scope, row.duur, row.ruimte, (row.agent ?? null) as AgentSlug | null, row.v2_keuze ?? null);
   }
 
@@ -472,7 +538,8 @@ export async function token(rawBody: string): Promise<RouterResponse> {
     const refresh = p.get('refresh_token') || '';
     if (!refresh) return tokenError(400, 'invalid_request', 'refresh_token ontbreekt');
     const access = `mcpa_${randomToken(32)}`, newRefresh = `mcpr_${randomToken(32)}`;
-    const rotated = await st.rotateRefresh(client.client_id, sha256(refresh), sha256(newRefresh), sha256(access));
+    const rotated = await st.rotateRefresh(client.client_id, sha256(refresh), sha256(newRefresh), sha256(access), gevraagdeResource ? { agent: gevraagdeAgent } : undefined);
+    if (rotated && 'fout' in rotated) return tokenError(400, 'invalid_target', 'Resource wijkt af van de koppeling');
     if (rotated) { try { await grantRoteren(String(rotated.id), refresh, { toegang: access, vernieuw: newRefresh }); } catch (err) { console.error('[sleutelkluis] grant-omslag roteren mislukt:', (err as Error).message); } }
     if (!rotated) {
       // Hergebruik van een geroteerd token: grant intrekken (en in het journaal, met reden).
@@ -492,7 +559,8 @@ export async function token(rawBody: string): Promise<RouterResponse> {
 
 /** Altijd 200 voor een bekende client, ook als het token onbekend is (RFC 7009 §2.2): zo valt niets te raden. */
 export async function revoke(rawBody: string): Promise<RouterResponse> {
-  const p = new URLSearchParams(rawBody);
+  const p = parseOAuthBody(rawBody);
+  if (!p) return tokenError(400, 'invalid_request', 'Ongeldige body');
   const client = p.get('client_id') ? await st.getClient(p.get('client_id') as string) : null;
   if (!client) return tokenError(401, 'invalid_client', 'Onbekende client');
   const value = p.get('token') || '';

@@ -58,9 +58,12 @@ export async function getClient(clientId: string): Promise<{ client_id: string; 
 /** Oude clients zonder tokens opruimen: DCR maakt bij elke nieuwe verbinding een client aan. */
 export async function purgeStale(opties: { vol?: boolean } = {}): Promise<void> {
   await q(`DELETE FROM app.mcp_oauth_auth WHERE expires_at < now() - interval '1 hour'`);
+  // CIMD-001: een vast CIMD-adres (bv. https://chatgpt.com/oauth/client.json) heeft een oude created_at en kan net een nieuw
+  // autorisatieverzoek (app.mcp_oauth_auth, ON DELETE CASCADE) hebben lopen terwijl een eerdere koppeling al is ingetrokken.
   await q(`DELETE FROM app.mcp_oauth_clients c
             WHERE c.created_at < now() - interval '1 day'
-              AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.client_id = c.client_id AND t.revoked_at IS NULL)`);
+              AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.client_id = c.client_id AND t.revoked_at IS NULL)
+              AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_auth a WHERE a.client_id = c.client_id)`);
   // SEC-002 (ai-mcp-10): een registratie die binnen een uur geen autorisatie begon, is geen verbinding — weg (niet pas na een dag).
   await q(`DELETE FROM app.mcp_oauth_clients c
             WHERE c.created_at < now() - interval '1 hour'
@@ -173,9 +176,16 @@ export async function findByAccessHash(accessHash: string): Promise<TokenRow | n
  * Roteert het refresh-token in dezelfde rij (oud wordt prev_refresh_hash). Geeft null als het token onbekend,
  * verlopen of ingetrokken is.
  */
-export async function rotateRefresh(clientId: string, oldHash: string, newRefreshHash: string, newAccessHash: string) {
+export async function rotateRefresh(
+  clientId: string,
+  oldHash: string,
+  newRefreshHash: string,
+  newAccessHash: string,
+  verwacht?: { agent: string | null },
+): Promise<{ id: string; user_id: string; scope: string; duur: string | null } | { fout: 'invalid_target' } | null> {
   // De duur blijft die van de grant (keuze bij «Дозволити»); het UPDATE-criterium blijft de atomaire controle.
-  const huidig = (await q('SELECT duur FROM app.mcp_oauth_tokens WHERE refresh_hash = $1 AND client_id = $2', [oldHash, clientId])).rows[0];
+  const huidig = (await q('SELECT duur, agent FROM app.mcp_oauth_tokens WHERE refresh_hash = $1 AND client_id = $2 AND revoked_at IS NULL', [oldHash, clientId])).rows[0];
+  if (verwacht && huidig && (huidig.agent ?? null) !== verwacht.agent) return { fout: 'invalid_target' };
   const l = levensduur(huidig?.duur);
   // SEC-002 (ai-mcp-11): de vernieuwtermijn is ABSOLUUT vanaf de toestemming (venster_vanaf, migratie 0262), niet glijdend:
   // «1 година, поновлюється до 14 днів» eindigt na 14 dagen, ook als de AI elk uur vernieuwt — daarna een nieuwe toestemming.
