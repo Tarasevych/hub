@@ -1,8 +1,8 @@
 <!-- GEGENEREERD door node scripts/orch.mjs context — niet met de hand wijzigen · ЗГЕНЕРОВАНО, не редагувати вручну -->
 # Mijn Ruimte — компактний контекст агента · compacte agentcontext
 
-- regelsVersie: `2.0.1`
-- regelsHash: `628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb`
+- regelsVersie: `2.0.4`
+- regelsHash: `9118d3fb05167006dd8f8c51ad5a509446344c1e7f3d026251d1be9f6731fc24`
 - kritiekHash: `15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7` (НЕ підтверджено власником · NIET bevestigd door eigenaar)
 - база · basis: `20261222-134901` @ `f7a86790948a40f1b603dde03fcec9298de3ab77` (geverifieerd_productie)
 - інтеграційна гілка · integratietak: `integratie`
@@ -32,6 +32,7 @@
 
 0. **Перший крок кожного сеансу (BIJDRAGE-001):** `node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <назва>] [--tekst "<завдання>"]` — перевірка правил, навички (завантажуються в теку агента самі), досьє функції з усією історією, хто працював і хто працює паралельно. Claude запускає це автоматично (`.claude/settings.json`). Деталі — §9.
 1. Прочитай цей файл (або `orchestratie/CONTEXT-COMPACT.md`, якщо нема доступу до репозиторію), `orchestratie/beleid.json` та при архітектурних змінах — `docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md`.
+1а. **Два місця (`WERKKOPIE-001`):** GitHub (`voornaamst`) і локальна копія на ПК (`T:\mijn-ruimte\…`, шлях змінний). Локальна копія — не істина: звір `HEAD` із `voornaamst` перед `taak-start`. Без git/мережі — п. 1.
 2. База коду: єдине авторитетне джерело — [жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version); поточний звіт — [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (`beleid.json → basis` є лише офлайн-орієнтиром). Гілки ведуть від живої основи / `voornaamst`.
 3. Зареєструй задачу: `node scripts/orch.mjs taak-start --id ORCH-001 --agent claude --basis <sha> --tak feature/orch-001-YYYYMMDD-HHMMSS`
    (без репозиторію — створи `ORCH-OVERDRACHT.json` вручну за зразком `orchestratie/sjablonen/ORCH-OVERDRACHT.json`).

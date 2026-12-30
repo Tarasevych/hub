@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "regelsVersie": "2.0.1",
-  "hash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "regelsVersie": "2.0.4",
+  "hash": "9118d3fb05167006dd8f8c51ad5a509446344c1e7f3d026251d1be9f6731fc24",
   "kritiekHash": "15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7",
   "bestanden": {
-    "AGENTS.md": "ce34ac2e5ff84cb7c29bc63bd882bcc2234b23bbc2020b0c33a271a1e4be7b8b",
-    "orchestratie/BESLUITEN.md": "0b91da8371fdef2a1443dd18a2253bdfa0fde13341f1293a75661134b100a7a7",
-    "orchestratie/beleid.json": "4cdae20ed3ded3d7a57ce6db4885072c942f299280522406d842c9c89dbef59b"
+    "AGENTS.md": "36f981cccfdf2a24c518fb5cfe5bc4d9e067d443622e3132b58ec379bf54c1ce",
+    "orchestratie/BESLUITEN.md": "9adfb6eeb431f97ec4f78f6e4269b50da1b59edae7c0b68b6e55a34725be5100",
+    "orchestratie/beleid.json": "a8b0014f0351d2071ba168aae949d61496a28ec5ddb9f39ce4a9e670ec1515c2"
   },
   "eigenaar": null
 }

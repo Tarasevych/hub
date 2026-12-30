@@ -35,6 +35,7 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
 
 0. **Перший крок кожного сеансу (BIJDRAGE-001):** `node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <назва>] [--tekst "<завдання>"]` — перевірка правил, навички (завантажуються в теку агента самі), досьє функції з усією історією, хто працював і хто працює паралельно. Claude запускає це автоматично (`.claude/settings.json`). Деталі — §9.
 1. Прочитай цей файл (або `orchestratie/CONTEXT-COMPACT.md`, якщо нема доступу до репозиторію), `orchestratie/beleid.json` та при архітектурних змінах — `docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md`.
+1а. **Два місця (`WERKKOPIE-001`):** GitHub (`voornaamst`) і локальна копія на ПК (`T:\mijn-ruimte\…`, шлях змінний). Локальна копія — не істина: звір `HEAD` із `voornaamst` перед `taak-start`. Без git/мережі — п. 1.
 2. База коду: єдине авторитетне джерело — [жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version); поточний звіт — [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (`beleid.json → basis` є лише офлайн-орієнтиром). Гілки ведуть від живої основи / `voornaamst`.
 3. Зареєструй задачу: `node scripts/orch.mjs taak-start --id ORCH-001 --agent claude --basis <sha> --tak feature/orch-001-YYYYMMDD-HHMMSS`
    (без репозиторію — створи `ORCH-OVERDRACHT.json` вручну за зразком `orchestratie/sjablonen/ORCH-OVERDRACHT.json`).
