@@ -1050,6 +1050,8 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.ecosysteem.verbinden.poort.bewaard': ['Оновлено мережеві параметри та порт вузла зв’язку', 'Netwerkinstellingen en poort van verbindingsknooppunt bewaard'],
   'owner.ecosysteem.verbinden.sjabloon.levenscyclus': ['Змінено стан шаблону налаштування служби зв’язку', 'Levenscyclus van instellingssjabloon voor verbindingsdienst gewijzigd'],
   'owner.ecosysteem.verbinden.operator.overdracht': ['Передано повноваження керування службою родинного зв’язку', 'Beheerdersrol van dienst voor gezinsverbinding overgedragen'],
+  'owner.ecosysteem.verbinden.toegang.hersteld': ['Автоматично відновлено робочий слот пристрою після запуску сервера', 'Actief apparaatslot automatisch hersteld bij serverstart'],
+  'owner.ecosysteem.verbinden.quota.limiet_gestopt': ['Автоматично зупинено слоти родини через досягнення межі квоти', 'Gezinssloten automatisch gestopt wegens bereikt overdrachtsquotum'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };

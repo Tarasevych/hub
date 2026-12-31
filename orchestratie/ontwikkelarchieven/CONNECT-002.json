@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "taakId": "CONNECT-002",
+  "datum": "2026-12-31",
+  "taal": "uk",
+  "titel": "CONNECT-002 · Об’єднаний випуск Кроків 1 і 2 служби «Connect для родини» (connect.tarasevych.com): синхронізація публічного домену, прийняття родинних запрошень без пастки прапорця, постійне шифрування geheim_envelop (HKDF-SHA-256 + AES-256-GCM), живий 60-секундний облік трафіку mtg 2.3.0 та TLS SNI-маршрутизація для спільного порту :443 зі збереженням усіх 27 маршрутів і 6 вкладок кабінету",
+  "opdracht": "За рішенням власника виконати об’єднаний випуск Кроків 1 і 2 служби «Connect для родини» поверх живої виробничої основи 20261230-203000 (84c79d923090c1aa21b030122e21586654bfd038) без виконання Кроку 3 (зі 100 % збереженням усіх 27 серверних маршрутів, 6 вкладок клієнтського кабінету, 10 таблиць 0394_connect_familie_v1.sql та предметної моделі): (1) виправити lees_publiek_domein() у deploy/installeer-app.sh для надійного витягування домену з backend/uitrol-identiteit.ts як за виклику bepaalPubliekDomein(), так і за прямого присвоєння PUBLIC_DOMAIN, та перевірити синхронізацію kern_domeinen_synchroniseren на справжньому файлі репозиторію; (2) усунути пастку service === 'connect' && connectVlag для одноразового коду запрошення mr-conn-... через загальносерверну ознаку connectFamilieIngeschakeld для станів new і pending на connect., hub. та id. з дозволом маршруту прийняття в kijker-alleen-lezen.ts; (3) впровадити постійне шифрування секретів слотів у app.connect_toegangen.geheim_envelop алгоритмом AES-256-GCM на окремих підключах HKDF-SHA-256 із прив’язкою AAD до (id, familie_eigenaar_id), очищенням при відкликанні та автопідняттям слотів під час запуску сервера й відновлення після паузи; (4) підключити живий 60-секундний облік спожитих байтів із реальних метрик Prometheus mtg 2.3.0 до PostgreSQL 18.6 із примусовою зупинкою слотів при досягненні limiet_bytes або паузі вузла; (5) розширити внутрішній пул до 100 слотів (19441..19540) і додати легкий TCP TLS ClientHello SNI-маршрутизатор без розшифрування TLS для кількох слотів за одним спільним вхідним портом (:443) із чесними посиланнями tg://proxy.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/connect-002-20261231-220500",
+    "basisCommit": "84c79d923090c1aa21b030122e21586654bfd038",
+    "basisVersie": "20261230-203000",
+    "geinstalleerdeBasis": "84c79d923090c1aa21b030122e21586654bfd038",
+    "geinstalleerdeVersie": "20261230-203000",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Ініціалізація ізольованого робочого дерева CONNECT-002 від живої основи 20261230-203000 (84c79d923090c1aa21b030122e21586654bfd038) та реєстрація задачі через orch.mjs begin і taak-start.",
+      "resultaat": "Підтверджено живий /api/version (20261230-203000 @ 84c79d923090c1aa21b030122e21586654bfd038), створено робоче дерево T:/mijn-ruimte/ontwikkeling/CONNECT-002 на гілці feature/connect-002-20261231-220500 без втручання в сусідні робочі дерева та живу ВМ."
+    },
+    {
+      "stap": "2) Крок 1: відновлення lees_publiek_domein() у deploy/installeer-app.sh, перехід тесту herstel-001 на справжній backend/uitrol-identiteit.ts та відкриття форми коду mr-conn-... на connect., id. і hub.",
+      "resultaat": "У deploy/installeer-app.sh реалізовано надійний розбір обох форматів PUBLIC_DOMAIN із суворою перевіркою синтаксису домену (21/21 у herstel-001 на справжньому uitrol-identiteit.ts); у backend/index.ts, backend/kijker-alleen-lezen.ts, src/VerenigdDienstApp.tsx і src/App.tsx додано ознаку connectFamilieIngeschakeld, підтримку станів new і pending на connect/identity/hub та автоматичний перехід до служби connect після прийняття запрошення."
+    },
+    {
+      "stap": "3) Крок 2: шифрування geheim_envelop (HKDF-SHA-256 + AES-256-GCM), автопідняття слотів при старті й відновленні з паузи, живий 60-секундний облік метрик mtg 2.3.0 із примусовою межею квоти, пул 100 слотів і TCP TLS ClientHello SNI-маршрутизатор.",
+      "resultaat": "Реалізовано пер-слотове шифрування секретів з AAD(id, familie_eigenaar_id) та очищенням geheim_envelop='' на всіх шляхах відкликання, розбір справжніх лічильників mtg_telegram_traffic і mtg_domain_fronting_traffic із mtg 2.3.0, ідемпотентний запис інтервалів у PostgreSQL 18.6, автозупинку процесів родини при verbruikt_bytes >= limiet_bytes або паузі та вбудований SNI-маршрутизатор без розшифрування TLS із миттєвим розривом сокетів відкликаного слота."
+    },
+    {
+      "stap": "4) Живе інтеграційне випробування зі справжнім /usr/local/bin/mtg (2.3.0) у WSL2 Ubuntu-26.04 та живою PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY + повне виробниче складання.",
+      "resultaat": "Пройдено новий наскрізний набір connect-002-envelop-sni-en-verkeer (12/12 перевірок на реальному mtg 2.3.0 і PostgreSQL 18.6), усі регресійні набори Connect/CIMD/Orch/Routes, npm run typecheck:server, npm run build (14/14 сторожів якості), node scripts/vaardigheden/valideer.mjs, node scripts/orch.mjs behoud та node scripts/orch.mjs controleer."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Виводити окремий ключ шифрування для кожного слота через HKDF-SHA-256 із сіллю id доступу та прив’язувати автентифіковані дані AAD у AES-256-GCM до пари (toegangId, familieEigenaarId), зберігаючи префікс v<1..9>.<cs|ov|sk|tp>: сумісним із isServerEnvelop та маскуванням у переносимому вивантаженні даних.",
+      "reden": "Криптографічна прив’язка AAD унеможливлює перенесення зашифрованого конверта між різними слотами чи родинами на рівні БД, підтримка ланцюжка серверних ключів V1..V9 забезпечує безшовну ротацію ключів і старт слотів після перезапуску сервера без присутності сесії користувача, а префікс конверта гарантує автоматичне приховування поля geheim_envelop під час вивантаження персональних даних."
+    },
+    {
+      "besluit": "Збирати трафік із реальних метрик Prometheus mtg 2.3.0 (mtg_telegram_traffic і mtg_domain_fronting_traffic) кожні 60 секунд із обчисленням монотонного приросту на слот, коректною обробкою скидання лічильника до 0 після перезапуску процесу mtg та обмеженням списання залишком стелі пулу під SELECT ... FOR UPDATE.",
+      "reden": "Справжній бінарник mtg 2.3.0 публікує байти саме в цих двох лічильниках; обробка скидання лічильника після ротації або перезапуску запобігає від’ємним дельтам і втраті обліку, а перевірка verbruikt_bytes >= limiet_bytes у кожному циклі негайно зупиняє активні процеси mtg родини й блокує видачу нових слотів кодом 409 QUOTA_BEREIKT."
+    },
+    {
+      "besluit": "Реалізувати наскрізний TCP TLS ClientHello SNI-маршрутизатор на node:net без розшифрування TLS та генерувати унікальні домени маскування Fake-TLS на слот за спільного зовнішнього порту (:443), прив’язуючи кожен відкритий TCP-сокет до toegangId.",
+      "reden": "У протоколі MTProto Fake-TLS (ee + 16 байтів секрету + hex(SNI)) клієнт Telegram надсилає обраний домен у відкритому розширенні server_name першого пакета ClientHello; маршрутизація за SNI без термінації TLS дозволяє тримати до 100 слотів mtg 2.3.0 за єдиним зовнішнім портом :443, а облік активних сокетів за toegangId миттєво розриває з’єднання Телефона А при відкликанні без переривання Телефона Б."
+    },
+    {
+      "besluit": "Додати загальносерверну ознаку connectFamilieIngeschakeld у початковий стан сесії та дозволити маршрути прийняття родинного запрошення і виходу з родини у KIJKER_EIGEN (backend/kijker-alleen-lezen.ts).",
+      "reden": "Коли власник створює одноразовий код запрошення mr-conn-... без попереднього вписування електронної адреси родича, новий гість після першого вебвходу перебуває у стані new або pending з особистим прапорцем connect-familie-v1 = false і рівнем доступу viewer/limited; загальносерверна ознака показує вікно введення коду на connect., id. та hub., а дозвіл у KIJKER_EIGEN пропускає запит прийняття коду точно за тим самим принципом безпеки, що й наявний маршрут share/join."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/installeer-app.sh, tests/eenheid/herstel-001-crm-subdomein-en-route.test.ts",
+      "omschrijving": "Виправлено функцію lees_publiek_domein() у встановлювачі для надійного витягування публічного домену з backend/uitrol-identiteit.ts як за виклику bepaalPubliekDomein() (return 'tarasevych.com'), так і за прямого присвоєння PUBLIC_DOMAIN = '...', із перевіркою синтаксису домену; у наборі herstel-001 прибрано штучну однорядкову заглушку й додано перевірку на справжньому backend/uitrol-identiteit.ts та регресійні тести обох форматів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/index.ts, backend/kijker-alleen-lezen.ts, src/App.tsx, src/VerenigdDienstApp.tsx",
+      "omschrijving": "Додано визначення загальносерверної активності родинного контуру isConnectFamilieIngeschakeldOpServer та поле connectFamilieIngeschakeld у відповіді початкового стану сесії, дозволено маршрути прийняття запрошення й виходу з родини для обмежених сесій у KIJKER_EIGEN та відкрито форму введення коду mr-conn-... для станів new і pending на connect., id. та hub. із переходом до служби connect після успішного прийняття."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/verbinden-familie.ts, backend/verbinden-mtg-koppelaar.ts, server/start.ts, shared/beheer-journaal.ts, shared/sleutelkluis.ts",
+      "omschrijving": "Впроваджено шифрування секретів слотів у app.connect_toegangen.geheim_envelop (HKDF-SHA-256 + AES-256-GCM з AAD), очищення конверта при відкликанні, автопідняття активних слотів під час запуску сервера й зняття паузи, живий 60-секундний облік метрик Prometheus mtg 2.3.0 із примусовою зупинкою слотів при вичерпанні квоти, розширення пулу до 100 слотів (19441..19540), вбудований TCP TLS ClientHello SNI-маршрутизатор для спільного вхідного порту (:443), реєстрацію таблиці app.connect_toegangen у реєстрі скарбниці ключів і двомовних подій у журналі безпеки зі 100 % збереженням усіх 27 маршрутів та 6 вкладок кабінету."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/ontwikkelarchieven/CONNECT-002.json, orchestratie/taken/CONNECT-002.json, tests/eenheid/connect-002-envelop-sni-en-verkeer.test.ts",
+      "omschrijving": "Новий 12-частинний набір модульних та живих інтеграційних випробувань Кроків 1 і 2 зі справжнім виконуваним файлом /usr/local/bin/mtg (2.3.0) у WSL2 Ubuntu-26.04 та живою PostgreSQL 18.6 (FORCE ROW LEVEL SECURITY, REQUIRE_SEPARATE_APP_DB_ROLE=1), паспорт завдання й досьє походження випуску TRACE-001."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Точкове виправлення лише функції читання домену lees_publiek_domein() (рядки 1958–1977): замість вузького sed лише для старого однорядкового запису export const PUBLIC_DOMAIN = '...' функція тепер читає публічний домен із backend/uitrol-identiteit.ts як за прямого літерального присвоєння PUBLIC_DOMAIN, так і за актуальної функції bepaalPubliekDomein() (return 'tarasevych.com'), після чого суворо перевіряє отриманий рядок регулярним виразом дійсного доменного імені. Жодних нових мережевих викликів, команд підвищення привілеїв, змін портів 8080/8090/8091 чи змін правил MCP не додано; це відновлює штатну ідемпотентну синхронізацію піддомену connect.<домен> у Caddyfile і cloudflared під час встановлення оновлення.",
+      "nl": "Gerichte herstelwijziging uitsluitend in lees_publiek_domein() (regels 1958–1977): in plaats van een smalle sed die alleen een directe constante PUBLIC_DOMAIN = '...' herkende, leest de functie het publieke domein nu uit backend/uitrol-identiteit.ts zowel bij een directe letterlijke toekenning als uit bepaalPubliekDomein() (return 'tarasevych.com'), gevolgd door een strikte syntaxiscontrole op een geldige domeinnaam. Er worden geen nieuwe netwerkoproepen, rechtenverhogingen, poortwijzigingen (8080/8090/8091) of wijzigingen aan MCP-regels toegevoegd; hiermee werkt de bestaande idempotente synchronisatie van connect.<domein> in Caddyfile en cloudflared weer tijdens installeren."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs connect-002-envelop-sni-en-verkeer.test.ts (живий /usr/local/bin/mtg 2.3.0 у WSL2 Ubuntu-26.04 + жива PostgreSQL 18.6 на 127.0.0.1:15437 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY)",
+      "resultaat": "12/12 перевірок пройдено: прийняття mr-conn-... гостем у стані new на id.tarasevych.com без попередньо вписаної пошти, шифрування й ротація geheim_envelop, автопідняття двох слотів mtg 2.3.0 за спільним SNI-портом після перезапуску з безпечним пропуском порожніх конвертів, облік реальних байтів Prometheus у PostgreSQL 18.6, незалежне відкликання Телефона А без зупинки Телефона Б, пауза/відновлення вузла та примусова автозупинка при досягненні limiet_bytes."
+    },
+    {
+      "opdracht": "Регресійні набори на живій PostgreSQL 18.6: herstel-001-crm-subdomein-en-route (21/21), verbinden-familie-20261230 (16/16), verbinden-herstel-20261230 (12/12), cimd-001-chatgpt-20261230 (112/112), consolidatie-001-regressie-20261230 (10/10), avg-export-20261103 (8/8), routes (5/5), orch-cli (20/20), orch-kern (78/78), orch-levende-basis (14/14), mcp-orch-integratie (18/18), orch-beoordeling (54/54)",
+      "resultaat": "Усі 12 регресійних наборів та 12 перевірок нового набору CONNECT-002 пройшли на 100 % (380/380 цільових перевірок без жодного збою; усі 27 маршрутів і 6 вкладок кабінету збережено цілими)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs behoud --tegen 84c79d923090c1aa21b030122e21586654bfd038 && node scripts/orch.mjs controleer",
+      "resultaat": "Перевірка типів сервера, повне виробниче складання з усіма 14 сторожами якості (каталог пошуку 3438 елементів, 31 технічний і 1067 публічних пакунків), реєстр сповіщень (762 коди, 0 некласифікованих), реєстр прапорців (97 прапорців), перевірка мовного закону, збереження спадковості behoud і замок правил 2.0.1 завершилися з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    ".agents/skills/wijziging-controleren/SKILL.md",
+    "orchestratie/beleid.json",
+    "orchestratie/ontwikkelarchieven/CONNECT-001.json",
+    "deploy/installeer-app.sh",
+    "backend/uitrol-identiteit.ts",
+    "backend/index.ts",
+    "backend/kijker-alleen-lezen.ts",
+    "backend/verbinden-familie.ts",
+    "backend/verbinden-mtg-koppelaar.ts",
+    "server/start.ts",
+    "shared/beheer-journaal.ts",
+    "shared/sleutelkluis.ts",
+    "src/VerenigdDienstApp.tsx",
+    "src/App.tsx"
+  ],
+  "beperkingen": [
+    "Згідно з явною вказівкою власника («так окрім пункту 3»), Крок 3 не виконувався: жоден із 27 серверних маршрутів у backend/verbinden-familie.ts, жодна з 6 вкладок у src/verbinden/VerbindenFamiliePagina.tsx і жодна з 10 таблиць 0394_connect_familie_v1.sql не видалялися й не скорочувалися.",
+    "Вбудований TCP TLS ClientHello SNI-маршрутизатор під час запуску сервера вмикається лише за явного налаштування змінної середовища MR_CONNECT_SNI_ROUTER_POORT (наприклад, на виділеному порту зовнішнього вузла або через переспрямування вхідного порту :443), щоб ніколи самовільно не конфліктувати з системним вебсервером на порту :443.",
+    "Випуск лише оприлюднюється в GitHub Releases і не встановлюється агентом на живу ВМ 10.77.0.10; встановлення можливе виключно після особистого схвалення власником через ключ доступу в розділі Адміністрування -> Оновлення."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі випробування проведено на одноразовій тестовій базі PostgreSQL 18.6 (127.0.0.1:15437) зі штучними обліковими записами *@connect002.invalid та тимчасовими ключами стенда; жодних реальних секретів, закритих ключів чи персональних даних не записано в код, історію Git або досьє випуску."
+  }
+}

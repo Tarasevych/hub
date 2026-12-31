@@ -60,12 +60,18 @@ import { diepAntwoord } from '../backend/diepe-gezondheid';
 import { techMeldingVerwerken, telStatus } from '../backend/toegangsfout-tellers';
 import { sluitAlleStromen, stroomVerzoek, stroomVerzoekMcp } from '../backend/connector-v2-stroom';
 import { sluitAlleStromenApparaat, stroomVerzoekApparaat } from '../backend/apparaat-bevestiging/stroom'; /* APPARAAT-001: snelle stroom naar de tabbladen */
-import { stopAlleMtgSloten } from '../backend/verbinden-mtg-koppelaar';
+import { startMtgSniRouter, stopAlleMtgSloten, stopMtgSniRouter } from '../backend/verbinden-mtg-koppelaar';
+import {
+  herstelActieveConnectSlotenBijStart,
+  startConnectVerkeerLoper,
+  stopConnectVerkeerLoper,
+  wachtOpLopendeConnectVerkeerRonde,
+} from '../backend/verbinden-familie';
 import { opruimen as apparaatOpruimen } from '../backend/apparaat-bevestiging/kern';
 import { metVerzoek } from './platform/context';
 import { isMcpRpcPad, mcpOriginBesluit, ORIGIN_403 } from '../backend/mcp-origin';
 import { eenKeerPer, journaalSchrijf } from '../backend/beheer-journaal';
-import { googleSuiteSyncCron, mailMaintenanceCron } from '../backend/index';
+import { connectAchtergrondDeps, googleSuiteSyncCron, mailMaintenanceCron } from '../backend/index';
 import { ACHTERGROND_INTERVAL_MS, sleutelkluisAchtergrondRonde } from '../backend/sleutelkluis-achtergrond';
 import { omslagenOpruimen } from '../backend/sleutelkluis-opruimen';
 import { stapOpUitBewaken } from '../backend/stap-op-noodschakelaar';
@@ -1559,6 +1565,28 @@ if (isMain) {
     verwerkGeplandeTelegramCentrumTaken(),
   ).catch((err) => console.error('[telegram-centrum] ronde mislukt:', (err as Error).message));
   planPeriodiek(85_000 + jitter(10_000), 60_000, telegramCentrumRonde);
+  // CONNECT-002: спільний вхідний TCP TLS SNI-маршрутизатор (коли задано MR_CONNECT_SNI_ROUTER_POORT),
+  // автовідновлення зашифрованих слотів mtg 2.3.0 при запуску та живий 60-секундний облік трафіку з дотриманням квоти й паузи.
+  const connectSniRouterPoort = Number(process.env.MR_CONNECT_SNI_ROUTER_POORT || 0);
+  if (Number.isInteger(connectSniRouterPoort) && connectSniRouterPoort > 0) {
+    void startMtgSniRouter({ poort: connectSniRouterPoort })
+      .then((st) => console.log(`[connect-sni] luistert op ${st.bindAdres}:${st.poort}`))
+      .catch((err) => console.error('[connect-sni] start mislukt:', (err as Error).message));
+  }
+  planEenmalig(5_000 + jitter(2_000), () => {
+    void achtergrond('connect-sloten-herstel', () =>
+      herstelActieveConnectSlotenBijStart(connectAchtergrondDeps),
+    )
+      .then((u) => {
+        if (u.hersteld > 0 || u.mislukt > 0) {
+          console.log(
+            `[connect] sloten bij start: hersteld=${u.hersteld} leeg_overgeslagen=${u.overgeslagenZonderEnvelop} mislukt=${u.mislukt}`,
+          );
+        }
+      })
+      .catch((err) => console.error('[connect] herstel bij start mislukt:', (err as Error).message));
+  });
+  startConnectVerkeerLoper({ intervalMs: 60_000, audit: connectAchtergrondDeps.audit });
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
   const apparaatRonde = () => achtergrond('apparaat-bevestiging', () =>
     cronWerker.voerUit('apparaat-opruimen', () => apparaatOpruimen()),
@@ -1589,8 +1617,19 @@ if (isMain) {
   }
   const stop = (signal: string) => {
     console.log(`[server] ${signal} ontvangen, stoppen...`);
+    stopConnectVerkeerLoper();
+    void stopMtgSniRouter().catch(() => undefined);
     void stopAlleMtgSloten().catch(() => undefined);
-    server.close(() => { Promise.allSettled([stopAlleMtgSloten(), cronWerker.sluiten(), closePool()]).finally(() => process.exit(0)); });
+    server.close(() => {
+      Promise.allSettled([
+        wachtOpLopendeConnectVerkeerRonde(),
+        stopMtgSniRouter(),
+        stopAlleMtgSloten(),
+        cronWerker.sluiten(),
+      ])
+        .finally(() => closePool().catch(() => undefined))
+        .finally(() => process.exit(0));
+    });
     // Keep-alive-verbindingen (bv. pagina's die elke paar seconden pollen) houden server.close() open: rust eerst, daarna geforceerd, zodat een release-wissel geen "exit-code 1" geeft.
     closeAllAgents();
     sluitAlleStromen();

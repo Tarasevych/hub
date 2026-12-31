@@ -1959,7 +1959,10 @@ lees_publiek_domein() { # lees_publiek_domein [releasemap]
   local map="${1:-$HUIDIG}" pad="$1/backend/uitrol-identiteit.ts" d=""
   [ -z "${1:-}" ] && pad="$HUIDIG/backend/uitrol-identiteit.ts"
   if [ ! -f "$pad" ] || [ -L "$pad" ]; then return 1; fi
-  d="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$pad" 2>/dev/null | head -1)"
+  d="$(sed -n -E "s/^[[:space:]]*export[[:space:]]+const[[:space:]]+PUBLIC_DOMAIN[[:space:]]*=[[:space:]]*['\"]([A-Za-z0-9.-]+)['\"][[:space:]]*;?.*/\1/p" "$pad" 2>/dev/null | tr '[:upper:]' '[:lower:]' | head -1)"
+  if [ -z "$d" ]; then
+    d="$(sed -n -E "/^(export[[:space:]]+)?function[[:space:]]+bepaalPubliekDomein[[:space:]]*\(/,/^\}/ s/^[[:space:]]*return[[:space:]]+['\"]([A-Za-z0-9.-]+)['\"][[:space:]]*;?.*/\1/p" "$pad" 2>/dev/null | tr '[:upper:]' '[:lower:]' | head -1)"
+  fi
   [[ "$d" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]] && [[ "$d" =~ ^[a-z0-9.-]+$ ]] || return 1
   printf '%s' "$d"
 }

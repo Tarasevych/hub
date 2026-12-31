@@ -99,9 +99,46 @@ export async function main(): Promise<number> {
       chmodSync(pyShim, 0o755);
     }
 
+    const echteUitrolIdentiteit = readFileSync(resolve('backend/uitrol-identiteit.ts'), 'utf8');
     writeFileSync(
       join(rel, 'backend', 'uitrol-identiteit.ts'),
-      "export const PUBLIC_DOMAIN = 'tarasevych.com';\n",
+      echteUitrolIdentiteit,
+    );
+
+    // CONNECT-002: пряма регресійна перевірка lees_publiek_domein на справжньому backend/uitrol-identiteit.ts (bepaalPubliekDomein()),
+    // на власному домені всередині bepaalPubliekDomein(), на старому прямому форматі та на пошкодженому вмісті.
+    const proefDomeinFn = (inhoud: string) => {
+      const proefMap = join(basis, 'domein-proef');
+      mkdirSync(join(proefMap, 'backend'), { recursive: true });
+      writeFileSync(join(proefMap, 'backend', 'uitrol-identiteit.ts'), inhoud);
+      const scriptPad = join(proefMap, 'lees.sh');
+      writeFileSync(
+        scriptPad,
+        [
+          '#!/usr/bin/env bash',
+          'set -euo pipefail',
+          `HUIDIG="${naarBashPad(proefMap)}"`,
+          leesFunctie(instBron.replace(/\r\n/g, '\n'), 'lees_publiek_domein'),
+          `lees_publiek_domein "${naarBashPad(proefMap)}"`,
+          '',
+        ].join('\n'),
+      );
+      chmodSync(scriptPad, 0o755);
+      return spawnSync(BASH, [naarBashPad(scriptPad)], { encoding: 'utf8' });
+    };
+    const rEcht = proefDomeinFn(echteUitrolIdentiteit);
+    const rEigenNieuw = proefDomeinFn(
+      echteUitrolIdentiteit.replace("return 'tarasevych.com';", "return 'familie.voorbeeld.org';"),
+    );
+    const rOudFormaat = proefDomeinFn("export const PUBLIC_DOMAIN = 'oud.voorbeeld.org';\n");
+    const rOngeldig = proefDomeinFn("export function bepaalPubliekDomein() {\n  return 'geen_domein';\n}\n");
+    check(
+      'CONNECT-002 (lees_publiek_domein): розпізнає справжній backend/uitrol-identiteit.ts із bepaalPubliekDomein(), власний домен, старий прямий формат і відхиляє недійсний домен',
+      rEcht.status === 0 && rEcht.stdout === 'tarasevych.com'
+      && rEigenNieuw.status === 0 && rEigenNieuw.stdout === 'familie.voorbeeld.org'
+      && rOudFormaat.status === 0 && rOudFormaat.stdout === 'oud.voorbeeld.org'
+      && rOngeldig.status !== 0 && rOngeldig.stdout === '',
+      `echt=${rEcht.stdout}(${rEcht.status}) eigen=${rEigenNieuw.stdout} oud=${rOudFormaat.stdout} ongeldig=${rOngeldig.stdout}(${rOngeldig.status})`,
     );
 
     const maakHulp = (naam: string, inhoud: string) => {

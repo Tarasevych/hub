@@ -11,7 +11,7 @@ import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEI
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
 import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck,Wifi} from 'lucide-react';
-import {useVlag,useVlagStaat,vlagNu} from './functievlag-lezen';
+import {useVlag,useVlagStaat,vlagNu,vlaggenVernieuwen} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
 // PERF-001 (09.11.2026): GitHub- en API-weergave lui geladen — samen ~150 KB die vroeger in de startbundel van ELK subdomein zaten.
@@ -127,6 +127,7 @@ type UnifiedBootstrapViewModel={
   state:IdentityState;user:IdentityUser|null;sessionStartedAt:number;menu:MenuPreferenceItem[];language?:Lang;
   workspaces:Workspace[];activeWorkspaces:IdentityWorkspace[];archivedWorkspaces:IdentityWorkspace[];deelWerkruimtes:DeelWerkruimte[];
   notifications:number;notificationItems:CanonicalServerNotification[];knownAccounts:RememberedAccount[];viewKind:UnifiedViewKind;rememberedBrowser:boolean;
+  connectFamilieIngeschakeld?:boolean;
 };
 type IdentityParticipantsViewModel={requests:IdentityRequest[];users:IdentityUser[]};
 type IdentitySessionsViewModel={sessions:SecuritySession[]};
@@ -163,6 +164,7 @@ const normalizeUnifiedViewModel=(data:Record<string,unknown>,service:ServiceId,k
     knownAccounts,
     viewKind:viewKindFor(service,state),
     rememberedBrowser:Boolean(policy.rememberedBrowser),
+    connectFamilieIngeschakeld:Boolean(data.connectFamilieIngeschakeld),
   };
 };
 
@@ -207,6 +209,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   const techRuimte=techRuimteBijLaden(tech,weergaveRuimteNu(),state!=='authorized'&&state!=='checking');
   const { aan: klantVlag, klaar: klantVlagKlaar }=useVlagStaat('klantrelatiebeheer-v1',false);
   const { aan: connectVlag, klaar: connectVlagKlaar }=useVlagStaat('connect-familie-v1',false);
+  const[connectFamilieIngeschakeld,setConnectFamilieIngeschakeld]=useState(()=>Boolean(initialCached?.connectFamilieIngeschakeld));
   const socialVlag=useVlag('social-overzicht-v1',false);
   const domeinVlag=useVlag('eigen-domeinen-v1',false);/* DOMEIN-001 4.9: tabblad «Власні домени» alleen met de vlag */
   const[knownAccounts,setKnownAccounts]=useState<RememberedAccount[]>(()=>initialCached?.knownAccounts||[]);
@@ -279,6 +282,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     setNotifications(model.notifications);
     setNotificationItems(current=>retainEqual(current,model.notificationItems));
     setKnownAccounts(current=>retainEqual(current,model.knownAccounts));
+    setConnectFamilieIngeschakeld(Boolean(model.connectFamilieIngeschakeld));
     setState(model.state);
   };
 
@@ -357,8 +361,8 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   useLayoutEffect(()=>{if(ecosystemSessionHint()!=='out')stableView.hydrate(viewAddress())},[service,tab,lang]);
   useEffect(()=>{
     if(state==='checking')return;
-    stableView.remember(viewAddress(user?.id||'anon'),{state,user,sessionStartedAt,menu:menuPreferences,language:lang,workspaces,activeWorkspaces,archivedWorkspaces,deelWerkruimtes,notifications,notificationItems,knownAccounts,viewKind:viewKindFor(service,state),rememberedBrowser:sessionRemembered});
-  },[state,user,sessionStartedAt,menuPreferences,lang,workspaces,activeWorkspaces,archivedWorkspaces,deelWerkruimtes,notifications,notificationItems,knownAccounts,service,tab]);
+    stableView.remember(viewAddress(user?.id||'anon'),{state,user,sessionStartedAt,menu:menuPreferences,language:lang,workspaces,activeWorkspaces,archivedWorkspaces,deelWerkruimtes,notifications,notificationItems,knownAccounts,viewKind:viewKindFor(service,state),rememberedBrowser:sessionRemembered,connectFamilieIngeschakeld});
+  },[state,user,sessionStartedAt,menuPreferences,lang,workspaces,activeWorkspaces,archivedWorkspaces,deelWerkruimtes,notifications,notificationItems,knownAccounts,service,tab,connectFamilieIngeschakeld]);
   useLayoutEffect(()=>{if(active)releaseBootShell()},[active]);
   useEffect(()=>{
     if(!active||state==='checking'||routeOnbekend())return;
@@ -904,15 +908,19 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     setConnectAanvaardBezig(true);
     try{
       await api.post('/api/verbinden/familie/aanvaarden',{
-        service:'connect',
+        service,
         tabContext:tabContext(),
         sourceOrigin,
         code,
         uitnodigingCode:code,
       });
       setConnectAanvaardCode('');
+      await vlaggenVernieuwen().catch(()=>undefined);
       await bootstrap();
       say('Запрошення до родинного Connect прийнято. Простір відкрито.','De gezinsuitnodiging voor Connect is aanvaard. De ruimte is geopend.');
+      if(service!=='connect'){
+        navigate('connect','overview',false);
+      }
     }catch{
       say('Код запрошення Connect недійсний, прострочений або призначений для іншої електронної адреси.','De Connect-uitnodigingscode is ongeldig, verlopen of bestemd voor een ander e-mailadres.');
     }finally{
@@ -980,7 +988,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         <strong>{user.name}</strong>
         <small>{user.email}</small>
         <p>{body}</p>
-        {service==='connect'&&connectVlag&&(state==='new'||state==='pending')&&(
+        {(service==='connect'||service==='identity'||(service as TargetService)==='hub')&&(connectVlag||connectFamilieIngeschakeld)&&(state==='new'||state==='pending')&&(
           <form
             className='access-gate-herstel'
             data-connect-poort-aanvaarden='1'
