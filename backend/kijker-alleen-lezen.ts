@@ -244,6 +244,8 @@ export const DIENST_VRIJE_VOORVOEGSELS: readonly string[] = [
   '/api/_healthcheck',
   '/api/verbinden/status',
   '/api/verbinden/familie/aanvaarden',
+  '/api/owner/verbinden/familie/aanvaarden',
+  '/api/owner/verbinden/familie/uittreden',
   '/api/security/',
   '/api/account/',
   '/api/access/request',

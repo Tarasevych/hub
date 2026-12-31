@@ -107,7 +107,7 @@ export async function main(): Promise<number> {
 
     // CONNECT-002: пряма регресійна перевірка lees_publiek_domein на справжньому backend/uitrol-identiteit.ts (bepaalPubliekDomein()),
     // на власному домені всередині bepaalPubliekDomein(), на старому прямому форматі та на пошкодженому вмісті.
-    const proefDomeinFn = (inhoud: string) => {
+    const proefDomeinFn = (inhoud: string, zonderArgument = false) => {
       const proefMap = join(basis, 'domein-proef');
       mkdirSync(join(proefMap, 'backend'), { recursive: true });
       writeFileSync(join(proefMap, 'backend', 'uitrol-identiteit.ts'), inhoud);
@@ -119,7 +119,7 @@ export async function main(): Promise<number> {
           'set -euo pipefail',
           `HUIDIG="${naarBashPad(proefMap)}"`,
           leesFunctie(instBron.replace(/\r\n/g, '\n'), 'lees_publiek_domein'),
-          `lees_publiek_domein "${naarBashPad(proefMap)}"`,
+          zonderArgument ? 'lees_publiek_domein' : `lees_publiek_domein "${naarBashPad(proefMap)}"`,
           '',
         ].join('\n'),
       );
@@ -127,18 +127,22 @@ export async function main(): Promise<number> {
       return spawnSync(BASH, [naarBashPad(scriptPad)], { encoding: 'utf8' });
     };
     const rEcht = proefDomeinFn(echteUitrolIdentiteit);
+    const rZonderArg = proefDomeinFn(echteUitrolIdentiteit, true);
     const rEigenNieuw = proefDomeinFn(
       echteUitrolIdentiteit.replace("return 'tarasevych.com';", "return 'familie.voorbeeld.org';"),
     );
     const rOudFormaat = proefDomeinFn("export const PUBLIC_DOMAIN = 'oud.voorbeeld.org';\n");
+    const rGetypeerdFormaat = proefDomeinFn("export const PUBLIC_DOMAIN: string = 'getypeerd.voorbeeld.org';\n");
     const rOngeldig = proefDomeinFn("export function bepaalPubliekDomein() {\n  return 'geen_domein';\n}\n");
     check(
-      'CONNECT-002 (lees_publiek_domein): розпізнає справжній backend/uitrol-identiteit.ts із bepaalPubliekDomein(), власний домен, старий прямий формат і відхиляє недійсний домен',
+      'CONNECT-002 (lees_publiek_domein): розпізнає справжній backend/uitrol-identiteit.ts із аргументом і без аргументу під set -u, власний домен, старий прямий і типізований формати та відхиляє недійсний домен',
       rEcht.status === 0 && rEcht.stdout === 'tarasevych.com'
+      && rZonderArg.status === 0 && rZonderArg.stdout === 'tarasevych.com'
       && rEigenNieuw.status === 0 && rEigenNieuw.stdout === 'familie.voorbeeld.org'
       && rOudFormaat.status === 0 && rOudFormaat.stdout === 'oud.voorbeeld.org'
+      && rGetypeerdFormaat.status === 0 && rGetypeerdFormaat.stdout === 'getypeerd.voorbeeld.org'
       && rOngeldig.status !== 0 && rOngeldig.stdout === '',
-      `echt=${rEcht.stdout}(${rEcht.status}) eigen=${rEigenNieuw.stdout} oud=${rOudFormaat.stdout} ongeldig=${rOngeldig.stdout}(${rOngeldig.status})`,
+      `echt=${rEcht.stdout}(${rEcht.status}) zonderArg=${rZonderArg.stdout}(${rZonderArg.status}) eigen=${rEigenNieuw.stdout} oud=${rOudFormaat.stdout} getypeerd=${rGetypeerdFormaat.stdout} ongeldig=${rOngeldig.stdout}(${rOngeldig.status})`,
     );
 
     const maakHulp = (naam: string, inhoud: string) => {

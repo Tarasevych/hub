@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "CONNECT-002/20261231-225125-antigravity",
+  "taakId": "CONNECT-002",
+  "tijd": "2026-12-31T22:51:25.635Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Незалежна ревізія та усунення 6 виявлених вад у CONNECT-002: синхронізація прапорця connect-familie-v1 для прийнятих родичів у POST /api/flags та OFREP, обов’язкове скидання накопичених байтів Prometheus у PostgreSQL перед ротацією ключа, відкликанням, паузою та зупинкою сервера, глобальна унікальність доменів Fake-TLS SNI за збереженими конвертами geheim_envelop у БД і чесний код 409 MTG_SNI_HOST_BEZET, врахування gereserveerd_bytes у перевірці вичерпання квоти, автовиділення порту слота під час ротації старого запису без порту та захист lees_publiek_domein() без аргументів під set -euo pipefail."
+  },
+  "waarom": {
+    "uk": "Усунення втрати необлікованого трафіку до шістдесятисекундного циклу, блокування прийнятих учасників родини після оновлення прапорців у клієнті, колізій доменів SNI під час відновлення слотів і помилки незв’язаної змінної у встановлювачі."
+  },
+  "bouwtVoortOp": [
+    "CONNECT-002/20261231-220647-antigravity"
+  ],
+  "tak": "feature/connect-002-20261231-220500",
+  "pr": null,
+  "commits": [
+    "9d205ebbc2ae0ecfbd8b7b3e1f00a738b46b2b7c",
+    "3f89f66fce30a905f500771e831b0e6ed02ecdc2"
+  ]
+}

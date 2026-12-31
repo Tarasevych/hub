@@ -63,6 +63,7 @@ import { sluitAlleStromenApparaat, stroomVerzoekApparaat } from '../backend/appa
 import { startMtgSniRouter, stopAlleMtgSloten, stopMtgSniRouter } from '../backend/verbinden-mtg-koppelaar';
 import {
   herstelActieveConnectSlotenBijStart,
+  spoelAlleActieveConnectVerkeerBijStop,
   startConnectVerkeerLoper,
   stopConnectVerkeerLoper,
   wachtOpLopendeConnectVerkeerRonde,
@@ -1619,9 +1620,16 @@ if (isMain) {
     console.log(`[server] ${signal} ontvangen, stoppen...`);
     stopConnectVerkeerLoper();
     void stopMtgSniRouter().catch(() => undefined);
-    void stopAlleMtgSloten().catch(() => undefined);
+    const laatsteConnectSpoeling = spoelAlleActieveConnectVerkeerBijStop(
+      connectAchtergrondDeps.audit,
+    )
+      .catch(() => undefined)
+      .finally(() => {
+        void stopAlleMtgSloten().catch(() => undefined);
+      });
     server.close(() => {
       Promise.allSettled([
+        laatsteConnectSpoeling,
         wachtOpLopendeConnectVerkeerRonde(),
         stopMtgSniRouter(),
         stopAlleMtgSloten(),

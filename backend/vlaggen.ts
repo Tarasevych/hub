@@ -406,7 +406,37 @@ type RequireSession = (event: Record<string, unknown>, body: unknown) => Promise
 type Ctx = { event: Record<string, unknown>; body: unknown; params?: Record<string, string> };
 const bodyOf = (b: unknown) => (b && typeof b === 'object' ? b as Record<string, unknown> : {});
 
-export function flagsRoutes(requireSession: RequireSession): Record<string, RouterMiddleware[]> {
+export type FlagsRoutesOpties = {
+  extraActiefVoorGebruiker?: Record<string, (u: Gebruiker) => Promise<boolean>>;
+};
+
+export function flagsRoutes(
+  requireSession: RequireSession,
+  opties?: FlagsRoutesOpties,
+): Record<string, RouterMiddleware[]> {
+  const berekenenVoorGebruiker = async (u: Gebruiker, sleutels?: unknown): Promise<Uitkomst[]> => {
+    const lijst = await berekenen(u, sleutels);
+    const extra = opties?.extraActiefVoorGebruiker;
+    if (!extra) return lijst;
+    let kopie: Uitkomst[] | null = null;
+    for (let i = 0; i < lijst.length; i += 1) {
+      const item = lijst[i];
+      if (item.value === true || item.errorCode) continue;
+      const fn = extra[item.key];
+      if (!fn) continue;
+      if (await fn(u).catch(() => false)) {
+        if (!kopie) kopie = [...lijst];
+        kopie[i] = {
+          key: item.key,
+          value: true,
+          variant: 'aan',
+          reason: 'TARGETING_MATCH',
+          ...(item.metadata ? { metadata: item.metadata } : {}),
+        };
+      }
+    }
+    return kopie ?? lijst;
+  };
   const gate = (run: (ctx: Ctx, u: Gebruiker, b: Record<string, unknown>) => Promise<ReturnType<typeof json>>) => (async (raw) => {
     const ctx = raw as unknown as Ctx;
     const auth = await requireSession(ctx.event, ctx.body);
@@ -424,12 +454,12 @@ export function flagsRoutes(requireSession: RequireSession): Record<string, Rout
   // OpenFeature Remote Evaluation Protocol (OFREP): antwoordvorm van de spec; een OFREP-provider met baseUrl https://<host>/api werkt.
   const ofrep = (x: Uitkomst) => ({ key: x.key, value: x.value, reason: x.reason, variant: x.variant, ...(x.errorCode ? { errorCode: x.errorCode, errorDetails: 'flag not found' } : {}), metadata: x.metadata ?? {} });
   return {
-    'POST /api/flags': [gate(async (_ctx, u, b) => json({ vlaggen: await berekenen(u, b.sleutels) }))],
-    'POST /api/ofrep/v1/evaluate/flags': [gate(async (_ctx, u) => json({ flags: (await berekenen(u)).map(ofrep) }))],
+    'POST /api/flags': [gate(async (_ctx, u, b) => json({ vlaggen: await berekenenVoorGebruiker(u, b.sleutels) }))],
+    'POST /api/ofrep/v1/evaluate/flags': [gate(async (_ctx, u) => json({ flags: (await berekenenVoorGebruiker(u)).map(ofrep) }))],
     'POST /api/ofrep/v1/evaluate/flags/:key': [gate(async (ctx, u) => {
       const key = String(ctx.params?.key ?? '');
       if (!SLEUTEL_RE.test(key)) return json({ key, errorCode: 'INVALID_CONTEXT', errorDetails: 'invalid flag key' }, 400);
-      const [x] = await berekenen(u, [key]);
+      const [x] = await berekenenVoorGebruiker(u, [key]);
       return x.errorCode ? json(ofrep(x), 404) : json(ofrep(x));
     })],
     'POST /api/beheer/flags': [gate(async (_ctx, u, b) => json(await beheerLijst(u, String(b.tabContext || ''))))],

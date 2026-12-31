@@ -1191,7 +1191,11 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   ...integratiesKoppelingenRoutes((ctx, capability) => adminContext(ctx.event, ctx.body, capability as AdminCapability) as never, ownerRequireSession as never, { isVlagAan: async (u) => (await flagsBerekenen(u as never, ['integraties-adapter-opslaan-v1']))[0]?.value === true }),
   // «Підтримка від імені» met toestemming (etap 7): alleen-lezen overzicht, nooit een sessie van de gebruiker.
   // Feature flags (etap F): berekenen voor zichzelf; beheren/testen alleen in een actief technisch profiel. Nooit een recht.
-  ...flagsRoutes(ownerRequireSession as never),
+  ...flagsRoutes(ownerRequireSession as never, {
+    extraActiefVoorGebruiker: {
+      [CONNECT_FAMILIE_VLAG]: (u) => isConnectVlagAanVoorGebruiker(u),
+    },
+  }),
   // Journaal → eigen SIEM (etap E): alleen de stand lezen, in een technisch profiel met journaal.lezen.
   ...siemRoutes(ownerRequireSession as never),
   ...ondersteuningRoutes(ownerRequireSession as never, { stepUp: stapOpVereist as never, meld: (id, email, kind, titel, tekst) => notify(id, email, kind, titel, tekst) }),

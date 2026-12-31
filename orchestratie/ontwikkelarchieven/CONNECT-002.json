@@ -32,8 +32,8 @@
       "resultaat": "Реалізовано пер-слотове шифрування секретів з AAD(id, familie_eigenaar_id) та очищенням geheim_envelop='' на всіх шляхах відкликання, розбір справжніх лічильників mtg_telegram_traffic і mtg_domain_fronting_traffic із mtg 2.3.0, ідемпотентний запис інтервалів у PostgreSQL 18.6, автозупинку процесів родини при verbruikt_bytes >= limiet_bytes або паузі та вбудований SNI-маршрутизатор без розшифрування TLS із миттєвим розривом сокетів відкликаного слота."
     },
     {
-      "stap": "4) Живе інтеграційне випробування зі справжнім /usr/local/bin/mtg (2.3.0) у WSL2 Ubuntu-26.04 та живою PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY + повне виробниче складання.",
-      "resultaat": "Пройдено новий наскрізний набір connect-002-envelop-sni-en-verkeer (12/12 перевірок на реальному mtg 2.3.0 і PostgreSQL 18.6), усі регресійні набори Connect/CIMD/Orch/Routes, npm run typecheck:server, npm run build (14/14 сторожів якості), node scripts/vaardigheden/valideer.mjs, node scripts/orch.mjs behoud та node scripts/orch.mjs controleer."
+      "stap": "4) Незалежна ревізія Кроків 1 і 2, усунення 6 виявлених крайових вад та живе інтеграційне випробування зі справжнім /usr/local/bin/mtg (2.3.0) у WSL2 Ubuntu-26.04 і живою PostgreSQL 18.6.",
+      "resultaat": "Виявлено й виправлено 6 вад попередньої спроби: (а) синхронізовано обчислення прапорця connect-familie-v1 для прийнятих учасників родини в маршрутах POST /api/flags та OFREP (backend/vlaggen.ts + backend/index.ts); (б) додано обов’язкове скидання накопичених байтів Prometheus у PostgreSQL перед ротацією ключа, відкликанням слота чи учасника, паузою вузла та зупинкою сервера (0 втрачених байтів до 60-секундного циклу); (в) забезпечено глобальну унікальність доменів SNI за всіма невідкликаними конвертами geheim_envelop у БД і повернення коду 409 MTG_SNI_HOST_BEZET замість 503 при явному дублікаті; (г) враховано gereserveerd_bytes та активні оренди слота при перевірці вичерпання квоти під час запуску, ротації й відновлення; (ґ) додано автоматичне виділення slot_poort і metriek_poort під час ротації старого слота без порту; (д) захищено lees_publiek_domein() у deploy/installeer-app.sh при виклику без аргументів під set -euo pipefail. Пройдено розширений набір connect-002-envelop-sni-en-verkeer (13/13 перевірок на реальному mtg 2.3.0 і PostgreSQL 18.6), усі регресійні набори (381/381), npm run typecheck:server, npx tsc --noEmit та npm run build (14/14 сторожів якості)."
     }
   ],
   "keuzes": [
@@ -62,8 +62,8 @@
     },
     {
       "soort": "gewijzigd",
-      "pad": "backend/index.ts, backend/kijker-alleen-lezen.ts, src/App.tsx, src/VerenigdDienstApp.tsx",
-      "omschrijving": "Додано визначення загальносерверної активності родинного контуру isConnectFamilieIngeschakeldOpServer та поле connectFamilieIngeschakeld у відповіді початкового стану сесії, дозволено маршрути прийняття запрошення й виходу з родини для обмежених сесій у KIJKER_EIGEN та відкрито форму введення коду mr-conn-... для станів new і pending на connect., id. та hub. із переходом до служби connect після успішного прийняття."
+      "pad": "backend/index.ts, backend/vlaggen.ts, backend/kijker-alleen-lezen.ts, src/App.tsx, src/VerenigdDienstApp.tsx",
+      "omschrijving": "Додано визначення загальносерверної активності родинного контуру isConnectFamilieIngeschakeldOpServer та поле connectFamilieIngeschakeld у відповіді початкового стану сесії, узгоджено видачу прапорця connect-familie-v1 для активних учасників родини в маршрутах POST /api/flags та OFREP, дозволено маршрути прийняття запрошення й виходу з родини у KIJKER_EIGEN і DIENST_VRIJE_VOORVOEGSELS та відкрито форму введення коду mr-conn-... для станів new і pending на connect., id. та hub. із переходом до служби connect після успішного прийняття."
     },
     {
       "soort": "gewijzigd",
@@ -79,18 +79,18 @@
   "risicoUitleg": [
     {
       "pad": "deploy/installeer-app.sh",
-      "uk": "Точкове виправлення лише функції читання домену lees_publiek_domein() (рядки 1958–1977): замість вузького sed лише для старого однорядкового запису export const PUBLIC_DOMAIN = '...' функція тепер читає публічний домен із backend/uitrol-identiteit.ts як за прямого літерального присвоєння PUBLIC_DOMAIN, так і за актуальної функції bepaalPubliekDomein() (return 'tarasevych.com'), після чого суворо перевіряє отриманий рядок регулярним виразом дійсного доменного імені. Жодних нових мережевих викликів, команд підвищення привілеїв, змін портів 8080/8090/8091 чи змін правил MCP не додано; це відновлює штатну ідемпотентну синхронізацію піддомену connect.<домен> у Caddyfile і cloudflared під час встановлення оновлення.",
-      "nl": "Gerichte herstelwijziging uitsluitend in lees_publiek_domein() (regels 1958–1977): in plaats van een smalle sed die alleen een directe constante PUBLIC_DOMAIN = '...' herkende, leest de functie het publieke domein nu uit backend/uitrol-identiteit.ts zowel bij een directe letterlijke toekenning als uit bepaalPubliekDomein() (return 'tarasevych.com'), gevolgd door een strikte syntaxiscontrole op een geldige domeinnaam. Er worden geen nieuwe netwerkoproepen, rechtenverhogingen, poortwijzigingen (8080/8090/8091) of wijzigingen aan MCP-regels toegevoegd; hiermee werkt de bestaande idempotente synchronisatie van connect.<domein> in Caddyfile en cloudflared weer tijdens installeren."
+      "uk": "Точкове виправлення лише функції читання домену lees_publiek_domein() (рядки 1958–1968): замість вузького sed лише для старого однорядкового запису export const PUBLIC_DOMAIN = '...' функція безпечно (включно з викликом без аргументів під set -euo pipefail) читає публічний домен із backend/uitrol-identiteit.ts як за прямого чи типізованого присвоєння PUBLIC_DOMAIN, так і за актуальної функції bepaalPubliekDomein() (return 'tarasevych.com'), після чого суворо перевіряє отриманий рядок регулярним виразом дійсного доменного імені. Жодних нових мережевих викликів, команд підвищення привілеїв, змін портів 8080/8090/8091 чи змін правил MCP не додано; це відновлює штатну повторостійку синхронізацію піддомену connect.<домен> у Caddyfile і cloudflared під час встановлення оновлення.",
+      "nl": "Gerichte herstelwijziging uitsluitend in lees_publiek_domein() (regels 1958–1968): in plaats van een smalle sed die alleen een directe constante PUBLIC_DOMAIN = '...' herkende, leest de functie het publieke domein nu veilig onder set -euo pipefail (ook zonder argument) uit backend/uitrol-identiteit.ts zowel bij een directe of getypeerde toekenning als uit bepaalPubliekDomein() (return 'tarasevych.com'), gevolgd door een strikte syntaxiscontrole op een geldige domeinnaam. Er worden geen nieuwe netwerkoproepen, rechtenverhogingen, poortwijzigingen (8080/8090/8091) of wijzigingen aan MCP-regels toegevoegd; hiermee werkt de bestaande idempotente synchronisatie van connect.<domein> in Caddyfile en cloudflared weer tijdens installeren."
     }
   ],
   "controles": [
     {
-      "opdracht": "node scripts/eenheidstests.mjs connect-002-envelop-sni-en-verkeer.test.ts (живий /usr/local/bin/mtg 2.3.0 у WSL2 Ubuntu-26.04 + жива PostgreSQL 18.6 на 127.0.0.1:15437 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY)",
-      "resultaat": "12/12 перевірок пройдено: прийняття mr-conn-... гостем у стані new на id.tarasevych.com без попередньо вписаної пошти, шифрування й ротація geheim_envelop, автопідняття двох слотів mtg 2.3.0 за спільним SNI-портом після перезапуску з безпечним пропуском порожніх конвертів, облік реальних байтів Prometheus у PostgreSQL 18.6, незалежне відкликання Телефона А без зупинки Телефона Б, пауза/відновлення вузла та примусова автозупинка при досягненні limiet_bytes."
+      "opdracht": "node scripts/eenheidstests.mjs connect-002-envelop-sni-en-verkeer.test.ts (живий /usr/local/bin/mtg 2.3.0 у WSL2 Ubuntu-26.04 + жива PostgreSQL 18.6 на 127.0.0.1:15439 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY)",
+      "resultaat": "13/13 перевірок пройдено: прийняття mr-conn-... гостем у стані new на id.tarasevych.com без попередньо вписаної пошти з підтвердженням connect-familie-v1=true у bootstrap, /api/flags та OFREP; шифрування й ротація geheim_envelop (включно з автопризначенням порту старому слоту без порту); автопідняття слотів mtg 2.3.0 за спільним SNI-портом після перезапуску з глобальною унікальністю SNI у БД, кодом 409 MTG_SNI_HOST_BEZET на явний дублікат і безпечним пропуском порожніх конвертів; облік реальних байтів Prometheus у PostgreSQL 18.6 без втрати байтів перед ротацією, відкликанням чи зупинкою сервера; незалежне відкликання Телефона А без зупинки Телефона Б; пауза/відновлення вузла та примусова автозупинка і блокування нових слотів при досягненні стелі квоти з урахуванням gereserveerd_bytes."
     },
     {
       "opdracht": "Регресійні набори на живій PostgreSQL 18.6: herstel-001-crm-subdomein-en-route (21/21), verbinden-familie-20261230 (16/16), verbinden-herstel-20261230 (12/12), cimd-001-chatgpt-20261230 (112/112), consolidatie-001-regressie-20261230 (10/10), avg-export-20261103 (8/8), routes (5/5), orch-cli (20/20), orch-kern (78/78), orch-levende-basis (14/14), mcp-orch-integratie (18/18), orch-beoordeling (54/54)",
-      "resultaat": "Усі 12 регресійних наборів та 12 перевірок нового набору CONNECT-002 пройшли на 100 % (380/380 цільових перевірок без жодного збою; усі 27 маршрутів і 6 вкладок кабінету збережено цілими)."
+      "resultaat": "Усі 12 регресійних наборів та 13 перевірок нового набору CONNECT-002 пройшли на 100 % (381/381 цільових перевірок без жодного збою; усі 27 маршрутів і 6 вкладок кабінету збережено цілими)."
     },
     {
       "opdracht": "npm run typecheck:server && npm run build && node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/vaardigheden/valideer.mjs && node scripts/orch.mjs behoud --tegen 84c79d923090c1aa21b030122e21586654bfd038 && node scripts/orch.mjs controleer",
@@ -108,6 +108,7 @@
     "deploy/installeer-app.sh",
     "backend/uitrol-identiteit.ts",
     "backend/index.ts",
+    "backend/vlaggen.ts",
     "backend/kijker-alleen-lezen.ts",
     "backend/verbinden-familie.ts",
     "backend/verbinden-mtg-koppelaar.ts",

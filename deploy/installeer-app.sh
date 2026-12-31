@@ -1956,10 +1956,10 @@ CADDY_CONFIG="${MIJN_RUIMTE_CADDY_CONFIG:-/etc/caddy/Caddyfile}"
 # На сервері з раніше налаштованим тунелем або Caddy новий системний піддомен (напр. crm.<домен>) додається автоматично без ручного втручання.
 # Idempotente synchronisatie van de kerndomeinen in Caddyfile en cloudflared/config.yml; nooit fataal op een testomgeving zonder deze diensten.
 lees_publiek_domein() { # lees_publiek_domein [releasemap]
-  local map="${1:-$HUIDIG}" pad="$1/backend/uitrol-identiteit.ts" d=""
-  [ -z "${1:-}" ] && pad="$HUIDIG/backend/uitrol-identiteit.ts"
+  local map="${1:-$HUIDIG}" pad="" d=""
+  pad="$map/backend/uitrol-identiteit.ts"
   if [ ! -f "$pad" ] || [ -L "$pad" ]; then return 1; fi
-  d="$(sed -n -E "s/^[[:space:]]*export[[:space:]]+const[[:space:]]+PUBLIC_DOMAIN[[:space:]]*=[[:space:]]*['\"]([A-Za-z0-9.-]+)['\"][[:space:]]*;?.*/\1/p" "$pad" 2>/dev/null | tr '[:upper:]' '[:lower:]' | head -1)"
+  d="$(sed -n -E "s/^[[:space:]]*export[[:space:]]+const[[:space:]]+PUBLIC_DOMAIN([[:space:]]*:[[:space:]]*string)?[[:space:]]*=[[:space:]]*['\"]([A-Za-z0-9.-]+)['\"][[:space:]]*;?.*/\2/p" "$pad" 2>/dev/null | tr '[:upper:]' '[:lower:]' | head -1)"
   if [ -z "$d" ]; then
     d="$(sed -n -E "/^(export[[:space:]]+)?function[[:space:]]+bepaalPubliekDomein[[:space:]]*\(/,/^\}/ s/^[[:space:]]*return[[:space:]]+['\"]([A-Za-z0-9.-]+)['\"][[:space:]]*;?.*/\1/p" "$pad" 2>/dev/null | tr '[:upper:]' '[:lower:]' | head -1)"
   fi

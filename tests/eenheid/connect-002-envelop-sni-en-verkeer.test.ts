@@ -23,6 +23,7 @@ import {
   herstelActieveConnectSlotenBijStart,
   ontsleutelConnectSlotGeheim,
   resetConnectVerkeerTellerGeheugen,
+  spoelAlleActieveConnectVerkeerBijStop,
   startConnectVerkeerLoper,
   stopConnectVerkeerLoper,
   versleutelConnectSlotGeheim,
@@ -635,9 +636,21 @@ export async function main(): Promise<number> {
       const vlaggenNa = Array.isArray(bootConnectNa.data.featureFlags)
         ? (bootConnectNa.data.featureFlags as Array<{ key: string; value: boolean }>)
         : [];
+      const flagsEndpointNa = await roepHttpHandler('connect.tarasevych.com', '/api/flags', {
+        service: 'connect',
+        sleutels: ['connect-familie-v1'],
+      });
+      const flagsLijstNa = Array.isArray(flagsEndpointNa.data.vlaggen)
+        ? (flagsEndpointNa.data.vlaggen as Array<{ key: string; value: boolean }>)
+        : [];
+      const ofrepKeyNa = await roepHttpHandler(
+        'connect.tarasevych.com',
+        '/api/ofrep/v1/evaluate/flags/connect-familie-v1',
+        { service: 'connect' },
+      );
 
       check(
-        'Крок 1.3 (жива PostgreSQL 18.6): гість зі станом new без попередньо вписаної пошти бачить connectFamilieIngeschakeld=true на id., hub. і connect. при особистому connectVlag=false, приймає mr-conn-... на id.tarasevych.com і отримує approved + connect-familie-v1=true',
+        'Крок 1.3 (жива PostgreSQL 18.6): гість зі станом new без попередньо вписаної пошти бачить connectFamilieIngeschakeld=true на id., hub. і connect. при особистому connectVlag=false, приймає mr-conn-... на id.tarasevych.com і отримує approved + connect-familie-v1=true як у bootstrap, так і в /api/flags та OFREP',
         uitnodigingRes.status === 200
           && uitnodigingCode.startsWith('mr-conn-')
           && eigenVlagVoor === false
@@ -650,7 +663,11 @@ export async function main(): Promise<number> {
           && aanvaardOpId.status === 200
           && aanvaardOpId.data.goedgekeurd === true
           && (bootConnectNa.data.accessGate as { approved?: boolean })?.approved === true
-          && vlaggenNa.some((f) => f.key === 'connect-familie-v1' && f.value === true),
+          && vlaggenNa.some((f) => f.key === 'connect-familie-v1' && f.value === true)
+          && flagsEndpointNa.status === 200
+          && flagsLijstNa.some((f) => f.key === 'connect-familie-v1' && f.value === true)
+          && ofrepKeyNa.status === 200
+          && ofrepKeyNa.data.value === true,
         JSON.stringify({
           uitnodiging: uitnodigingRes.status,
           eigenVlagVoor,
@@ -659,6 +676,8 @@ export async function main(): Promise<number> {
           bootConnectVoor: [bootConnectVoor.status, bootConnectVoor.data.error, bootConnectVoor.data.connectFamilieIngeschakeld],
           aanvaardOpId: [aanvaardOpId.status, aanvaardOpId.data],
           bootConnectNa: [bootConnectNa.status, bootConnectNa.data.accessGate],
+          flagsEndpointNa: [flagsEndpointNa.status, flagsLijstNa],
+          ofrepKeyNa: [ofrepKeyNa.status, ofrepKeyNa.data],
         }),
       );
 
@@ -972,6 +991,159 @@ export async function main(): Promise<number> {
           statusB: [statusBNaLimiet.actief, statusBNaLimiet.tcpOpen],
           nieuweSlot: [nieuweSlotNaLimiet.status, nieuweSlotNaLimiet.data.error],
           herstelNaLimiet,
+        }),
+      );
+
+      // Регресійні перевірки ревізії CONNECT-002:
+      //  • збереження байтів Prometheus перед ротацією, відкликанням і зупинкою сервера без очікування 60-секундного таймера;
+      //  • унікальність SNI між збереженими в БД слотами з startSlot:false + чесний код 409 MTG_SNI_HOST_BEZET при явному дублікаті;
+      //  • виділення slot_poort під час ротації старого слота з slot_poort=NULL;
+      //  • врахування gereserveerd_bytes при перевірці вичерпання квоти під час видачі слота.
+      const verhoogdeLimiet = eindVerbruikt + 60_000;
+      await roepConnectRoute('POST /api/owner/verbinden/quota/instellen', eigUser, {
+        periodeSleutel: periode,
+        limietBytes: verhoogdeLimiet,
+      });
+
+      const offlineSlot1 = await roepConnectRoute('POST /api/owner/verbinden/toegang/uitgeven', eigUser, {
+        apparaatNaam: 'Відкладений слот 1',
+        periodeSleutel: periode,
+        startSlot: false,
+        slotPoort: 19490,
+        directActief: true,
+      });
+      const offlineSlot2 = await roepConnectRoute('POST /api/owner/verbinden/toegang/uitgeven', eigUser, {
+        apparaatNaam: 'Відкладений слот 2',
+        periodeSleutel: periode,
+        startSlot: false,
+        slotPoort: 19491,
+        directActief: true,
+      });
+      const sniOffline1 = ontleedMtgFakeTlsSni(String(offlineSlot1.data.eenmaligGeheim || '')) || '';
+      const sniOffline2 = ontleedMtgFakeTlsSni(String(offlineSlot2.data.eenmaligGeheim || '')) || '';
+
+      const nulPoortSlot = await roepConnectRoute('POST /api/owner/verbinden/toegang/uitgeven', gastGoedgekeurd, {
+        apparaatNaam: 'Старий слот без порту',
+        periodeSleutel: periode,
+        startSlot: false,
+        directActief: true,
+      });
+      const nulPoortId = String((nulPoortSlot.data.toegang as { id?: string })?.id || '');
+      const voorRotPoort = (nulPoortSlot.data.toegang as { slotPoort?: number | null })?.slotPoort ?? null;
+
+      const herstelOfflinePaar = await herstelActieveConnectSlotenBijStart({
+        familieEigenaarId: eigId,
+        ruimte: 'prive',
+        periodeSleutel: periode,
+      });
+
+      const dupSniPoging = await roepConnectRoute('POST /api/owner/verbinden/toegang/uitgeven', eigUser, {
+        apparaatNaam: 'Дублікат SNI',
+        hostNaam: sniOffline1,
+        periodeSleutel: periode,
+        startSlot: true,
+        directActief: true,
+      });
+
+      const rotatieNulPoort = await roepConnectRoute('POST /api/owner/verbinden/toegang/roteren', gastGoedgekeurd, {
+        toegangId: nulPoortId,
+        periodeSleutel: periode,
+        startSlot: true,
+      });
+      const naRotPoort = Number((rotatieNulPoort.data.toegang as { slotPoort?: number | null })?.slotPoort || 0);
+      const naRotMetriekPoort = Number(
+        (rotatieNulPoort.data.toegang as { metriekPoort?: number | null })?.metriekPoort || 0,
+      );
+      const naRotSni = ontleedMtgFakeTlsSni(String(rotatieNulPoort.data.eenmaligGeheim || '')) || '';
+
+      // Надсилаємо байти й ОДРАЗУ викликаємо ротацію БЕЗ попереднього виклику verzamelActieveMtgVerkeerRonde():
+      const poolVoorDirecteRot = Number(
+        (
+          await sys.query(
+            `SELECT verbruikt_bytes FROM app.connect_quota_pools WHERE user_id = $1 AND ruimte = 'prive' AND periode_sleutel = $2`,
+            [eigId, periode],
+          )
+        ).rows[0]?.verbruikt_bytes ?? 0,
+      );
+      await stuurEchtTlsVerkeerViaPoort(gedeeldePoort, naRotSni, 700);
+      await new Promise((r) => setTimeout(r, 200));
+      const promVoorDirecteRot = (await leesMtgPrometheusMetriek(naRotMetriekPoort)).klantBytes;
+      const tweedeRotatie = await roepConnectRoute('POST /api/owner/verbinden/toegang/roteren', gastGoedgekeurd, {
+        toegangId: nulPoortId,
+        periodeSleutel: periode,
+        startSlot: true,
+      });
+      const poolNaDirecteRot = Number(
+        (
+          await sys.query(
+            `SELECT verbruikt_bytes FROM app.connect_quota_pools WHERE user_id = $1 AND ruimte = 'prive' AND periode_sleutel = $2`,
+            [eigId, periode],
+          )
+        ).rows[0]?.verbruikt_bytes ?? 0,
+      );
+
+      // Надсилаємо ще байти й перевіряємо фінальне скидання перед зупинкою сервера (spoelAlleActieveConnectVerkeerBijStop):
+      const tweedeRotSni = ontleedMtgFakeTlsSni(String(tweedeRotatie.data.eenmaligGeheim || '')) || '';
+      await stuurEchtTlsVerkeerViaPoort(gedeeldePoort, tweedeRotSni, 500);
+      await new Promise((r) => setTimeout(r, 200));
+      const promVoorServerStop = (await leesMtgPrometheusMetriek(naRotMetriekPoort)).klantBytes;
+      const spoelBijStop = await spoelAlleActieveConnectVerkeerBijStop(auditFn);
+      const poolNaServerStopSpoel = Number(
+        (
+          await sys.query(
+            `SELECT verbruikt_bytes FROM app.connect_quota_pools WHERE user_id = $1 AND ruimte = 'prive' AND periode_sleutel = $2`,
+            [eigId, periode],
+          )
+        ).rows[0]?.verbruikt_bytes ?? 0,
+      );
+
+      // Бронюємо весь залишок квоти через /quota/reserveren (beschikbaarBytes === 0) і перевіряємо, що новий слот отримує 409 QUOTA_BEREIKT:
+      const restantVoorReservering = verhoogdeLimiet - poolNaServerStopSpoel;
+      const resVol = await roepConnectRoute('POST /api/owner/verbinden/quota/reserveren', eigUser, {
+        periodeSleutel: periode,
+        idempotencySleutel: `vol-res-${sfx}`,
+        bytes: restantVoorReservering,
+      });
+      const uitgifteBijVolGereserveerd = await roepConnectRoute(
+        'POST /api/owner/verbinden/toegang/uitgeven',
+        gastGoedgekeurd,
+        {
+          apparaatNaam: 'Слот при зарезервованій стелі',
+          periodeSleutel: periode,
+          startSlot: true,
+        },
+      );
+
+      check(
+        'Регресія CONNECT-002 (збереження байтів при ротації й зупинці, глобальна унікальність SNI у БД, виділення порту при ротації та квота з бронюванням): 0 втрачених байтів до 60с циклу, 409 MTG_SNI_HOST_BEZET на дублікат SNI, автопризначення порту для старого слота й 409 QUOTA_BEREIKT при 0 доступних байтів',
+        sniOffline1.length > 3
+          && sniOffline2.length > 3
+          && sniOffline1 !== sniOffline2
+          && herstelOfflinePaar.hersteld >= 2
+          && herstelOfflinePaar.mislukt === 0
+          && dupSniPoging.status === 409
+          && dupSniPoging.data.error === 'MTG_SNI_HOST_BEZET'
+          && voorRotPoort === null
+          && rotatieNulPoort.status === 200
+          && naRotPoort >= MTG_SLOT_POORT_MIN
+          && Boolean((rotatieNulPoort.data.slot as { actief?: boolean })?.actief) === true
+          && promVoorDirecteRot > 0
+          && tweedeRotatie.status === 200
+          && poolNaDirecteRot === poolVoorDirecteRot + promVoorDirecteRot
+          && promVoorServerStop > 0
+          && spoelBijStop.aangerekendeBytes === promVoorServerStop
+          && poolNaServerStopSpoel === poolNaDirecteRot + promVoorServerStop
+          && resVol.status === 200
+          && uitgifteBijVolGereserveerd.status === 409
+          && uitgifteBijVolGereserveerd.data.error === 'QUOTA_BEREIKT',
+        JSON.stringify({
+          sniOffline: [sniOffline1, sniOffline2],
+          herstelOfflinePaar,
+          dupSni: [dupSniPoging.status, dupSniPoging.data.error],
+          nulPoort: [voorRotPoort, naRotPoort],
+          rotSpoel: [poolVoorDirecteRot, promVoorDirecteRot, poolNaDirecteRot],
+          stopSpoel: [promVoorServerStop, spoelBijStop.aangerekendeBytes, poolNaServerStopSpoel],
+          volRes: [resVol.status, uitgifteBijVolGereserveerd.status, uitgifteBijVolGereserveerd.data.error],
         }),
       );
     } finally {
