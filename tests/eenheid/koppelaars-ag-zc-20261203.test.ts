@@ -232,8 +232,8 @@ export async function main(): Promise<number> {
   const кнопки = r.knoppen.map((k) => k.kopieer ?? k.href ?? '').join('\n');
   check('рецепт: serverUrl у mcp_config.json, адреса /antigravity', antigravityConfig('antigravity') === JSON.stringify(antigravityMcpConfig(), null, 2) && кнопки.includes('"serverUrl": "https://mcp.tarasevych.com/antigravity"'));
   check('рецепт: без httpUrl і без settings.json як цілі налаштування', !кнопки.includes('httpUrl') && !r.knoppen.some((k) => /settings\.json/.test(k.kopieer ?? '')) && r.knoppen.some((k) => /mcp_config\.json/.test((k.uitleg ?? ['', ''])[0])));
-  check('рецепт: команда встановлення плагіна за git URL і посилання на репозиторій', r.knoppen.some((k) => k.kopieer === 'agy plugin install https://github.com/Tarasevych/mijn-ruimte-antigravity') && r.knoppen.some((k) => k.href === 'https://github.com/Tarasevych/mijn-ruimte-antigravity'));
-  check('рецепт: застаріла команда Verbind (пише в settings.json) більше не пропонується', !кнопки.includes('scripts/mijn-ruimte Verbind') && !JSON.stringify(r.stappen).includes('settings.json'));
+  check('рецепт: команда автоматичного підключення мосту Verbind і посилання на канонічне сховище Tarasevych/hub', r.knoppen.some((k) => k.kopieer === 'node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url https://mcp.tarasevych.com/antigravity') && r.knoppen.some((k) => k.href === 'https://github.com/Tarasevych/hub'));
+  check('рецепт: згадує OAuth 2.1, /mr та mijn_ruimte_start_context і не спрямовує в settings.json', JSON.stringify(r.stappen).includes('OAuth 2.1') && JSON.stringify(r.stappen).includes('/mr') && JSON.stringify(r.stappen).includes('mijn_ruimte_start_context') && !r.knoppen.some((k) => /settings\.json/.test(k.kopieer ?? '')) && !JSON.stringify(r.stappen).includes('settings.json'));
   check('рецепт: Gemini CLI лишився на httpUrl (його формат не змінено)', geminiCliConfig('gemini').includes('httpUrl'));
   check('перевірка ловить погану назву і зайве поле', manifestFouten({ name: 'Mijn Ruimte', extra: 1 }).length === 2);
 

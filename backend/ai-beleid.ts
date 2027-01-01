@@ -122,12 +122,38 @@ const sys = () => getPool('systeem');
 async function verbindingen(userId: string, beleid: Policy | null) {
   const [o, t] = await Promise.all([
     sys().query(`SELECT id::text AS id, client_name, agent, revoked_at, last_used_at FROM app.mcp_oauth_tokens WHERE user_id = $1 ORDER BY last_used_at DESC NULLS LAST LIMIT 100`, [userId]).catch(() => ({ rows: [] as any[] })),
-    sys().query(`SELECT id::text AS id, name, revoked_at, last_seen_at FROM app.mcp_console_tokens WHERE user_id = $1 ORDER BY last_seen_at DESC NULLS LAST LIMIT 100`, [userId]).catch(() => ({ rows: [] as any[] })),
+    sys().query(`SELECT id::text AS id, name, to_jsonb(t)->>'agent' AS agent, revoked_at, last_seen_at FROM app.mcp_console_tokens t WHERE user_id = $1 ORDER BY last_seen_at DESC NULLS LAST LIMIT 100`, [userId]).catch(() => ({ rows: [] as any[] })),
   ]);
-  const uit = new Map<string, { naam: string; soort: 'oauth' | 'token' | 'chat'; actief: boolean; agentId: string | null; laatst: number | null }>();
-  for (const r of o.rows) { const k = `oauth:${String(r.client_name).toLowerCase()}`; if (!uit.has(k)) uit.set(k, { naam: String(r.client_name), soort: 'oauth', actief: !r.revoked_at, agentId: beleid ? agentVoor(beleid, r.client_name, r.agent || undefined) : null, laatst: r.last_used_at ? new Date(r.last_used_at).getTime() : null }); }
-  for (const r of t.rows) { const k = `token:${String(r.name).toLowerCase()}`; if (!uit.has(k)) uit.set(k, { naam: String(r.name), soort: 'token', actief: !r.revoked_at, agentId: beleid ? agentVoor(beleid, r.name) : null, laatst: r.last_seen_at ? new Date(r.last_seen_at).getTime() : null }); }
-  return [...uit.values(), { naam: CHAT_KLANT, soort: 'chat' as const, actief: true, agentId: beleid ? agentVoor(beleid, CHAT_KLANT) : null, laatst: null }];
+  const uit = new Map<string, { naam: string; slug: string | null; soort: 'oauth' | 'token' | 'chat'; actief: boolean; agentId: string | null; laatst: number | null }>();
+  for (const r of o.rows) {
+    const slug = r.agent ? String(r.agent) : null;
+    const k = `oauth:${(slug || '').toLowerCase()}:${String(r.client_name).toLowerCase()}`;
+    if (!uit.has(k)) {
+      uit.set(k, {
+        naam: String(r.client_name),
+        slug,
+        soort: 'oauth',
+        actief: !r.revoked_at,
+        agentId: beleid ? agentVoor(beleid, r.client_name, slug || undefined) : null,
+        laatst: r.last_used_at ? new Date(r.last_used_at).getTime() : null,
+      });
+    }
+  }
+  for (const r of t.rows) {
+    const slug = r.agent ? String(r.agent) : null;
+    const k = `token:${(slug || '').toLowerCase()}:${String(r.name).toLowerCase()}`;
+    if (!uit.has(k)) {
+      uit.set(k, {
+        naam: String(r.name),
+        slug,
+        soort: 'token',
+        actief: !r.revoked_at,
+        agentId: beleid ? agentVoor(beleid, r.name, slug || undefined) : null,
+        laatst: r.last_seen_at ? new Date(r.last_seen_at).getTime() : null,
+      });
+    }
+  }
+  return [...uit.values(), { naam: CHAT_KLANT, slug: null, soort: 'chat' as const, actief: true, agentId: beleid ? agentVoor(beleid, CHAT_KLANT) : null, laatst: null }];
 }
 
 /**

@@ -70,9 +70,12 @@ export const geminiCliConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers:
  * van Gemini CLI en Antigravity leest hem niet. Streamable HTTP; OAuth wordt zelf ontdekt (RFC 9728) en dynamisch geregistreerd.
  */
 export const antigravityConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { serverUrl: agentUrl(slug) } } }, null, 2);
-/** Antigravity: plug-in uit de repository (bron: antigravity.google/docs/plugins.md, «Install from a GitHub repository link»). */
-export const ANTIGRAVITY_PLUGIN_URL = 'https://github.com/Tarasevych/mijn-ruimte-antigravity';
-export const antigravityPluginOpdracht = () => `agy plugin install ${ANTIGRAVITY_PLUGIN_URL}`;
+/** Antigravity: canonieke opslagplaats van Mijn Ruimte (.agents/skills/, /mr en de Verbind-brug). */
+export const ANTIGRAVITY_REPO_URL = 'https://github.com/Tarasevych/hub';
+export const ANTIGRAVITY_PLUGIN_URL = ANTIGRAVITY_REPO_URL;
+export const antigravityVerbindOpdracht = (slug: AgentSlug = 'antigravity') =>
+  `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${agentUrl(slug)}`;
+export const antigravityPluginOpdracht = () => antigravityVerbindOpdracht('antigravity');
 // ZCode (Z.ai, 03.12.2026): ~/.zcode/cli/config.json of <project>/.zcode/config.json → mcp.servers → { type: 'http', url, headers }.
 // Bron: https://zcode.z.ai/en/docs/mcp-services. De sleutel staat er alleen in als de mens hem zelf net maakte (knop 'sleutel').
 export const ZCODE_SLEUTEL_PLEK = 'tvh_ВСТАВТЕ_КЛЮЧ';
@@ -253,16 +256,18 @@ export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
     case 'antigravity': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду встановлення плагіна', 'Installatieopdracht van de plug-in kopiëren'], kopieer: antigravityPluginOpdracht(), uitleg: ['Термінал Antigravity CLI: плагін mijn-ruimte із GitHub (маніфест, сервер MCP /antigravity і навичка). Без ключів у файлах.', 'Terminal van Antigravity CLI: de plug-in mijn-ruimte uit GitHub (manifest, MCP-server /antigravity en vaardigheid). Geen sleutels in bestanden.'] },
-        { soort: 'config', label: ['Скопіювати mcp_config.json для Antigravity', 'mcp_config.json voor Antigravity kopiëren'], kopieer: antigravityConfig(slug), uitleg: ['~/.gemini/config/mcp_config.json (усі проєкти) або .agents/mcp_config.json (один проєкт): поле serverUrl із власною адресою /antigravity; вхід OAuth Antigravity знаходить сам (RFC 9728).', '~/.gemini/config/mcp_config.json (alle projecten) of .agents/mcp_config.json (één project): veld serverUrl met het eigen adres /antigravity; de OAuth-aanmelding vindt Antigravity zelf (RFC 9728).'] },
-        { soort: 'web', label: ['Відкрити репозиторій плагіна', 'Repository van de plug-in openen'], href: ANTIGRAVITY_PLUGIN_URL, uitleg: ['Також плагін можна покласти в .agents/plugins/ проєкту або в ~/.gemini/config/plugins/.', 'De plug-in kan ook in .agents/plugins/ van het project of in ~/.gemini/config/plugins/ staan.'] },
+        { soort: 'config', label: ['Скопіювати mcp_config.json для Antigravity', 'mcp_config.json voor Antigravity kopiëren'], kopieer: antigravityConfig(slug), uitleg: ['Глобальний файл "~/.gemini/config/mcp_config.json" (для всіх проєктів) або ".agents/mcp_config.json" (для одного проєкту): поле "serverUrl" із власною адресою /antigravity; вхід OAuth 2.1 Antigravity виявляє автоматично (RFC 9728).', 'Globaal bestand "~/.gemini/config/mcp_config.json" (voor alle projecten) of ".agents/mcp_config.json" (voor één project): veld "serverUrl" met het eigen adres /antigravity; de OAuth 2.1-aanmelding ontdekt Antigravity zelf (RFC 9728).'] },
+        { soort: 'opdracht', label: ['Скопіювати команду автоматичного підключення мосту', 'Opdracht voor automatische brugkoppeling kopiëren'], kopieer: antigravityVerbindOpdracht(slug), uitleg: ['Термінал у корені сховища або одноразовий сценарій koppel-antigravity-eenmalig.ps1: автоматично записує "serverUrl" у "~/.gemini/config/mcp_config.json" без видалення інших серверів.', 'Terminal in de wortel van de opslagplaats of het eenmalige script koppel-antigravity-eenmalig.ps1: schrijft "serverUrl" automatisch in "~/.gemini/config/mcp_config.json" zonder andere servers te wissen.'] },
+        { soort: 'web', label: ['Відкрити канонічне сховище проєкту', 'Canonieke projectopslagplaats openen'], href: ANTIGRAVITY_REPO_URL, uitleg: ['Канонічне сховище Tarasevych/hub із навичками ".agents/skills/", головною навичкою /mr та мостом "mijn-ruimte".', 'Canonieke opslagplaats Tarasevych/hub met de vaardigheden in ".agents/skills/", hoofdvaardigheid /mr en de "mijn-ruimte"-brug.'] },
       ],
       stappen: [
-        [`Виконайте скопійовану команду в терміналі (agy plugin install) або вставте конфігурацію з адресою ${url} у ~/.gemini/config/mcp_config.json.`, `Voer de gekopieerde opdracht uit in de terminal (agy plugin install) of zet de configuratie met het adres ${url} in ~/.gemini/config/mcp_config.json.`],
-        ['Antigravity сам відкриє браузер для входу OAuth, коли сервер MCP під’єднається; ключ у файл вставляти не треба.', 'Antigravity opent zelf de browser voor de OAuth-aanmelding zodra de MCP-server verbindt; een sleutel in het bestand is niet nodig.'],
-        DOZVIL, KLAAR,
+        [`Додайте скопійований блок із полем "serverUrl" (${url}) до ~/.gemini/config/mcp_config.json або виконайте одноразовий сценарій koppel-antigravity-eenmalig.ps1 чи команду мосту "Verbind".`, `Voeg het gekopieerde blok met "serverUrl" (${url}) toe aan ~/.gemini/config/mcp_config.json of voer het eenmalige script koppel-antigravity-eenmalig.ps1 of de opdracht "Verbind" uit.`],
+        ['У настільному застосунку Antigravity виконайте одноразовий вхід OAuth 2.1 одним натисканням просто з картки модуля в чаті або в налаштуваннях модулів — відкриється вікно згоди (жодних маркерів доступу у файлах і жодного пошуку приватного домену в публічному каталозі розширень Google).', 'Start in de bureaubladtoepassing van Antigravity de eenmalige OAuth 2.1-aanmelding met één klik vanuit de modulekaart in de chat of in de module-instellingen — het toestemmingsvenster opent (geen toegangssleutels in bestanden en geen zoekopdracht naar een privédomein in de openbare Google-marktplaats).'],
+        ['У вікні «Дозволити» на цьому сайті перевірте обрані дозволи й натисніть «Дозволити»: сайт реєструє клієнта сам.', 'Controleer in het venster «Toestaan» op deze site de gekozen rechten en klik op «Toestaan»: de site registreert de client zelf.'],
+        ['Працюйте в чаті Antigravity звичайним текстом або через головну точку входу /mr — агент автоматично підбирає потрібні навички та отримує живий серверний стан одним викликом mijn_ruimte_start_context.', 'Werk in de Antigravity-chat met gewone tekst of via de hoofdingang /mr — de agent kiest automatisch de juiste vaardigheden en haalt de actuele serverstaat op met één aanroep van mijn_ruimte_start_context.'],
+        KLAAR,
       ],
-      grens: ['Чесно: Antigravity читає serverUrl (Streamable HTTP); httpUrl і ~/.gemini/settings.json належать Gemini CLI і тут не працюють.', 'Eerlijk: Antigravity leest serverUrl (Streamable HTTP); httpUrl en ~/.gemini/settings.json horen bij Gemini CLI en werken hier niet.'],
+      grens: ['Чесно: Antigravity читає "serverUrl" ("Streamable HTTP") у ~/.gemini/config/mcp_config.json; "httpUrl" і ~/.gemini/settings.json належать Gemini CLI і тут не працюють.', 'Eerlijk: Antigravity leest "serverUrl" ("Streamable HTTP") in ~/.gemini/config/mcp_config.json; "httpUrl" en ~/.gemini/settings.json horen bij Gemini CLI en werken hier niet.'],
     };
     // KOPPELAARS-001 (03.12.2026): ZCode. Hoofdweg = handmatige sleutel tvh_ (alleen geldig op /zcode, 30 dagen, alleen veilig lezen).
     // OAuth alleen via loopback (RFC 8252): ZCode documenteert geen eigen terugkeeradres, dus dat verzinnen we niet.

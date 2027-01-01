@@ -18,6 +18,8 @@ export const ORCH_ROUTES = Object.freeze({
   regelsVoorstel: '/api/owner/orch/regels/voorstel',
   regelsIntrekken: '/api/owner/orch/regels/intrekken',
   regelsToepassen: '/api/owner/orch/regels/toepassen',
+  automatischBeperktStand: '/api/owner/orch/regels/automatisch-beperkt-stand',
+  automatischBeperktVoorstel: '/api/owner/orch/regels/automatisch-beperkt-voorstel',
 });
 
 /** MCP-інструменти (kant beheer, лише технічний простір власника; backend/orch-hulpmiddeldefinities.ts). */
@@ -94,6 +96,19 @@ export type OrchRegelsOverzicht = {
   schakelaar: { orchRegelsPasskey: boolean }; repo: OrchOverzicht['repo'];
 };
 
+export type OrchAutomatischBeperktStand = {
+  repoAanwezig: boolean;
+  repoSchoon: boolean;
+  orchRegelsPasskey: boolean;
+  regelsVersie: string;
+  toegestaan: boolean;
+  eigenaarOndertekend: boolean;
+  eigenaarSoort: 'passkey' | 'ssh' | null;
+  eigenaarPasskey: string | null;
+  actiefEnOndertekend: boolean;
+  code: string | null;
+};
+
 const T = (uk: string, nl: string): Tekst => [uk, nl];
 /** Коди застосунку (маршрути) — root і конвеєр дають власні uk/nl у «zaken». */
 export const ORCH_CODES: Readonly<Record<string, Tekst>> = Object.freeze({
@@ -121,6 +136,7 @@ export const ORCH_CODES: Readonly<Record<string, Tekst>> = Object.freeze({
   PUSH_MISLUKT: T('Гілку створено й закомічено локально, але не вдалося відправити у віддалений репозиторій. Відправте через SSH: git push -u origin <tak>.', 'De tak is lokaal gemaakt en gecommit, maar kon niet naar origin worden gestuurd. Stuur via SSH: git push -u origin <tak>.'),
   TESTS_NIET_TOEGESTAAN: T('Довільні команди тестів через сайт або MCP заборонені: сервер виконує лише перевірку правил із довіреної копії.', 'Willekeurige testopdrachten via de site of MCP zijn verboden: de server voert alleen de vertrouwde regelcontrole uit.'),
   AGENT_VERSCHILT: T('Агент у запиті або в ORCH-OVERDRACHT.json не збігається з агентом цього MCP-підключення: агент діє лише від власного імені.', 'De agent in het verzoek of in ORCH-OVERDRACHT.json is niet de agent van deze MCP-verbinding: een agent handelt alleen op eigen naam.'),
+  AUTOMATISCH_BEPERKT_AL_ZO: T('Політика automatisch_beperkt уже перебуває у вибраному стані та підтверджена підписом власника.', 'Het automatisch_beperkt-beleid heeft deze stand al en is al door de eigenaar ondertekend.'),
   INHOUD_ONGELDIG: T('Вхідні дані неповні або в недопустимій формі.', 'De invoer is onvolledig of heeft een onjuiste vorm.'),
 });
 export const orchCodeTekst = (lang: 'uk' | 'nl', code: string): string => { const t = ORCH_CODES[code]; return t ? (lang === 'uk' ? t[0] : t[1]) : code; };

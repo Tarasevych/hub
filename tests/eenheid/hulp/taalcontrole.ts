@@ -26,6 +26,8 @@ export const TOEGESTAAN = new Set([
   'AGENTS', 'orchestratie', 'ORCH-OVERDRACHT', 'controleer', 'inleveren', 'scripts', 'regelsVersie', 'regelsHash', 'basisCommit', 'kritiekHash',
   'integratie', 'aanvaard', 'geweigerd', 'zaken', 'lock', 'orch', 'beleid', 'taak-start', 'Task', 'patch', 'zip', 'YYYYMMDD', 'HHMMSS', 'feature', 'ABC-001',
   'commit', 'RUNBOOK', 'orch-regels', 'mijn-ruimte-besluit', 'origin', 'push', 'codex', 'gemini', 'grok', 'copilot', 'cursor', 'antigravity', 'autoclaw', 'AutoClaw', 'GLM', 'chatgpt',
+  'windsurf', 'cline', 'devin', 'opencode', 'zcode', 'mscopilot', 'githubcopilot', 'mijn-ruimte',
+  'Antigravity', 'ChatGPT', 'Codex', 'Gemini', 'Copilot', 'Cursor', 'Grok', 'Windsurf', 'Cline', 'Devin', 'OpenCode', 'ZCode', 'Mistral', 'Perplexity', 'OpenAI', 'Anthropic', 'Codeium', 'Cascade', 'Cognition', 'Studio', 'Code', 'Chat',
 ]);
 /** Wat vóór de controle uit een tekst verdwijnt: technische namen met «_», adressen en paden, en alles tussen rechte aanhalingstekens. */
 export const schoon = (s: string) => s

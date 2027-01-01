@@ -638,7 +638,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
       {tab === 'instellen' && <>
         <UitrolMeester lang={lang} context={context} sourceOrigin={sourceOrigin} tabContext={tabContext} data={data} laden={laden} naarOverzicht={naarUpload} teGoedkeuren={wachtend} />
-        <Voorbereiders lang={lang} data={data} busy={busy} geven={grantGeven} intrekken={grantIntrekken} termijn={grantTermijn} rechten={grantRechten} zoekAccounts={zoekAccounts} />
+        <Voorbereiders lang={lang} data={data} busy={busy} context={context} onStandVernieuwen={() => void laden(true)} geven={grantGeven} intrekken={grantIntrekken} termijn={grantTermijn} rechten={grantRechten} zoekAccounts={zoekAccounts} />
         <SleutelsDrieFactoren lang={lang} context={context} data={data} />
         <GithubInstellingen lang={lang} context={context} onVoorstelOntvangen={() => { void laden(true); setTab('overzicht'); }} />
         <TelegramArchief lang={lang} context={context} runs={recent} onGewijzigd={() => void laden(true)} />

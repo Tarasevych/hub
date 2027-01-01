@@ -114,13 +114,22 @@
 .v2-schets marker path{fill:var(--muted)}
 /* verschil bij herverbinden */
 .v2-verschil{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.v2-verschil-compact{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-left:3px solid var(--v2-laag);border-radius:8px;background:var(--panel);color:var(--text);font-size:.86rem}
+.v2-verschil-compact svg{color:var(--v2-laag);flex:none}
 .v2-verschil-deel{border:1px solid var(--line);border-top-width:3px;border-radius:8px;padding:8px;background:var(--panel)}
 .v2-verschil-deel.is-nieuw{border-top-color:var(--v2-laag)}
 .v2-verschil-deel.is-was{border-top-color:var(--v2-g)}
 .v2-verschil-deel.is-weg{border-top-color:var(--v2-kritiek)}
 .v2-verschil-deel h4{margin:0 0 6px;font-size:.88rem;display:flex;gap:6px;align-items:center}
+.v2-verschil-details>summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.88rem;font-weight:700;cursor:pointer;list-style:none}
+.v2-verschil-details>summary::-webkit-details-marker{display:none}
+.v2-verschil-details[open]>summary{margin-bottom:6px}
+.v2-verschil-klaptekst{margin-left:auto;font-weight:600;font-size:.78rem;color:var(--accent)}
 .v2-verschil-deel ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:200px;overflow:auto}
-.v2-verschil-deel li{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.v2-verschil-deel li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.85rem}
+.v2-kant-actie{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.v2-voorbeeld-blok{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:.86rem}
+.v2-voorbeeld-label{color:var(--muted);font-weight:600}
 .v2-leeg{margin:0;color:var(--muted);font-size:.85rem}
 /* venster in stappen */
 .v2-wizard{display:grid;gap:14px;padding:6px 16px 14px;grid-template-columns:minmax(0,1fr)}

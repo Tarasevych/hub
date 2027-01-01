@@ -4,7 +4,7 @@
 // власника «orch-regels» (src/besluit/besluit-client.ts, passkey) → застосування (гілка в git).
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
-import { ORCH_LIMIETEN, ORCH_ROUTES, orchCodeTekst, type OrchOverzicht, type OrchRegelsOverzicht, type OrchUpload, type OrchVoorstel, type OrchZaak } from '../../shared/orch-model';
+import { ORCH_LIMIETEN, ORCH_ROUTES, orchCodeTekst, type OrchAutomatischBeperktStand, type OrchOverzicht, type OrchRegelsOverzicht, type OrchUpload, type OrchVoorstel, type OrchZaak } from '../../shared/orch-model';
 
 export type OrchContext = Record<string, unknown>;
 export type InleverUitkomst = { upload: OrchUpload; record: { id: string; uitkomst: 'aanvaard' | 'geweigerd'; taakId: string | null; agent: string | null; tak: string | null; commit: string | null; bestanden: string[]; zaken: OrchZaak[]; tests: { overgeslagen?: boolean; geslaagd: number; mislukt: number; reden?: string } | null; conflicten: string[] }; registratie: { recordPad: string; taakBijgewerkt: boolean; wachtrij: unknown } | null; staatCommit: string | null };
@@ -14,6 +14,8 @@ export const orchOverzicht = async (ctx: OrchContext) => (await api.post(ORCH_RO
 export const orchContext = async (ctx: OrchContext) => (await api.post(ORCH_ROUTES.context, ctx)).data as { bestand: string; tekst: string; regelsVersie: string; hash: string };
 export const orchRegels = async (ctx: OrchContext) => (await api.post(ORCH_ROUTES.regelsOverzicht, ctx)).data as OrchRegelsOverzicht;
 export const orchVoorstelMaken = async (ctx: OrchContext, bestanden: Record<string, string>) => (await api.post(ORCH_ROUTES.regelsVoorstel, { ...ctx, bestanden })).data as { voorstel: OrchVoorstel; zaken: OrchZaak[] };
+export const orchAutomatischBeperktStand = async (ctx: OrchContext) => (await api.post(ORCH_ROUTES.automatischBeperktStand, ctx)).data as OrchAutomatischBeperktStand;
+export const orchAutomatischBeperktVoorstel = async (ctx: OrchContext, aan: boolean) => (await api.post(ORCH_ROUTES.automatischBeperktVoorstel, { ...ctx, aan })).data as { voorstel: OrchVoorstel; zaken: OrchZaak[]; stand: OrchAutomatischBeperktStand };
 export const orchVoorstelIntrekken = async (ctx: OrchContext, id: string) => (await api.post(ORCH_ROUTES.regelsIntrekken, { ...ctx, id })).data as OrchVoorstel;
 export const orchToepassen = async (ctx: OrchContext, id: string, besluit: string) => (await api.post(ORCH_ROUTES.regelsToepassen, { ...ctx, id, besluit })).data as ToepassenUitkomst;
 export const orchTaakStart = async (ctx: OrchContext, taak: { id: string; agent: string; tak: string; basisCommit: string; omschrijving: string }) => (await api.post(ORCH_ROUTES.taakStart, { ...ctx, ...taak })).data as { taak: { id: string }; zaken: OrchZaak[] };

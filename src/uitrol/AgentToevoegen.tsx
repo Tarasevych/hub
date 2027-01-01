@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Bot, CalendarClock, Check, Clock, ExternalLink, Info, KeyRound, Link2, Plug, ShieldAlert, ShieldCheck, UserRound, X } from 'lucide-react';
 import AgentLogo from '../agenten/AgentLogo';
 import Persoon from './Persoon';
+import AutomatischBeperktBeheer from './AutomatischBeperktBeheer';
 import { SOORT, tr, type AgentTegel, type Grant, type GrantSoort, type Keuze, type Lang, type Overzicht } from './typen';
 import type { LimietModus, ToegangNiveau } from '../../shared/uitrol-wachtrij';
 import './uitrol.css';
@@ -22,7 +23,7 @@ export type GevenInvoer = {
   maxAantal?: number | null;
   bevestigingPerKeer?: boolean;
 };
-type Props = { lang: Lang; data: Overzicht; busy: string; geven: (g: GevenInvoer) => void; termijn?: (g: Grant, t: { dagen: number; onbepaald: boolean }) => void; voorkeurAgent?: string; onSluit: () => void; zoekAccounts?: (zoek: string) => Promise<{ accounts?: Keuze[]; accountsTotaal?: number }> };
+type Props = { lang: Lang; data: Overzicht; busy: string; context?: Record<string, unknown>; onStandVernieuwen?: () => void; geven: (g: GevenInvoer) => void; termijn?: (g: Grant, t: { dagen: number; onbepaald: boolean }) => void; voorkeurAgent?: string; onSluit: () => void; zoekAccounts?: (zoek: string) => Promise<{ accounts?: Keuze[]; accountsTotaal?: number }> };
 type Weergave = { v: 'agents' } | { v: 'duur'; soort: GrantSoort; onderwerp: string; naam: string; logo: string | null } | { v: 'ander' };
 
 const DAGEN = [1, 7, 30];
@@ -37,7 +38,7 @@ function beleidChip(lang: Lang, t: AgentTegel | undefined, staat: string) {
   return { toon: 'ok', tekst: tr(lang, `«Розгортати сайт»: ${t.modus === 'always' ? 'завжди' : 'питати щоразу'}`, `«Site uitrollen»: ${t.modus === 'always' ? 'altijd' : 'vragen'}`) };
 }
 
-export default function AgentToevoegen({ lang, data, busy, geven, termijn, voorkeurAgent, onSluit, zoekAccounts }: Props) {
+export default function AgentToevoegen({ lang, data, busy, context, onStandVernieuwen, geven, termijn, voorkeurAgent, onSluit, zoekAccounts }: Props) {
   const initTegel = voorkeurAgent
     ? (data.beleid?.tegels?.find((t) => t.slug === voorkeurAgent)
       || (data.kandidaten.agents || []).find((a) => a.id === voorkeurAgent))
@@ -169,7 +170,14 @@ export default function AgentToevoegen({ lang, data, busy, geven, termijn, voork
             <button type='button' aria-pressed={toegangNiveau === 'installeren'} onClick={() => setToegangNiveau('installeren')}>{tr(lang, 'Завантаження + встановлення', 'Uploaden + installeren')}</button>
           </div>
         </fieldset>
-        {toegangNiveau === 'installeren' && <p className='ut-agenttegel-nb' data-toon='warn'><Info aria-hidden='true' />{tr(lang, 'Делеговане встановлення вимагає посиленого підтвердження власника. На рівні root встановлення без вашого ключа доступу щоразу дозволене лише за підписаною вами політикою automatisch_beperkt; доти кожне встановлення лишається за вами.', 'Gedelegeerd installeren vraagt sterke bevestiging van de eigenaar. Op root-niveau is installeren zonder uw passkey per keer alleen toegestaan onder een door u ondertekend automatisch_beperkt-beleid; tot die tijd keurt u elke installatie zelf goed.')}</p>}
+        {toegangNiveau === 'installeren' && (
+          <AutomatischBeperktBeheer
+            lang={lang}
+            standInitieel={data.automatischBeperkt}
+            context={context}
+            onGewijzigd={onStandVernieuwen}
+          />
+        )}
         <fieldset className='ut-veld' data-ut-limiet-modus><legend>{tr(lang, 'Обмеження дії', 'Beperking')}</legend>
           <div className='ut-chips-keuze' role='group' aria-label={tr(lang, 'Обмеження дії', 'Beperking')}>
             <button type='button' aria-pressed={limietModus === 'periode'} onClick={() => setLimietModus('periode')}>{tr(lang, 'За періодом', 'Voor periode')}</button>

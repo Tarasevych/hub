@@ -21,7 +21,7 @@ import {
   CONTEXT_PAD, SHA40, TAAK_ID, VOORSTEL_ID, beoordeelVoorstel, bevestigMetPasskey, compacteContext, eigenaarStatus, statusAfleiden, valideerBeleid, valideerTaak, vergrendel,
 } from '../scripts/orch/kern.mjs';
 import { inleveren, inleverenA, registreerInlevering } from '../scripts/orch/inleveren.mjs';
-import { ORCH_LIMIETEN, ORCH_TOOL_NAMEN, type OrchBevestiging, type OrchInlevering, type OrchOverzicht, type OrchRegelsOverzicht, type OrchTaak, type OrchUpload, type OrchVoorstel, type OrchZaak } from '../shared/orch-model';
+import { ORCH_LIMIETEN, ORCH_TOOL_NAMEN, type OrchAutomatischBeperktStand, type OrchBevestiging, type OrchInlevering, type OrchOverzicht, type OrchRegelsOverzicht, type OrchTaak, type OrchUpload, type OrchVoorstel, type OrchZaak } from '../shared/orch-model';
 
 // ---------------------------------------------------------------- paden en fouten
 const wortel = () => resolve(process.env.ORCH_WORTEL || '/srv/mijn-ruimte/orch-repo');
@@ -626,4 +626,148 @@ export function lockVoorbeeld(): Lock | { fout: OrchZaak } {
   const { beleid, bestanden, lock } = laadOrch();
   const r = vergrendel(beleid, bestanden, lock) as { lock?: Lock; fout?: OrchZaak };
   return r.lock ?? { fout: r.fout! };
+}
+
+// ---------------------------------------------------------------- 4. automatisch_beperkt: eerlijke stand + kant-en-klaar voorstel voor eigenaar
+function afleidAutomatischBeperktUitBeleidEnLock(
+  beleid: Beleid | null,
+  lock: Lock | null,
+  repo: { aanwezig: boolean; schoon: boolean; code: string },
+  orchRegelsPasskey: boolean,
+): OrchAutomatischBeperktStand {
+  const modi = Array.isArray(beleid?.kritiek?.installatieModi?.toegestaan)
+    ? (beleid!.kritiek.installatieModi.toegestaan as unknown[]).map(String)
+    : [];
+  const toegestaan = modi.includes('automatisch_beperkt');
+  const eigFout = lock ? (eigenaarStatus(lock, null) as OrchZaak | null) : null;
+  const eigenaarOndertekend = Boolean(lock?.eigenaar && lock.eigenaar.kritiekHash === lock.kritiekHash && (!eigFout || eigFout.ernst !== 'fout'));
+  const ruwSoort = lock?.eigenaar?.soort;
+  const eigenaarSoort: 'passkey' | 'ssh' | null =
+    !lock?.eigenaar ? null : ruwSoort === 'passkey' ? 'passkey' : 'ssh';
+  const eigenaarPasskey = lock?.eigenaar?.passkey ? String(lock.eigenaar.passkey) : null;
+  const code = !repo.aanwezig ? (repo.code || 'ORCH_GEEN_REPO') : !repo.schoon ? 'ORCH_REPO_VUIL' : !orchRegelsPasskey ? 'BESLUIT_UIT' : null;
+  return {
+    repoAanwezig: repo.aanwezig,
+    repoSchoon: repo.schoon,
+    orchRegelsPasskey,
+    regelsVersie: String(beleid?.regelsVersie || lock?.regelsVersie || ''),
+    toegestaan,
+    eigenaarOndertekend,
+    eigenaarSoort,
+    eigenaarPasskey,
+    actiefEnOndertekend: toegestaan && eigenaarOndertekend,
+    code,
+  };
+}
+
+function leesFallbackReleaseBeleidEnLock(): { beleid: Beleid | null; lock: Lock | null } {
+  const basisMap = process.cwd();
+  let beleid: Beleid | null = null;
+  let lock: Lock | null = null;
+  try {
+    const bp = join(basisMap, 'orchestratie', 'beleid.json');
+    if (existsSync(bp)) beleid = leesJson<Beleid>(bp);
+  } catch { beleid = null; }
+  try {
+    const lp = join(basisMap, LOCK);
+    if (existsSync(lp)) lock = leesJson<Lock>(lp);
+  } catch { lock = null; }
+  return { beleid, lock };
+}
+
+export function automatischBeperktStand(): OrchAutomatischBeperktStand {
+  const repo = repoStand();
+  const passkeyOpen = orchRechtenOpen();
+  if (repo.aanwezig) {
+    try {
+      const { beleid, lock } = laadUit(repo);
+      return afleidAutomatischBeperktUitBeleidEnLock(beleid, lock, repo, passkeyOpen);
+    } catch {
+      /* terugval naar release-bestanden als beleid.json in werkkopie onleesbaar is */
+    }
+  }
+  const fb = leesFallbackReleaseBeleidEnLock();
+  return afleidAutomatischBeperktUitBeleidEnLock(fb.beleid, fb.lock, repo, passkeyOpen);
+}
+
+export async function automatischBeperktStandA(): Promise<OrchAutomatischBeperktStand> {
+  const { repo } = await repoStandA();
+  const passkeyOpen = orchRechtenOpen();
+  if (repo.aanwezig) {
+    try {
+      const { beleid, lock } = laadUit(repo);
+      return afleidAutomatischBeperktUitBeleidEnLock(beleid, lock, repo, passkeyOpen);
+    } catch {
+      /* terugval naar release-bestanden */
+    }
+  }
+  const fb = leesFallbackReleaseBeleidEnLock();
+  return afleidAutomatischBeperktUitBeleidEnLock(fb.beleid, fb.lock, repo, passkeyOpen);
+}
+
+/** Zuivere opbouw van beleid.json + BESLUITEN.md voor het in- of uitschakelen van automatisch_beperkt (patch +1 op regelsVersie). */
+export function bouwAutomatischBeperktTeksten(
+  huidig: { beleid: Beleid; bestanden: Record<string, string> },
+  aan: boolean,
+  door: string,
+  datum = nu().slice(0, 10),
+): { regelsVersie: string; bestanden: Record<string, string> } {
+  const delen = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(huidig.beleid.regelsVersie || ''));
+  if (!delen) fout('BELEID_ONGELDIG', 500, [], 'regelsVersie');
+  const nieuweVersie = `${Number(delen[1])}.${Number(delen[2])}.${Number(delen[3]) + 1}`;
+  const kloon = JSON.parse(JSON.stringify(huidig.beleid)) as Beleid;
+  kloon.regelsVersie = nieuweVersie;
+  kloon.bijgewerkt = datum;
+  if (!kloon.kritiek || typeof kloon.kritiek !== 'object') fout('BELEID_ONGELDIG', 500, [], 'kritiek');
+  const im = (kloon.kritiek.installatieModi && typeof kloon.kritiek.installatieModi === 'object'
+    ? kloon.kritiek.installatieModi
+    : { toegestaan: ['handmatig', 'na_bevestiging'], standaard: 'na_bevestiging', automatischBeperkt: null }) as {
+      toegestaan: string[];
+      standaard?: string;
+      automatischBeperkt?: unknown;
+    };
+  const basisModi = Array.isArray(im.toegestaan) ? im.toegestaan.filter((m) => m !== 'automatisch_beperkt') : ['handmatig', 'na_bevestiging'];
+  if (!basisModi.includes('handmatig')) basisModi.unshift('handmatig');
+  if (!basisModi.includes('na_bevestiging')) basisModi.push('na_bevestiging');
+  im.toegestaan = aan ? [...basisModi, 'automatisch_beperkt'] : basisModi;
+  if (!aan && im.standaard === 'automatisch_beperkt') im.standaard = 'na_bevestiging';
+  kloon.kritiek.installatieModi = im;
+
+  const huidigBesluiten = String(huidig.bestanden['orchestratie/BESLUITEN.md'] || '').replace(/\r\n/g, '\n');
+  let maxNr = 0;
+  for (const m of huidigBesluiten.matchAll(/^## B-(\d{3,})\b/gm)) {
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && n > maxNr) maxNr = n;
+  }
+  const volgendNr = String(maxNr + 1).padStart(3, '0');
+  const wie = tekst(door || 'eigenaar', 120);
+  const nieuwBlok = [
+    `## B-${volgendNr} · ${datum} · ${nieuweVersie} · рішення власника (${aan ? 'увімкнення' : 'вимкнення'} automatisch_beperkt)`,
+    `- **Зачеплено:** \`orchestratie/beleid.json\`, \`orchestratie/BESLUITEN.md\`, \`orchestratie/regels.lock.json\`, \`orchestratie/CONTEXT-COMPACT.md\`.`,
+    `- **Причина:** Пряме рішення власника з розділу «Оновлення → Хто готує оновлення» підтвердити ключем доступу ${aan ? 'дозвіл делегованого встановлення `automatisch_beperkt`' : 'вимкнення делегованого встановлення `automatisch_beperkt`'}.`,
+    `- **Суть:** У \`kritiek.installatieModi.toegestaan\` режим \`automatisch_beperkt\` ${aan ? 'увімкнено за підписом власника' : 'вимкнено за підписом власника (кожне встановлення вимагає ручного ключа доступу власника)'}.`,
+    `- **Nederlands:** Rechtstreeks besluit van de eigenaar vanuit «Updates → Wie bereidt updates voor»: installatiemodus \`automatisch_beperkt\` in \`kritiek.installatieModi.toegestaan\` ${aan ? 'ingeschakeld met passkey-handtekening van de eigenaar' : 'uitgeschakeld met passkey-handtekening van de eigenaar (elke installatie vereist handmatige passkey)'}.`,
+    `- **Хто.** Власник (\`${wie}\`), підтверджено ключем доступу (\`orch-regels\`).`,
+  ].join('\n');
+  const nieuweBesluiten = `${huidigBesluiten.trimEnd()}\n\n${nieuwBlok}\n`;
+
+  return {
+    regelsVersie: nieuweVersie,
+    bestanden: {
+      'orchestratie/beleid.json': `${JSON.stringify(kloon, null, 2)}\n`,
+      'orchestratie/BESLUITEN.md': nieuweBesluiten,
+    },
+  };
+}
+
+export function automatischBeperktVoorstelMaken(input: Record<string, unknown>, door: string): { voorstel: OrchVoorstel; zaken: OrchZaak[]; stand: OrchAutomatischBeperktStand } {
+  if (typeof input.aan !== 'boolean') fout('INHOUD_ONGELDIG');
+  const huidig = laadOrch();
+  if (!huidig.repo.schoon) fout('ORCH_REPO_VUIL', 409);
+  const standNu = afleidAutomatischBeperktUitBeleidEnLock(huidig.beleid, huidig.lock, huidig.repo, orchRechtenOpen());
+  if (input.aan === true && standNu.actiefEnOndertekend) fout('AUTOMATISCH_BEPERKT_AL_ZO', 409);
+  if (input.aan === false && !standNu.toegestaan && standNu.eigenaarOndertekend) fout('AUTOMATISCH_BEPERKT_AL_ZO', 409);
+  const gebouwd = bouwAutomatischBeperktTeksten(huidig, input.aan, door);
+  const gemaakt = voorstelMaken({ bestanden: gebouwd.bestanden }, door);
+  return { ...gemaakt, stand: standNu };
 }

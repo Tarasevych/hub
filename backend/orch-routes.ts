@@ -56,6 +56,14 @@ export function orchRoutes(deps: OrchRouteDeps): Record<string, RouterMiddleware
     [`POST ${ORCH_ROUTES.inleveringKlaar}`]: [eigenaar(async (ctx, e) => { const r = await opslag.uploadKlaarA(lichaam(ctx.body), door(e)); await audit(e, 'orch_inlevering', r.record.uitkomst === 'aanvaard' ? 'success' : 'denied', { upload: r.upload.id, record: r.record.id, taak: r.record.taakId, uitkomst: r.record.uitkomst }); return r; })],
     [`POST ${ORCH_ROUTES.inleveringAnnuleren}`]: [eigenaar(async (ctx, e) => opslag.uploadAnnuleren(lichaam(ctx.body), door(e)))],
     [`POST ${ORCH_ROUTES.regelsOverzicht}`]: [eigenaar(async (_ctx, e) => { await limietLezen(e); return opslag.regelsOverzichtA(); })],
+    [`POST ${ORCH_ROUTES.automatischBeperktStand}`]: [eigenaar(async (_ctx, e) => { await limietLezen(e); return opslag.automatischBeperktStandA(); })],
+    [`POST ${ORCH_ROUTES.automatischBeperktVoorstel}`]: [eigenaar(async (ctx, e) => {
+      await limiet(e, 'voorstel', ORCH_LIMIETEN.voorstellenPerUur);
+      const b = lichaam(ctx.body);
+      const r = opslag.automatischBeperktVoorstelMaken(b, door(e));
+      await audit(e, 'orch_regels_voorstel', 'success', { voorstel: r.voorstel.id, regelsVersie: r.voorstel.regelsVersie, hash: r.voorstel.hash.slice(0, 16), kritiekGewijzigd: r.voorstel.kritiekGewijzigd, automatischBeperkt: Boolean(b.aan) });
+      return r;
+    })],
     [`POST ${ORCH_ROUTES.regelsVoorstel}`]: [eigenaar(async (ctx, e) => { await limiet(e, 'voorstel', ORCH_LIMIETEN.voorstellenPerUur); const r = opslag.voorstelMaken(lichaam(ctx.body), door(e)); await audit(e, 'orch_regels_voorstel', 'success', { voorstel: r.voorstel.id, regelsVersie: r.voorstel.regelsVersie, hash: r.voorstel.hash.slice(0, 16), kritiekGewijzigd: r.voorstel.kritiekGewijzigd }); return r; })],
     [`POST ${ORCH_ROUTES.regelsIntrekken}`]: [eigenaar(async (ctx) => opslag.voorstelIntrekken(lichaam(ctx.body).id))],
     [`POST ${ORCH_ROUTES.regelsToepassen}`]: [eigenaar(async (ctx, e) => {

@@ -176,6 +176,8 @@ export type Overzicht = {
   limieten: { voorbereiderMaxDagen: number; maxBytes?: number; maxStuk?: number }; ik?: { id: string; email: string; naam?: string; foto?: string };
   /** UITROL-VERSIE van de release die nu draait (voor «niet nieuwer dan de actieve versie»). */
   actieveVersie?: string | null;
+  /** EENHEID-002: huidige stand van de kritieke delegatiepolitiek automatisch_beperkt (orch-regels). */
+  automatischBeperkt?: import('../../shared/orch-model').OrchAutomatischBeperktStand | null;
   /** Eén bron van waarheid (0062, backend/uitrol-bron.ts): samengevoegde stand + afwijkingen tussen de bronnen. */
   stand?: StandKort;
 };

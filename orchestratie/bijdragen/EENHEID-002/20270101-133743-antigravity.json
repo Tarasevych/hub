@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "EENHEID-002/20270101-133743-antigravity",
+  "taakId": "EENHEID-002",
+  "tijd": "2027-01-01T13:37:43.060Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено 6 живих вад поверх випуску 20270101-114500: погашено завислу капсулу uitrol.gestart під дзвіночком із закриттям стартового запису в БД (status = opgelost), додано всі 15 канонічних агентів V2 з antigravity на першому місці, 4 початкові режими за один підпис і точний slug у Доступ ШІ, реалізовано пряме керування політикою automatisch_beperkt ключем доступу власника через orch-regels без зміни скриптів deploy/, оновлено рецепт підключення Antigravity та узгоджено причину технічного делегування, кнопку activeer-tech і компактний згрупований список дозволів у RechtenKiezer."
+  },
+  "waarom": {
+    "uk": "Жива перевірка після встановлення 20270101-114500 виявила завислу капсулу встановлення біля дзвіночка, відсутність картки Antigravity і режиму Завжди за один підпис у Доступ ШІ, пасивне попередження замість керування automatisch_beperkt, застаріле посилання в рецепті підключення Antigravity та суперечливий текст технічного доступу й розгорнутий дубльований список із 281 дозволу у RechtenKiezer."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-001/20270101-095756-antigravity"
+  ],
+  "tak": "fix/eenheid-002-20270101-134500",
+  "pr": null,
+  "onderwerpen": [
+    "meldingen",
+    "prestatie-en-gebruikservaring",
+    "verdeelde-versleutelde-opslag"
+  ]
+}

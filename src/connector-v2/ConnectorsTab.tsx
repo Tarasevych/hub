@@ -14,7 +14,7 @@ import { v2Agent, V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/a
 import { useAgentZichtbaar } from './zichtbare-agenten';
 import { useVlag } from '../functievlag-lezen';
 import { VLAG_CURSOR } from '../../shared/connector-v2/koppelaar-cursor';
-import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant } from '../../shared/connector-v2/catalogus';
+import { KANT_TEKST, RISICO_TEKST, V2_GROEPEN, V2_OPTIES, type GroepId, type Kant, type V2Optie } from '../../shared/connector-v2/catalogus';
 import { toolNaam } from '../../shared/connector-v2/namen';
 import { breidtUit, hoogsteRisico, MODI, MODUS_TEKST, schoon, STANDAARD, type Modus } from '../../shared/connector-v2/rechten';
 import { aantalMogelijk, berekenMassa, basisVan } from '../../shared/connector-v2/massa';
@@ -117,6 +117,19 @@ const PRESETS: readonly Preset[] = [
 
 // ---------------------------------------------------------------- instellingen van één agent (uitklapbaar in de kaart)
 
+/** EENHEID-002: kiest het eerste daadwerkelijk ingeschakelde hulpmiddel (of `mijn_ruimte_start_context` / `v2_whoami`) als duidelijk voorbeeld. */
+export function kiesVoorbeeldOptie(gekozen: readonly string[]): V2Optie | undefined {
+  for (const sleutel of gekozen) {
+    const gevonden = V2_OPTIES.find((o) => o.key === sleutel && o.status === 'actief');
+    if (gevonden) return gevonden;
+  }
+  return (
+    V2_OPTIES.find((o) => o.key === 'mijn_ruimte_start_context:gebruiker') ||
+    V2_OPTIES.find((o) => o.key === 'v2_whoami:gebruiker') ||
+    V2_OPTIES.find((o) => o.status === 'actief')
+  );
+}
+
 export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr; uk: boolean; a: AgentStand; eigenaar: boolean; naWijziging: () => Promise<void> }) {
   const info = v2Agent(a.slug);
   const tabTechNu = techActief(useTech());
@@ -129,6 +142,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
   const [melding, setMelding] = useState('');
   const [bezig, setBezig] = useState(false);
   const [gekopieerd, setGekopieerd] = useState(false);
+  const [gekopieerdVoorbeeld, setGekopieerdVoorbeeld] = useState(false);
   useEffect(() => { setKanten(basis.kanten); setSleutels(basis.sleutels); }, [a.voorkeur?.updatedAt, a.actief?.sleutels.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const gekozen = schoon(sleutels, kanten);
   const gewijzigd = gekozen.join() !== schoon(basis.sleutels, basis.kanten).join() || kanten.join() !== basis.kanten.join();
@@ -154,7 +168,9 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
     || beleidBlokkeert
     || techActiveringNodig
     || (beleidIngesteld && (breidtUit(basis.sleutels, gekozen) || kanten.some((x) => !basis.kanten.includes(x))));
-  const voorbeeld = V2_OPTIES.find((o) => o.key === 'v2_whoami:gebruiker');
+  const kanSessieDelegeren = eigenaar && heeftActieveVerbinding && a.diagnose?.denialCode === 'AI_NIET_TOEGESTAAN';
+  const voorbeeld = useMemo(() => kiesVoorbeeldOptie(gekozen), [gekozen]);
+  const voorbeeldNaam = voorbeeld ? toolNaam(voorbeeld, a.slug) : '';
 
   const doe = async (pad: string, extra: Record<string, unknown>, ok: (d: any) => string) => {
     setBezig(true); setMelding('');
@@ -222,6 +238,13 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
   };
   const herverbind = () => doe('/api/owner/connector-v2/herverbind', {}, () => tr(`Підключення закрито. Відкрийте ${info.naam}: він попросить підключитися знову, і ви побачите, що буде додано.`, `Koppeling gesloten. Open ${info.naam}: die vraagt opnieuw te verbinden en u ziet wat erbij komt.`));
   const intrek = () => doe('/api/owner/connector-v2/intrekken', {}, (d) => tr(`Відкликано: ${d.ingetrokken}. ${info.naam} більше нічого не зможе зробити, доки ви знову не підключите.`, `Ingetrokken: ${d.ingetrokken}. ${info.naam} kan niets meer tot u opnieuw koppelt.`));
+  const activeerTechSessieNu = () =>
+    doe(
+      '/api/owner/connector-v2/activeer-tech',
+      { actie: 'alles-aan' },
+      () => tr('Технічне делегування на цей сеанс увімкнено — технічні інструменти вже доступні.', 'Technische delegatie voor deze sessie is ingeschakeld — technische hulpmiddelen zijn nu beschikbaar.'),
+    );
+  const delegatieKnopLabel = tr('Увімкнути технічне делегування на цей сеанс', 'Technische delegatie voor deze sessie inschakelen');
 
   const techRedenTekst = !heeftActieveVerbinding
     ? tr('Вибір збережеться для підключення. Технічний доступ потребує окремого дозволу.', 'De keuze wordt bewaard voor de koppeling. Technische toegang vereist aparte toestemming.')
@@ -259,6 +282,24 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
               <span className='v2-kant-icoon' aria-hidden='true'>{k === 'beheer' ? <Wrench size={18} /> : <UserRound size={18} />}</span>
               <span><b>{KANT_TEKST[k][uk ? 'uk' : 'nl']}</b>
                 {k === 'beheer' ? <small className='v2-let-klein' data-v2-beheer-status={agentTechNu ? 'actief' : (a.diagnose?.denialCode ?? 'uit')}>{techRedenTekst}</small> : null}
+                {k === 'beheer' && kanSessieDelegeren ? (
+                  <span className='v2-kant-actie'>
+                    <button
+                      type='button'
+                      className='v2-knop is-primair'
+                      disabled={bezig}
+                      data-v2-activeer-tech={a.slug}
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        void activeerTechSessieNu();
+                      }}
+                    >
+                      <Wrench size={14} aria-hidden='true' />
+                      {delegatieKnopLabel}
+                    </button>
+                  </span>
+                ) : null}
               </span>
             </label>
           ))}
@@ -266,7 +307,21 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
       ) : null}
       <p className='v2-uitleg'>{tr('Виберіть дозволи для цього агента. Сервер перевіряє надані права під час кожного виклику. Для технічних інструментів потрібне також делегування сеансу.', 'Kies de rechten voor deze agent. De server controleert de verleende rechten bij elke aanroep. Voor technische hulpmiddelen is ook sessiedelegatie nodig.')}</p>
       <p className='v2-uitleg' data-v2-lijst-cache='1'>{tr('Застосунки ШІ запам’ятовують список інструментів. Коли ви вмикаєте чи вимикаєте технічний профіль, сервер надсилає сповіщення «список змінився» через відкритий потік підключення; якщо застосунок такого потоку не тримає (наприклад, claude.ai), список у поточній розмові оновиться лише після нової розмови або «Перепідключити». Дозволи при цьому не втрачаються.', 'AI-apps onthouden de lijst van hulpmiddelen. Zet u het technische profiel aan of uit, dan stuurt de server «lijst gewijzigd» over de open stroom van de koppeling; houdt de app geen stroom open (bijvoorbeeld claude.ai), dan wordt de lijst in het lopende gesprek pas na een nieuw gesprek of «Opnieuw verbinden» vernieuwd. Rechten gaan daarbij niet verloren.')}</p>
-      <RechtenKiezer tr={tr} agent={a.slug} kanten={kanten} waarde={gekozen} onChange={setSleutels} vorige={verbonden && a.actief ? a.actief.sleutels : null} techNu={agentTechNu} />
+      <RechtenKiezer
+        tr={tr}
+        agent={a.slug}
+        kanten={kanten}
+        waarde={gekozen}
+        onChange={setSleutels}
+        vorige={verbonden && a.actief ? a.actief.sleutels : null}
+        techNu={agentTechNu}
+        techNietActiefReden={!agentTechNu ? techRedenTekst : undefined}
+        techActiverenActie={
+          kanSessieDelegeren
+            ? { label: delegatieKnopLabel, bezig, onClick: () => void activeerTechSessieNu() }
+            : null
+        }
+      />
       <div className='v2-agent-acties'>
         <button type='button' className='v2-knop is-primair' disabled={bezig || !heeftActieNodig} onClick={() => void bewaarEnActiveer()} data-v2-bewaar={a.slug}>
           {vraagtEenActieActivatie ? <Fingerprint size={15} /> : <Check size={15} />}
@@ -283,7 +338,27 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
           </small>
         ) : null}
       </div>
-      {voorbeeld ? <p className='v2-uitleg'>{tr('Приклад назви інструмента для цього агента:', 'Voorbeeld van een hulpmiddelnaam voor deze agent:')} <code>{toolNaam(voorbeeld, a.slug)}</code></p> : null}
+      {voorbeeldNaam ? (
+        <div className='v2-voorbeeld-blok' data-v2-voorbeeld-tool={voorbeeldNaam}>
+          <span className='v2-voorbeeld-label'>{tr('Приклад назви інструмента для цього агента:', 'Voorbeeld van een hulpmiddelnaam voor deze agent:')}</span>
+          <code className='v2-adres'>
+            {voorbeeldNaam}
+            <button
+              type='button'
+              className='v2-kopieer'
+              aria-label={tr('Копіювати приклад назви інструмента', 'Voorbeeldnaam van het hulpmiddel kopiëren')}
+              onClick={() => {
+                void navigator.clipboard?.writeText(voorbeeldNaam).then(() => {
+                  setGekopieerdVoorbeeld(true);
+                  window.setTimeout(() => setGekopieerdVoorbeeld(false), 1500);
+                });
+              }}
+            >
+              {gekopieerdVoorbeeld ? <Check size={13} /> : <Copy size={13} />}
+            </button>
+          </code>
+        </div>
+      ) : null}
       {melding ? <p className='v2-melding' role='status'>{melding}</p> : null}
     </div>
   );

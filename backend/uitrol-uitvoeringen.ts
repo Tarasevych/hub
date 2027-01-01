@@ -21,6 +21,8 @@ import {
   type KetenDurenMs,
 } from '../shared/uitrol-wachtrij';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
+import { alsGebruiker } from './ai-toestemmingen';
+import { releaseInfo } from './uitgave-info';
 
 const statusDir = () => process.env.OPDRACHT_STATUS_DIR || '/var/lib/mijn-ruimte-uitrol-status';
 const sys = () => getPool('systeem');
@@ -170,6 +172,75 @@ async function uitrolRunBelMelden(invoer: {
   }
 }
 
+export type UitrolGestartOpruimQuery = (sql: string, params?: unknown[]) => Promise<{ rowCount?: number | null; rows?: Record<string, unknown>[] }>;
+
+/**
+ * EENHEID-002: закриває стартовий запис `uitrol:run:<id>:gestart` у `app.melding_ecosysteem_gebeurtenissen`
+ * (`status = 'opgelost'`), коли запуск уже завершився (`staat !== 'bezig'`), а також прибирає завислі
+ * стартові записи для вже завершених запусків у `app.uitrol_runs` або версій `<= actieveVersie`.
+ */
+export async function sluitUitrolGestartMeldingVoorRun(
+  invoer: { eigenaarId: string; runId: string; klaarTijd?: string | null },
+  voerUit?: (userId: string, fn: (q: UitrolGestartOpruimQuery) => Promise<number>) => Promise<number>,
+): Promise<number> {
+  if (!invoer.eigenaarId || !invoer.runId) return 0;
+  const tijd = invoer.klaarTijd && tijdOk(invoer.klaarTijd) ? invoer.klaarTijd : new Date().toISOString();
+  const runner = voerUit ?? ((uid, fn) => alsGebruiker(uid, (q) => fn(q as unknown as UitrolGestartOpruimQuery)));
+  try {
+    return await runner(invoer.eigenaarId, async (q) => {
+      const r = await q(
+        `UPDATE app.melding_ecosysteem_gebeurtenissen
+            SET status = 'opgelost',
+                bijgewerkt_op = GREATEST(bijgewerkt_op, $3::timestamptz)
+          WHERE user_id = $1
+            AND ruimte = 'technisch'
+            AND externe_sleutel = ('uitrol:run:' || $2 || ':gestart')
+            AND status <> 'opgelost'`,
+        [invoer.eigenaarId, invoer.runId, tijd],
+      );
+      return Number(r.rowCount ?? 0);
+    });
+  } catch (err) {
+    console.warn('[uitrol-runs] sluitUitrolGestartMeldingVoorRun waarschuwing:', (err as Error).message);
+    return 0;
+  }
+}
+
+export async function ruimVerouderdeUitrolGestartMeldingenOp(
+  invoer: { eigenaarId: string; afgerondeRunIds: readonly string[]; actieveVersie?: string | null },
+  voerUit?: (userId: string, fn: (q: UitrolGestartOpruimQuery) => Promise<number>) => Promise<number>,
+): Promise<number> {
+  if (!invoer.eigenaarId) return 0;
+  const sleutels = invoer.afgerondeRunIds.filter(Boolean).map((id) => `uitrol:run:${id}:gestart`);
+  const actieveV = String(invoer.actieveVersie ?? releaseInfo().versie ?? '').trim();
+  if (!sleutels.length && !actieveV) return 0;
+  const runner = voerUit ?? ((uid, fn) => alsGebruiker(uid, (q) => fn(q as unknown as UitrolGestartOpruimQuery)));
+  try {
+    return await runner(invoer.eigenaarId, async (q) => {
+      const r = await q(
+        `UPDATE app.melding_ecosysteem_gebeurtenissen
+            SET status = 'opgelost',
+                bijgewerkt_op = GREATEST(bijgewerkt_op, now())
+          WHERE user_id = $1
+            AND ruimte = 'technisch'
+            AND status NOT IN ('opgelost', 'archief')
+            AND (bron = 'uitrol.gestart' OR COALESCE(meta->>'soort', '') = 'uitrol.gestart' OR externe_sleutel LIKE 'uitrol:run:%:gestart')
+            AND (
+              (cardinality($2::text[]) > 0 AND externe_sleutel = ANY($2::text[]))
+              OR ($3::text <> '' AND COALESCE(meta->>'versie', '') <> '' AND (meta->>'versie') <= $3::text)
+            )`,
+        [invoer.eigenaarId, sleutels, actieveV],
+      );
+      return Number(r.rowCount ?? 0);
+    });
+  } catch (err) {
+    console.warn('[uitrol-runs] ruimVerouderdeUitrolGestartMeldingenOp waarschuwing:', (err as Error).message);
+    return 0;
+  }
+}
+
+let laatsteGestartOpruimMs = 0;
+
 // ------------------------------------------------------------------------------------------------ opnemen (root → database)
 const gezienLog = new Map<string, { size: number; mtimeMs: number }>();
 // UITROL-004: уникаємо повного перечитування всіх runs/*.log (сотні МБ) і сотень послідовних SQL-запитів кожні 700 мс у простої.
@@ -298,6 +369,10 @@ async function synchroniseerEcht(force = false) {
     }
     if (upd.rows[0] && staat !== 'bezig') {
       afgerondeRuns.push(id);
+      if (poolUrl('systeem') || poolUrl('app')) {
+        const eigId = await vindEigenaarIdVoorRuns();
+        if (eigId) await sluitUitrolGestartMeldingVoorRun({ eigenaarId: eigId, runId: id, klaarTijd });
+      }
       if (klaarTijd && Date.now() - Date.parse(klaarTijd) < 30 * 60_000) {
         const isTerugdraai = code === 'TERUG_OK' || code === 'SSH_TERUG';
         const isKlaar = !isTerugdraai && staat === 'klaar';
@@ -348,6 +423,26 @@ async function synchroniseerEcht(force = false) {
   await oudeUitkomstenOpnemen(events, perRun, dir, force);
   await voorstelKoppelen();
   await pakketKoppelen(events, dir, force);
+  if ((force || afgerondeRuns.length > 0 || Date.now() - laatsteGestartOpruimMs > 5 * 60_000) && (poolUrl('systeem') || poolUrl('app'))) {
+    laatsteGestartOpruimMs = Date.now();
+    try {
+      const eigId = await vindEigenaarIdVoorRuns();
+      if (eigId) {
+        const nietBezigRows = await sys()
+          .query(`SELECT id FROM app.uitrol_runs WHERE staat <> 'bezig' ORDER BY gestart_op DESC LIMIT 200`)
+          .then((r) => r.rows.map((x) => String(x.id)))
+          .catch(() => afgerondeRuns);
+        const samengevoegd = Array.from(new Set([...afgerondeRuns, ...nietBezigRows]));
+        await ruimVerouderdeUitrolGestartMeldingenOp({
+          eigenaarId: eigId,
+          afgerondeRunIds: samengevoegd,
+          actieveVersie: releaseInfo().versie || '',
+        });
+      }
+    } catch {
+      /* opruimen van verouderde uitrol.gestart is best-effort */
+    }
+  }
   heeftActieveRunInGeheugen = nogBezig;
   laatsteBestandenVinger = await statusBestandenVinger(dir);
   laatsteVolleSync = Date.now();

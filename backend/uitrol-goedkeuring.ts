@@ -2288,11 +2288,13 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     id: g.id, tijd: g.tijd, code: g.code, herkomst: g.herkomst || '', wie: g.wie || '', pakket: g.pakket || '', release: g.release || g.tag || '',
     commit: g.commit || '', adres: g.adres || '', uk: g.uk, nl: g.nl,
   }));
+  const automatischBeperkt = await import('./orch-opslag').then((m) => m.automatischBeperktStandA()).catch(() => null);
   return {
     schakelaar, rpId: b.rpId, origins: b.origins,
     passkeys: b.sleutels.map((s) => ({ vingerafdruk: s.vingerafdruk, kort: kern.vingerafdrukKort(s.vingerafdruk), label: s.label, toegevoegd: s.toegevoegd, door: s.door })),
     wachtend: wachtendLijst.map((w) => ({ vingerafdruk: w.vingerafdruk, kort: kern.vingerafdrukKort(w.vingerafdruk), label: w.label, aangemaakt: w.aangemaakt, sshOpdracht: sshOpdracht(w.vingerafdruk) })),
     voorstellen, installaties, voorbereiders, kandidaten: kand, beleid, rootStatus, sleutelStatus, limieten: UITROL_LIMIETEN,
+    automatischBeperkt,
     // Eén bron van waarheid (0062): de pagina en de MCP-tools tonen dezelfde «actieve versie»; de losse bronnen staan alleen nog op de kaart.
     actieveVersie, stand: { versie: stand.versie, release: stand.release, commit: stand.commit, staat: stand.staat, methode: stand.methode, tijd: stand.tijd, hoofdbron: stand.hoofdbron, gebruikteBron: stand.gebruikteBron, afwijkingen: stand.afwijkingen },
   };

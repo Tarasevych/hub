@@ -61,10 +61,11 @@ function Schets({ o, agent, uk }: { o: V2Optie; agent: AgentSlug; uk: boolean })
   );
 }
 
-function OptieRij({ o, aan, agent, uk, tr, onToggle, uitgeklapt, onKlap, markering, nuUit }: {
+function OptieRij({ o, aan, agent, uk, tr, onToggle, uitgeklapt, onKlap, markering, nuUit, nuUitReden }: {
   o: V2Optie; aan: boolean; agent: AgentSlug; uk: boolean; tr: Tr; onToggle: (v: boolean) => void; uitgeklapt: boolean; onKlap: () => void; markering?: 'nieuw' | 'was' | 'weg';
-  /** Levende rechten: het recht is gegeven, maar bestaat op dit moment niet (technisch profiel uit). Grijs, met uitleg. */
+  /** Levende rechten: het recht is gegeven, maar bestaat op dit moment niet (technisch profiel of sessiedelegatie uit). Grijs, met uitleg. */
   nuUit?: boolean;
+  nuUitReden?: string;
 }) {
   const t = uk ? o.uk : o.nl;
   const naam = toolNaam(o, agent);
@@ -84,7 +85,7 @@ function OptieRij({ o, aan, agent, uk, tr, onToggle, uitgeklapt, onKlap, markeri
             {o.gevoelig ? <span className='v2-chip is-gevoelig'>{tr('чутливе', 'gevoelig')}</span> : null}
             {dev ? <span className='v2-chip is-dev'><Construction size={12} />{tr('у розробці', 'in ontwikkeling')}</span> : null}
             {bevestiging && !dev ? <span className='v2-chip is-bevestiging' data-v2-bevestiging={bevestiging}><ShieldCheck size={12} />{BEVESTIGING_BADGE[bevestiging][uk ? 'uk' : 'nl']}</span> : null}
-            {nuUit ? <span className='v2-chip is-nu-uit' title={tr('Технічний профіль вимкнений: ШІ зараз цього не бачить і не може викликати.', 'Technisch profiel staat uit: de AI ziet dit nu niet en kan het niet aanroepen.')}><Wrench size={12} />{tr('зараз недоступно', 'nu niet beschikbaar')}</span> : null}
+            {nuUit ? <span className='v2-chip is-nu-uit' title={nuUitReden || tr('Технічний профіль вимкнений: ШІ зараз цього не бачить і не може викликати.', 'Technisch profiel staat uit: de AI ziet dit nu niet en kan het niet aanroepen.')}><Wrench size={12} />{tr('зараз недоступно', 'nu niet beschikbaar')}</span> : null}
             {markering === 'nieuw' ? <span className='v2-chip is-nieuw'>{tr('буде додано', 'wordt toegevoegd')}</span> : markering === 'weg' ? <span className='v2-chip is-weg'>{tr('не буде', 'vervalt')}</span> : null}
           </span>
           <ChevronDown size={16} className='v2-klap' aria-hidden='true' />
@@ -125,6 +126,43 @@ function ModusKeuze({ huidig, onKies, tr, uk, label, compact }: { huidig: Modus 
   );
 }
 
+export type GegroepeerdeVerschilRij = {
+  id: string;
+  keys: string[];
+  kanten: Kant[];
+  hoofdKant: Kant;
+  titelUk: string;
+  titelNl: string;
+};
+
+/**
+ * EENHEID-002: groepeert gelijke rechten (zelfde `o.id` in zowel `:gebruiker` als `:beheer`) in de verschillijsten,
+ * zodat er nooit twee blinde identieke regels onder elkaar staan en elke regel een duidelijke ruimtelabel draagt.
+ */
+export function groepeerVerschilSleutels(sleutels: readonly string[]): GegroepeerdeVerschilRij[] {
+  const map = new Map<string, GegroepeerdeVerschilRij>();
+  for (const k of sleutels) {
+    const o = V2_OPTIES.find((x) => x.key === k);
+    if (!o) continue;
+    const groepSleutel = `${o.id}|${o.uk[0]}|${o.nl[0]}`;
+    const bestaand = map.get(groepSleutel);
+    if (bestaand) {
+      if (!bestaand.keys.includes(k)) bestaand.keys.push(k);
+      if (!bestaand.kanten.includes(o.kant)) bestaand.kanten.push(o.kant);
+    } else {
+      map.set(groepSleutel, {
+        id: o.id,
+        keys: [k],
+        kanten: [o.kant],
+        hoofdKant: o.kant,
+        titelUk: o.uk[0],
+        titelNl: o.nl[0],
+      });
+    }
+  }
+  return [...map.values()];
+}
+
 export type KiezerProps = {
   tr: Tr; agent: AgentSlug; kanten: readonly Kant[]; waarde: string[]; onChange: (keys: string[]) => void;
   /** Wat de koppeling had (herverbinden): toont de drie delen «буде додано / вже було / не буде». */
@@ -135,9 +173,13 @@ export type KiezerProps = {
    * Niet opgegeven = niets vergrijzen (bv. een weergave buiten een sessie).
    */
   techNu?: boolean;
+  /** EENHEID-002: exacte oorzaak waarom technische hulpmiddelen nu niet actief zijn (voorkomt tegenstrijdigheid met diagnose). */
+  techNietActiefReden?: string;
+  /** EENHEID-002: directe 1-klik actie om technische sessiedelegatie voor deze verbinding in te schakelen. */
+  techActiverenActie?: { label: string; bezig?: boolean; onClick: () => void } | null;
 };
 
-export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vorige, techNu }: KiezerProps) {
+export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vorige, techNu, techNietActiefReden, techActiverenActie }: KiezerProps) {
   const uk = tr('uk', 'nl') === 'uk';
   const [zoek, setZoek] = useState('');
   const [toonDev, setToonDev] = useState(true);
@@ -146,6 +188,14 @@ export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vor
   const [groepDicht, setGroepDicht] = useState<Record<string, boolean>>({});
   const set = useMemo(() => new Set(waarde), [waarde]);
   const zet = (key: string, v: boolean) => { const n = new Set(waarde); if (v) n.add(key); else n.delete(key); onChange([...n].sort()); };
+  const zetMeerdere = (keys: readonly string[], v: boolean) => {
+    const n = new Set(waarde);
+    for (const key of keys) {
+      if (v) n.add(key);
+      else n.delete(key);
+    }
+    onChange([...n].sort());
+  };
   const q = zoek.trim().toLowerCase();
   const past = (o: V2Optie) => {
     if (!toonDev && o.status !== 'actief') return false;
@@ -177,18 +227,64 @@ export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vor
       </div>
 
       {vs ? (
-        <section className='v2-verschil' aria-label={tr('Що зміниться після перепідключення', 'Wat er verandert na opnieuw verbinden')}>
-          {([['toegevoegd', tr('Буде додано', 'Wordt toegevoegd'), 'nieuw'], ['behouden', tr('Вже було', 'Had u al'), 'was'], ['vervalt', tr('Не буде додано', 'Wordt niet toegevoegd'), 'weg']] as const).map(([veld, kop, cls]) => (
-            <div key={veld} className={`v2-verschil-deel is-${cls}`} data-v2-verschil={veld}>
-              <h4>{kop} <span className='v2-teller'>{vs[veld].length}</span></h4>
-              {vs[veld].length ? (
-                <ul>{vs[veld].map((k) => { const o = V2_OPTIES.find((x) => x.key === k); if (!o) return null; return (
-                  <li key={k}><Schakelaar klein aan={set.has(k)} kant={o.kant} label={(uk ? o.uk : o.nl)[0]} onChange={(v) => zet(k, v)} /><span>{(uk ? o.uk : o.nl)[0]}</span></li>
-                ); })}</ul>
-              ) : <p className='v2-leeg'>{tr('Нічого', 'Niets')}</p>}
-            </div>
-          ))}
-        </section>
+        vs.toegevoegd.length === 0 && vs.vervalt.length === 0 ? (
+          <p className='v2-verschil-compact' role='status' data-v2-verschil='ongewijzigd'>
+            <Check size={15} aria-hidden='true' />
+            <span>
+              {tr(
+                `Усі вибрані дозволи (${vs.behouden.length}) вже активні на поточному підключенні.`,
+                `Alle gekozen rechten (${vs.behouden.length}) zijn al actief op de huidige koppeling.`,
+              )}
+            </span>
+          </p>
+        ) : (
+          <section className='v2-verschil' aria-label={tr('Що зміниться після перепідключення', 'Wat er verandert na opnieuw verbinden')}>
+            {([['toegevoegd', tr('Буде додано', 'Wordt toegevoegd'), 'nieuw'], ['behouden', tr('Вже було', 'Had u al'), 'was'], ['vervalt', tr('Не буде додано', 'Wordt niet toegevoegd'), 'weg']] as const).map(([veld, kop, cls]) => {
+              const gegroepeerd = groepeerVerschilSleutels(vs[veld]);
+              const ruimteLabel = (kantenRij: readonly Kant[]) =>
+                kantenRij.length > 1
+                  ? tr('Обидва простори', 'Beide ruimtes')
+                  : kantenRij[0] === 'beheer'
+                    ? tr('Технічний', 'Technisch')
+                    : tr('Приватний', 'Privé');
+              const lijstInhoud = gegroepeerd.length ? (
+                <ul>
+                  {gegroepeerd.map((rij) => {
+                    const titel = uk ? rij.titelUk : rij.titelNl;
+                    const alleAan = rij.keys.every((k) => set.has(k));
+                    const kantKlas = rij.kanten.length > 1 ? 'beheer' : rij.hoofdKant;
+                    return (
+                      <li key={rij.keys.join('|')}>
+                        <Schakelaar klein aan={alleAan} kant={kantKlas} label={`${titel} (${ruimteLabel(rij.kanten)})`} onChange={(v) => zetMeerdere(rij.keys, v)} />
+                        <span>{titel}</span>
+                        <span className={`v2-kant-teller kant-${kantKlas}`}>{ruimteLabel(rij.kanten)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className='v2-leeg'>{tr('Нічого', 'Niets')}</p>;
+              return (
+                <div key={veld} className={`v2-verschil-deel is-${cls}`} data-v2-verschil={veld}>
+                  {veld === 'behouden' && gegroepeerd.length > 0 ? (
+                    <details className='v2-verschil-details'>
+                      <summary>
+                        <span>{kop}</span>
+                        <span className='v2-teller'>{vs[veld].length}</span>
+                        <small className='v2-verschil-klaptekst'>{tr('Показати список', 'Lijst tonen')}</small>
+                      </summary>
+                      {lijstInhoud}
+                    </details>
+                  ) : (
+                    <>
+                      <h4>{kop} <span className='v2-teller'>{vs[veld].length}</span></h4>
+                      {lijstInhoud}
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )
       ) : null}
 
       {(['gebruiker', 'beheer'] as const).filter((k) => kanten.includes(k)).map((kant) => {
@@ -211,9 +307,23 @@ export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vor
                 <p>{uk ? KANT_TEKST[kant].uitlegUk : KANT_TEKST[kant].uitlegNl}</p>
                 {kantNuUit ? (
                   <p className='v2-let-klein' role='note'>
-                    {tr('Технічний профіль зараз вимкнений, тож ШІ цих інструментів не бачить і викликати їх не може. Дозвіл зберігається: вони з’являться самі, щойно ви ввімкнете технічний профіль, і зникнуть, щойно вийдете з нього. Перепідключати конектор не потрібно.',
+                    {techNietActiefReden || tr('Технічний профіль зараз вимкнений, тож ШІ цих інструментів не бачить і викликати їх не може. Дозвіл зберігається: вони з’являться самі, щойно ви ввімкнете технічний профіль, і зникнуть, щойно вийдете з нього. Перепідключати конектор не потрібно.',
                         'Het technische profiel staat nu uit, dus de AI ziet deze hulpmiddelen niet en kan ze niet aanroepen. Het recht blijft bewaard: ze komen terug zodra u het technische profiel aanzet en verdwijnen zodra u het verlaat. Opnieuw verbinden is niet nodig.')}
                   </p>
+                ) : null}
+                {kantNuUit && techActiverenActie ? (
+                  <div className='v2-kant-actie'>
+                    <button
+                      type='button'
+                      className='v2-knop is-primair'
+                      disabled={techActiverenActie.bezig}
+                      data-v2-kant-activeer-tech={agent}
+                      onClick={techActiverenActie.onClick}
+                    >
+                      <Wrench size={14} aria-hidden='true' />
+                      {techActiverenActie.label}
+                    </button>
+                  </div>
                 ) : null}
               </div>
               <ModusKeuze tr={tr} uk={uk} label={tr('Режим для всього простору', 'Modus voor de hele ruimte')} huidig={modusVan(waarde, kanten, { kant })} onKies={(m) => onChange(pasModusToe(waarde, m, kanten, { kant }))} />
@@ -253,7 +363,7 @@ export default function RechtenKiezer({ tr, agent, kanten, waarde, onChange, vor
                     <ul className='v2-opties'>
                       {zichtbaar.map((o) => (
                         <OptieRij key={o.key} o={o} aan={set.has(o.key)} agent={agent} uk={uk} tr={tr} onToggle={(v) => zet(o.key, v)} markering={markering(o.key)}
-                          nuUit={kantNuUit} uitgeklapt={!!open[o.key]} onKlap={() => setOpen((x) => ({ ...x, [o.key]: !x[o.key] }))} />
+                          nuUit={kantNuUit} nuUitReden={kantNuUit ? techNietActiefReden : undefined} uitgeklapt={!!open[o.key]} onKlap={() => setOpen((x) => ({ ...x, [o.key]: !x[o.key] }))} />
                       ))}
                     </ul>
                   ) : null}

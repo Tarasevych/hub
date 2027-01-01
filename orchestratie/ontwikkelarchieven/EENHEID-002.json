@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "taakId": "EENHEID-002",
+  "datum": "2027-01-01",
+  "taal": "uk",
+  "titel": "EENHEID-002 · Усунення 6 живих вад після встановлення 20270101-114500: зависла капсула uitrol.gestart під дзвіночком, усі 15 агентів і 4 початкові режими в Доступ ШІ, керування automatisch_beperkt ключем доступу власника, рецепт підключення Antigravity та узгодження розділу 6. Дозволи",
+  "opdracht": "Поверх живої встановленої версії 20270101-114500 (f269801658c83b8f28c89085aac077b38867e286) повністю й чисто усунути 6 виявлених на живому сайті вад без жодної зміни скриптів root у deploy/: (1) погасити завислу капсулу перебігу встановлення uitrol.gestart під дзвіночком після завершеного оновлення (detecteerLiveVoortgang за спільним коренем uitrol, словами завершення/відкату/переривання/помилки, meta.runId / meta.uitrolSleutel, actieveVersie та закриттям запису uitrol:run:<id>:gestart у status = 'opgelost' у базі даних); (2) додати всі 15 канонічних агентів V2_AGENTEN з antigravity на першій позиції у PRESET_AGENTEN розділу Доступ ШІ, 4 початкові режими за один підпис ключем доступу (ask, read-always, always, off) і точний ідентифікатор slug у блоці підключень без політики; (3) дати власнику пряме керування політикою automatisch_beperkt у Гнучких правах через штатний підпис ключем доступу orch-regels; (4) оновити рецепт 2. Підключення для Antigravity (mcp_config.json із serverUrl, команда мосту Verbind, канонічне сховище Tarasevych/hub, OAuth 2.1, /mr та mijn_ruimte_start_context); (5 і 6) усунути суперечність тексту Технічного доступу, додати кнопку 1-клік делегування технічного сеансу activeer-tech, прибрати розгорнутий список 281 дубльованого рядка без змін і згрупувати пари просторів у RechtenKiezer.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/eenheid-002-20270101-134500",
+    "basisCommit": "f269801658c83b8f28c89085aac077b38867e286",
+    "basisVersie": "20270101-114500",
+    "geinstalleerdeBasis": "f269801658c83b8f28c89085aac077b38867e286",
+    "geinstalleerdeVersie": "20270101-114500",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Перевірка живої основи https://hub.tarasevych.com/api/version (20270101-114500 @ f269801658c83b8f28c89085aac077b38867e286) та створення ізольованого робочого дерева EENHEID-002.",
+      "resultaat": "Підтверджено живу версію 20270101-114500, створено робоче дерево T:\\mijn-ruimte\\ontwikkeling\\EENHEID-002 на гілці fix/eenheid-002-20270101-134500 і зареєстровано завдання через orch.mjs begin та taak-start без втручання в сусідні робочі дерева чи живу віртуальну машину."
+    },
+    {
+      "stap": "2) Усунення завислої капсули uitrol.gestart під дзвіночком (shared/meldingen-puls/kern.ts, src/CanoniekMeldingencentrum.tsx, backend/uitrol-uitvoeringen.ts).",
+      "resultaat": "Виправлено обрізання суфіксів старту (gestart/started/begin/voortgang/progress), розпізнавання всіх українських і нідерландських станів завершення, звірку за runId/uitrolSleutel, придушення для versie <= actieveVersie та автоматичне закриття стартового запису uitrol:run:<id>:gestart у status = 'opgelost' у таблиці app.melding_ecosysteem_gebeurtenissen під захистом RLS (Δ = 0px біля дзвіночка)."
+    },
+    {
+      "stap": "3) Доопрацювання Доступ ШІ (src/BeheerAiBeleidWeergave.tsx, backend/ai-beleid.ts) та прямого керування політикою automatisch_beperkt (shared/orch-model.ts, backend/orch-opslag.ts, backend/orch-routes.ts, src/uitrol/AutomatischBeperktBeheer.tsx).",
+      "resultaat": "Додано всі 15 канонічних агентів V2_AGENTEN з antigravity на першому місці, 4 початкові режими за один підпис ключем доступу (зокрема read-always і always із явною видачею можливостей) та точний slug у verbindingen(); реалізовано читання стану й підготовку пропозиції перемикання automatisch_beperkt через штатний ланцюг besluitStarten('orch-regels') -> besluitOndertekenen -> перевірка root -> orchToepassen без зміни скриптів deploy/."
+    },
+    {
+      "stap": "4) Оновлення рецепта 2. Підключення для Antigravity (src/agenten/verbind-recepten.ts) та розділу 6. Дозволи (src/connector-v2/ConnectorsTab.tsx, src/connector-v2/RechtenKiezer.tsx, src/connector-v2/connector-v2.css).",
+      "resultaat": "Актуалізовано рецепт Antigravity (mcp_config.json із serverUrl, команда мосту Verbind, канонічне сховище Tarasevych/hub, OAuth 2.1, /mr, mijn_ruimte_start_context зі збереженням ZCODE_MARKT), узгоджено правдиву причину технічного делегування в усіх блоках RechtenKiezer, додано кнопку 1-клік activeer-tech, компактний стан при відсутності змін, згортання блоку «Вже було» в <details>, групування пар просторів без дублікатів та блок прикладу назви інструмента з кнопкою копіювання."
+    },
+    {
+      "stap": "5) Повний цикл модульних та інтеграційних випробувань на прихованій PostgreSQL 18.6, оновлення каталогу пошуку, перевірка типів і виробниче складання.",
+      "resultaat": "Пройдено 34/34 перевірки цільового набору eenheid-002-herstel-ui-beleid-en-puls.test.ts (включно з живою PostgreSQL 18.6 під RLS), усі регресійні набори (eenheid-001 20/20, ai-beleid 41/41, connector-v2 50/50, connector-v2-massa 10/10, koppelaars-ag-zc 101/101, mcp-2026-07-28 41/41, meldpaneel-002 54/54, meldpaneel-003 20/20, meldgroep 19/19, orch-kern 78/78, orch-levende-basis 14/14), каталог пошуку (3441 елементів), typecheck:server, перевірку типів змінених модулів та повне складання npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Керувати політикою делегованого встановлення automatisch_beperkt виключно через наявний механізм правил координації orch-regels (підвищення patch-версії regelsVersie у beleid.json + запис у BESLUITEN.md + підпис ключем доступу власника з перевіркою root) без жодної правки deploy/uitrol/mijn-ruimte-uitrol.sh.",
+      "reden": "Зберігає нульовий рівень червоних прапорців SEC-PAKKET-001 (0 змінених файлів root у deploy/), не послаблює захист замка regels.lock.json і чесно повідомляє стан ORCH_GEEN_REPO з прямим посиланням на сторінку правил координації, якщо на сервері немає окремої робочої копії сховища."
+    },
+    {
+      "besluit": "У початковому режимі always додавати до черги одночасно agent_add зі spec { type: 'always' } та grant для всіх можливостей ('*') зі spec { type: 'always' } за один підпис ключем доступу.",
+      "reden": "Гарантує не лише типовий дозвіл для нових можливостей, а й явну присутність ключа deploy.release у capabilities агента, що потрібно синхронізатору uitrol-beleid-sync.ts для автоматичної видачі права підготовки оновлень без повторного підпису."
+    },
+    {
+      "besluit": "Виконувати пакет випуску за винятком zonderVlag { reden: 'herstel' } замість додавання окремого вимкненого прапорця.",
+      "reden": "Усі 6 змін усувають конкретні вади вже увімкнених на живому сайті сторінок і сповіщень після встановлення 20270101-114500, тому виправлення мають запрацювати одразу після встановлення випуску власником."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-puls/kern.ts, src/CanoniekMeldingencentrum.tsx, backend/uitrol-uitvoeringen.ts",
+      "omschrijving": "Гасіння завислої капсули uitrol.gestart за спільним коренем uitrol, розширеним переліком кінцевих станів uk/nl, збігом meta.runId / meta.uitrolSleutel, перевіркою versie <= actieveVersie та автоматичним переведенням стартового запису uitrol:run:<id>:gestart у status = 'opgelost' у базі даних."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/ai-beleid.ts, src/BeheerAiBeleidWeergave.tsx",
+      "omschrijving": "Повний перелік 15 канонічних агентів V2_AGENTEN (antigravity на першій позиції) у PRESET_AGENTEN, 4 початкові режими додавання агента за один підпис ключем доступу (ask, read-always, always, off), передавання точного slug у verbindingen() та швидкі кнопки додавання в блоці підключень без політики."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/uitrol/AutomatischBeperktBeheer.tsx, shared/orch-model.ts, backend/orch-opslag.ts, backend/orch-routes.ts, src/orch/orch-client.ts, backend/uitrol-goedkeuring.ts, src/uitrol/typen.ts, src/uitrol/Voorbereiders.tsx, src/uitrol/AgentToevoegen.tsx, src/BeheerUitrolWeergave.tsx",
+      "omschrijving": "Серверні маршрути стану й підготовки пропозиції перемикання automatisch_beperkt та двомовний компонент керування політикою делегованого встановлення в Гнучких правах через штатний підпис власника orch-regels."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/verbind-recepten.ts, src/connector-v2/RechtenKiezer.tsx, src/connector-v2/ConnectorsTab.tsx, src/connector-v2/connector-v2.css, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Актуальний рецепт підключення Antigravity (mcp_config.json із serverUrl, міст Verbind, Tarasevych/hub, OAuth 2.1, /mr, mijn_ruimte_start_context), єдина правдива причина технічного делегування, кнопка 1-клік activeer-tech, компактний блок різниці дозволів із групуванням просторів без дублікатів, блок прикладу назви інструмента з копіюванням та оновлений каталог пошуку інтерфейсу."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-002-herstel-ui-beleid-en-puls.test.ts, tests/eenheid/koppelaars-ag-zc-20261203.test.ts, tests/eenheid/hulp/taalcontrole.ts, orchestratie/taken/EENHEID-002.json, orchestratie/onderwerpen/meldingen.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/onderwerpen/verdeelde-versleutelde-opslag.json",
+      "omschrijving": "34-пунктний набір модульних та інтеграційних випробувань EENHEID-002 на PostgreSQL 18.6, оновлення очікувань рецепта Antigravity і канонічних імен агентів у taalcontrole.ts, запис завдання та доповнення тематичних досьє функцій."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs eenheid-002-herstel-ui-beleid-en-puls.test.ts (жива PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 та FORCE ROW LEVEL SECURITY)",
+      "resultaat": "34/34 перевірки пройдено: гасіння капсули uitrol.gestart подіями uitrol.klaar/teruggedraaid/afgebroken/mislukt, за runId/uitrolSleutel, за actieveVersie та закриття запису в живій PostgreSQL 18.6; усі 15 канонічних агентів у PRESET_AGENTEN, 4 початкові режими за один підпис і точний slug antigravity; повний цикл увімкнення/вимкнення automatisch_beperkt із підписом passkey і чесний ORCH_GEEN_REPO; рецепт підключення Antigravity зі збереженням ZCODE_MARKT; узгоджена причина технічного делегування, кнопка activeer-tech, компактний стан і групування просторів без дублікатів у RechtenKiezer; 0 зауважень taalFouten() і taalwetOvertreding(), 0 символів CRLF."
+    },
+    {
+      "opdracht": "Регресійні набори на живій PostgreSQL 18.6: eenheid-001-context-en-externe-mcp (20/20), ai-beleid (41/41), connector-v2 (50/50), connector-v2-massa (10/10), koppelaars-ag-zc-20261203 (101/101), mcp-2026-07-28-werkplaats (41/41), meldpaneel-002 (54/54), meldpaneel-003 (20/20), meldgroep (19/19), meldingen-uitleg (238/238), meldingen-integ (79/79), orch-kern-20261031 (78/78), orch-levende-basis-20261203 (14/14)",
+      "resultaat": "Усі пов’язані регресійні набори завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
+    },
+    {
+      "opdracht": "node scripts/zoek-ui-catalogus.mjs --controle && node scripts/vaardigheden/valideer.mjs && node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/l002-audit.mjs && node scripts/plaatsing-controle.mjs --stil && node scripts/kleur-contrast-controle.mjs --stil && npm run typecheck:server && npm run build",
+      "resultaat": "Усі сторожі якості, каталог пошуку (3441 елементів), реєстр сповіщень (762 коди, 0 overig), врядування прапорців (98), розміщення біля дзвіночка (Δ = 0px), контраст кольорів, серверний TypeScript і повне виробниче складання пройдені з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/bijdragen-vastleggen/SKILL.md",
+    ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    "orchestratie/beleid.json",
+    "orchestratie/onderwerpen/meldingen.json",
+    "orchestratie/onderwerpen/prestatie-en-gebruikservaring.json",
+    "orchestratie/onderwerpen/verdeelde-versleutelde-opslag.json",
+    "shared/meldingen-puls/kern.ts",
+    "backend/uitrol-uitvoeringen.ts",
+    "src/BeheerAiBeleidWeergave.tsx",
+    "backend/ai-beleid.ts",
+    "backend/orch-routes.ts",
+    "src/uitrol/AutomatischBeperktBeheer.tsx",
+    "src/agenten/verbind-recepten.ts",
+    "src/connector-v2/RechtenKiezer.tsx",
+    "src/connector-v2/ConnectorsTab.tsx"
+  ],
+  "beperkingen": [
+    "Пряме підписання пропозиції перемикання automatisch_beperkt зі сторінки Адміністрування -> Оновлення доступне тоді, коли на сервері підключено чисту робочу копію сховища правил ORCH_WORTEL; за її відсутності (ORCH_GEEN_REPO) інтерфейс чесно повідомляє поточний стан встановленого випуску й дає пряме посилання на розділ Координація -> Правила координації.",
+    "Випуск оприлюднюється в GitHub Releases штатним конвеєром B-031 і не встановлюється агентом на живу віртуальну машину 10.77.0.10; встановлення виконує виключно власник своїм ключем доступу в Адміністрування -> Оновлення."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі випробування виконано на локальній тестовій базі PostgreSQL 18.6 (127.0.0.1:54329) зі згенерованими тестовими значеннями; жодних реальних маркерів доступу, паролів, ключів або особистих даних не записано в код, історію Git чи досьє випуску."
+  }
+}

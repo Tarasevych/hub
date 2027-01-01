@@ -14,6 +14,8 @@ import { foutCode, kanPasskey, passkeyBevestigen, type AssertieOpties } from './
 import { foutTekst as herstartTekst, isHerstart } from './uitrol/fouten';
 import { canonicalize } from '../shared/ai-beleid/canoniek';
 import { diffPolicy, listGrants, type GrantRow, type Op, type Policy } from '../shared/ai-beleid/model';
+import { CAPABILITIES as BELEID_CAPABILITIES } from '../shared/ai-beleid/catalogus';
+import { isAgentSlug, v2Agent } from '../shared/connector-v2/agenten';
 import { PRESETS, countdown, formatClock, formatDuration, resolveGrant, zonedToUtc, type After, type GrantSpec, type Mode } from '../shared/ai-beleid/tijd';
 import { Venster } from './platform/vensters';
 import { textOf } from './mcp-teksten';
@@ -22,7 +24,8 @@ import HulpVraag from './hulp/HulpVraag';
 
 type Lang = 'uk' | 'nl';
 type Props = { lang: Lang; sourceOrigin: string; tabContext: string; alleenLezen?: boolean; dienst?: 'admin' | 'mcp' };
-type Verbinding = { naam: string; soort: 'oauth' | 'token' | 'chat'; actief: boolean; agentId: string | null; laatst: number | null };
+type Verbinding = { naam: string; slug?: string | null; soort: 'oauth' | 'token' | 'chat'; actief: boolean; agentId: string | null; laatst: number | null };
+export type BeginModus = 'ask' | 'read-always' | 'always' | 'off';
 type Versie = { seq: number; hash: string; op: string; ondertekend: { soort?: string; label?: string; keyId?: string; vingerafdruk?: string } };
 type Overzicht = {
   staat: 'niet-ingesteld' | 'ongeldig' | 'geldig'; code?: string; serverNow: number; tz: string;
@@ -175,20 +178,86 @@ const GROEP_ICOON: Record<string, LucideIcon> = { 'Браузер': Globe, 'Пр
 const RISICO: Record<string, [string, string, string]> = {
   read: ['читання', 'lezen', 'is-laag'], sensitive: ['чутливе', 'gevoelig', 'is-midden'], write: ['запис', 'schrijven', 'is-midden'], dangerous: ['небезпечне', 'gevaarlijk', 'is-hoog'],
 };
-const PRESET_AGENTEN: Array<{ id: string; naam: string; uk: string; nl: string }> = [
-  { id: 'claude', naam: 'Claude', uk: 'Чат і код від Anthropic', nl: 'Chat en code van Anthropic' },
-  { id: 'gpt', naam: 'ChatGPT', uk: 'Адреса /gpt', nl: 'Adres /gpt' },
-  { id: 'gemini', naam: 'Gemini', uk: 'Google', nl: 'Google' },
-  { id: 'grok', naam: 'Grok', uk: 'xAI', nl: 'xAI' },
-  { id: 'copilot', naam: 'Copilot', uk: 'GitHub Copilot у VS Code', nl: 'GitHub Copilot in VS Code' },
-  { id: 'mscopilot', naam: 'Microsoft Copilot', uk: 'Copilot Studio', nl: 'Copilot Studio' },
-  { id: 'zcode', naam: 'ZCode', uk: 'Z.ai, середовище розробки', nl: 'Z.ai, ontwikkelomgeving' },
-  { id: 'cursor', naam: 'Cursor', uk: 'Редактор коду', nl: 'Code-editor' },
+export const PRESET_AGENTEN: Array<{ id: string; naam: string; uk: string; nl: string }> = [
+  { id: 'antigravity', naam: 'Antigravity', uk: 'Google Antigravity · /antigravity', nl: 'Google Antigravity · /antigravity' },
+  { id: 'claude', naam: 'Claude', uk: 'Чат і код від Anthropic · /claude', nl: 'Chat en code van Anthropic · /claude' },
+  { id: 'gpt', naam: 'ChatGPT', uk: 'OpenAI у переглядачі · /gpt', nl: 'OpenAI in de browser · /gpt' },
+  { id: 'codex', naam: 'Codex', uk: 'OpenAI Codex · /codex', nl: 'OpenAI Codex · /codex' },
+  { id: 'gemini', naam: 'Gemini', uk: 'Google Gemini CLI · /gemini', nl: 'Google Gemini CLI · /gemini' },
+  { id: 'cursor', naam: 'Cursor', uk: 'Редактор коду · /cursor', nl: 'Code-editor · /cursor' },
+  { id: 'copilot', naam: 'Copilot', uk: 'GitHub Copilot у VS Code · /githubcopilot', nl: 'GitHub Copilot in VS Code · /githubcopilot' },
+  { id: 'mscopilot', naam: 'Microsoft Copilot', uk: 'Copilot Studio · /copilot', nl: 'Copilot Studio · /copilot' },
+  { id: 'grok', naam: 'Grok', uk: 'xAI · /grok', nl: 'xAI · /grok' },
+  { id: 'autoclaw', naam: 'AutoClaw', uk: 'Z.ai / GLM · /autoclaw', nl: 'Z.ai / GLM · /autoclaw' },
+  { id: 'windsurf', naam: 'Windsurf', uk: 'Codeium Cascade · /windsurf', nl: 'Codeium Cascade · /windsurf' },
+  { id: 'cline', naam: 'Cline', uk: 'VS Code / Roo Code · /cline', nl: 'VS Code / Roo Code · /cline' },
+  { id: 'devin', naam: 'Devin', uk: 'Cognition · /devin', nl: 'Cognition · /devin' },
+  { id: 'opencode', naam: 'OpenCode', uk: 'Термінал і середовище · /opencode', nl: 'Terminal en omgeving · /opencode' },
+  { id: 'zcode', naam: 'ZCode', uk: 'Z.ai, середовище розробки · /zcode', nl: 'Z.ai, ontwikkelomgeving · /zcode' },
   { id: 'mistral', naam: 'Mistral', uk: 'Le Chat', nl: 'Le Chat' },
   { id: 'perplexity', naam: 'Perplexity', uk: 'Пошук з ШІ', nl: 'Zoeken met AI' },
 ];
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 const maakId = (naam: string) => naam.toLowerCase().normalize('NFKC').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+/** Визначає точний ідентифікатор агента для підключення без запису в політиці (передусім з відомого slug /<агент>). */
+export function bepaalVerbindingAgentId(v: Pick<Verbinding, 'naam' | 'slug'>): string {
+  const uitSlug = v.slug ? String(v.slug).trim() : '';
+  if (uitSlug && ID_RE.test(uitSlug)) return uitSlug;
+  const herkend = agentSlugVan(v.naam);
+  if (herkend) return herkend;
+  return maakId(v.naam);
+}
+
+/** Будує набір операцій додавання агента в політику за один підпис ключем доступу (ask / read-always / always / off). */
+export function bouwAgentToevoegenOps(
+  id: string,
+  naam: string,
+  modus: BeginModus,
+  mogelijkheden?: ReadonlyArray<{ id: string; risk?: string }>,
+): Array<{ op: Op; uk: string; nl: string }> {
+  const veiligeNaam = naam.slice(0, 80);
+  const bronCaps = mogelijkheden?.length ? mogelijkheden : BELEID_CAPABILITIES;
+  if (modus === 'read-always') {
+    const leesCaps = bronCaps.filter((m) => m.risk === 'read' && m.id !== 'policy.change').map((m) => m.id);
+    const uit: Array<{ op: Op; uk: string; nl: string }> = [
+      {
+        op: { op: 'agent_add', agent: id, name: veiligeNaam, spec: { type: 'ask' } },
+        uk: `Додати «${veiligeNaam}» (типово: питати щоразу)`,
+        nl: `«${veiligeNaam}» toevoegen (standaard: elke keer vragen)`,
+      },
+    ];
+    if (leesCaps.length) {
+      uit.push({
+        op: { op: 'grant', agent: id, capabilities: leesCaps, spec: { type: 'always' } },
+        uk: `«${veiligeNaam}» · читання (${leesCaps.length}): Завжди`,
+        nl: `«${veiligeNaam}» · lezen (${leesCaps.length}): Altijd`,
+      });
+    }
+    return uit;
+  }
+  if (modus === 'always') {
+    return [
+      {
+        op: { op: 'agent_add', agent: id, name: veiligeNaam, spec: { type: 'always' } },
+        uk: `Додати «${veiligeNaam}» (типово: завжди)`,
+        nl: `«${veiligeNaam}» toevoegen (standaard: altijd)`,
+      },
+      {
+        op: { op: 'grant', agent: id, capabilities: '*', spec: { type: 'always' } },
+        uk: `«${veiligeNaam}» · усі можливості: Завжди`,
+        nl: `«${veiligeNaam}» · alle mogelijkheden: Altijd`,
+      },
+    ];
+  }
+  return [
+    {
+      op: { op: 'agent_add', agent: id, name: veiligeNaam, spec: { type: modus } },
+      uk: `Додати «${veiligeNaam}» (${modus === 'ask' ? 'питати щоразу' : 'вимкнено'})`,
+      nl: `«${veiligeNaam}» toevoegen (${modus === 'ask' ? 'elke keer vragen' : 'uit'})`,
+    },
+  ];
+}
 
 type Stand = 'aan' | 'deels' | 'uit';
 type GroepCijfer = { allow: number; ask: number; deny: number; totaal: number };
@@ -249,7 +318,7 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
   const [nieuwOpen, setNieuwOpen] = useState(false);
   const [nieuwNaam, setNieuwNaam] = useState('');
   const [nieuwId, setNieuwId] = useState('');
-  const [nieuwModus, setNieuwModus] = useState<'ask' | 'off'>('ask');
+  const [nieuwModus, setNieuwModus] = useState<BeginModus>('ask');
   const [verwijder, setVerwijder] = useState('');
   const paneel = useRef<HTMLDivElement>(null);
   const nu = useServerTijd(data?.serverNow);
@@ -476,14 +545,25 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
   const bulkWaarNl = bulkGroep ? `${groepNl(bulkGroep)} (${bulkCaps.length})` : `alle mogelijkheden (${bulkCaps.length})`;
   const bulkWaarTekst = tr(lang, bulkWaarUk, bulkWaarNl);
   const verbindingenTekst = (v: Verbinding) => `${v.naam} · ${v.soort === 'oauth' ? 'OAuth' : v.soort === 'token' ? tr(lang, 'токен', 'token') : tr(lang, 'чат сайту', 'chat van de site')}${v.laatst ? ` · ${sindsTekst(lang, v.laatst, nu)}` : ''}`;
-  const presets = PRESET_AGENTEN.filter((p) => !b.agents[p.id]);
+  const inWachtrijToegevoegd = useMemo(
+    () => new Set(wachtrij.flatMap((w) => (w.op.op === 'agent_add' ? [w.op.agent] : []))),
+    [wachtrij],
+  );
+  const presets = PRESET_AGENTEN.filter((p) => !b.agents[p.id] && !inWachtrijToegevoegd.has(p.id));
 
-  const voegToe = (id: string, naam: string, modus: 'ask' | 'off') => {
-    zetInRij({ op: 'agent_add', agent: id, name: naam.slice(0, 80), spec: { type: modus } }, `Додати «${naam}» (${modus === 'ask' ? 'питати щоразу' : 'вимкнено'})`, `«${naam}» toevoegen (${modus === 'ask' ? 'elke keer vragen' : 'uit'})`);
-    setNieuwOpen(false); setNieuwNaam(''); setNieuwId('');
+  const voegToe = (id: string, naam: string, modus: BeginModus) => {
+    if (b.agents[id] || inWachtrijToegevoegd.has(id)) return;
+    const stappen = bouwAgentToevoegenOps(id, naam, modus, data.mogelijkheden);
+    const basisTs = Date.now();
+    setWachtrij((w) => [...w, ...stappen.map((s, i) => ({ id: `${basisTs}-${w.length}-${i}`, op: s.op, uk: s.uk, nl: s.nl }))]);
+    setOpen('');
+    setVerwijder('');
+    setNieuwOpen(false);
+    setNieuwNaam('');
+    setNieuwId('');
   };
-  const nieuwIdWaarde = nieuwId || maakId(nieuwNaam);
-  const nieuwFout = !nieuwNaam.trim() ? '' : !ID_RE.test(nieuwIdWaarde) ? tr(lang, 'Ідентифікатор: латиниця, цифри, . _ : -', 'Id: latijnse letters, cijfers, . _ : -') : b.agents[nieuwIdWaarde] ? tr(lang, 'Такий агент уже є.', 'Deze agent bestaat al.') : '';
+  const nieuwIdWaarde = nieuwId || agentSlugVan(nieuwNaam) || maakId(nieuwNaam);
+  const nieuwFout = !nieuwNaam.trim() ? '' : !ID_RE.test(nieuwIdWaarde) ? tr(lang, 'Ідентифікатор: латиниця, цифри, . _ : -', 'Id: latijnse letters, cijfers, . _ : -') : (b.agents[nieuwIdWaarde] || inWachtrijToegevoegd.has(nieuwIdWaarde)) ? tr(lang, 'Такий агент уже є.', 'Deze agent bestaat al.') : '';
 
   // ---- uitleg «waarom kan deze agent (niet) uitrollen?» — gebaseerd op het beleid én op wat de server over de verbindingen weet
   const uitrolControle = (id: string) => {
@@ -533,8 +613,26 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
       {zonderAgent.length ? (
         <div className='aib-waarschuwing' data-zonder-agent=''><TriangleAlert aria-hidden='true' /><div>
           <strong>{tr(lang, 'Підключення ШІ без запису в політиці — їм усе заборонено:', 'AI-verbindingen zonder plaats in het beleid — alles is hen verboden:')}</strong>
-          <ul>{zonderAgent.map((v) => <li key={`${v.soort}:${v.naam}`}><span className='aiz-mini'><Avatar naam={v.naam} id={maakId(v.naam)} />{verbindingenTekst(v)}</span>
-            {!alleenLezen ? <button type='button' className='aib-klein' onClick={() => voegToe(maakId(v.naam) || `ai-${Date.now()}`, v.naam, 'ask')}><Plus aria-hidden='true' />{tr(lang, 'Додати (питати щоразу)', 'Toevoegen (elke keer vragen)')}</button> : null}</li>)}</ul>
+          <ul>{zonderAgent.map((v) => {
+            const doelId = bepaalVerbindingAgentId(v) || `ai-${Date.now()}`;
+            const doelNaam = isAgentSlug(doelId) ? v2Agent(doelId).naam : v.naam;
+            const alInRij = Boolean(b.agents[doelId] || inWachtrijToegevoegd.has(doelId));
+            return (
+              <li key={`${v.soort}:${v.slug || ''}:${v.naam}`} data-zonder-agent-id={doelId}>
+                <span className='aiz-mini'><Avatar naam={doelNaam} id={doelId} />{verbindingenTekst(v)} <code>{doelId}</code></span>
+                {!alleenLezen ? (
+                  alInRij ? (
+                    <small className='aiz-zacht'>{tr(lang, 'у черзі на підпис', 'in de wachtrij')}</small>
+                  ) : (
+                    <span className='aib-knoppen'>
+                      <button type='button' className='aib-klein' data-zonder-voeg-toe='ask' onClick={() => voegToe(doelId, doelNaam, 'ask')}><Plus aria-hidden='true' />{tr(lang, 'Додати (питати)', 'Toevoegen (vragen)')}</button>
+                      <button type='button' className='aib-klein' data-zonder-voeg-toe='read-always' onClick={() => voegToe(doelId, doelNaam, 'read-always')}><Check aria-hidden='true' />{tr(lang, 'Додати (читання — завжди)', 'Toevoegen (lezen altijd)')}</button>
+                    </span>
+                  )
+                ) : null}
+              </li>
+            );
+          })}</ul>
         </div></div>
       ) : null}
 
@@ -638,7 +736,7 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
         })}
         </div>
         {!zichtbaar.length ? <p className='aiz-leeg'>{tr(lang, 'Нічого не знайдено. Змініть пошук чи фільтри — або додайте агента нижче.', 'Niets gevonden. Pas de zoekopdracht of filters aan — of voeg hieronder een agent toe.')}</p> : null}
-        {!alleenLezen ? <button type='button' className='aiz-kaart aiz-nieuw-kaart' aria-expanded={nieuwOpen} onClick={() => setNieuwOpen((v) => !v)} data-aiz-nieuw><Plus aria-hidden='true' /><strong>{tr(lang, 'Додати агента', 'Agent toevoegen')}</strong><small>{tr(lang, 'Claude, ChatGPT, Gemini, Grok… або власного', 'Claude, ChatGPT, Gemini, Grok… of een eigen')}</small></button> : null}
+        {!alleenLezen ? <button type='button' className='aiz-kaart aiz-nieuw-kaart' aria-expanded={nieuwOpen} onClick={() => setNieuwOpen((v) => !v)} data-aiz-nieuw><Plus aria-hidden='true' /><strong>{tr(lang, 'Додати агента', 'Agent toevoegen')}</strong><small>{tr(lang, 'Antigravity, Claude, ChatGPT, Codex, Gemini… або власного', 'Antigravity, Claude, ChatGPT, Codex, Gemini… of een eigen')}</small></button> : null}
       </div>
 
       {nieuwOpen && !alleenLezen ? (
@@ -649,14 +747,16 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
           </div>
           <h3>{tr(lang, 'Або власний агент', 'Of een eigen agent')}</h3>
           <div className='aiz-formrij'>
-            <label>{tr(lang, 'Назва', 'Naam')}<input value={nieuwNaam} maxLength={80} onChange={(e) => { setNieuwNaam(e.target.value); setNieuwId(''); }} placeholder='Claude' data-aiz-nieuw-naam /></label>
-            <label>{tr(lang, 'Ідентифікатор', 'Id')}<input value={nieuwIdWaarde} maxLength={64} onChange={(e) => setNieuwId(e.target.value)} placeholder='claude' /></label>
+            <label>{tr(lang, 'Назва', 'Naam')}<input value={nieuwNaam} maxLength={80} onChange={(e) => { setNieuwNaam(e.target.value); setNieuwId(''); }} placeholder='Antigravity' data-aiz-nieuw-naam /></label>
+            <label>{tr(lang, 'Ідентифікатор', 'Id')}<input value={nieuwIdWaarde} maxLength={64} onChange={(e) => setNieuwId(e.target.value)} placeholder='antigravity' /></label>
             <fieldset className='aiz-doel'><legend>{tr(lang, 'Початковий режим', 'Beginmodus')} <HulpVraag k='aib.nieuw-modus' lang={lang} /></legend>
               <label><input data-hulp='aib.nieuw-modus' type='radio' name='aiz-modus' checked={nieuwModus === 'ask'} onChange={() => setNieuwModus('ask')} />{tr(lang, 'Питати щоразу (рекомендовано)', 'Elke keer vragen (aanbevolen)')}</label>
+              <label><input data-hulp='aib.nieuw-modus' type='radio' name='aiz-modus' checked={nieuwModus === 'read-always'} onChange={() => setNieuwModus('read-always')} />{tr(lang, 'Читання — завжди, зміни — питати', 'Lezen altijd, wijzigingen vragen')}</label>
+              <label><input data-hulp='aib.nieuw-modus' type='radio' name='aiz-modus' checked={nieuwModus === 'always'} onChange={() => setNieuwModus('always')} />{tr(lang, 'Усе дозволити (Завжди)', 'Alles toestaan (Altijd)')}</label>
               <label><input data-hulp='aib.nieuw-modus' type='radio' name='aiz-modus' checked={nieuwModus === 'off'} onChange={() => setNieuwModus('off')} />{tr(lang, 'Усе вимкнено', 'Alles uit')}</label>
             </fieldset>
           </div>
-          <p className='aiz-uitleg'>{tr(lang, 'Ідентифікатор для підключень у конекторі v2 збігається з адресою /<агент> (claude, gpt, grok, gemini, copilot, cursor) — тоді сервер впізнає агента напевно, незалежно від назви клієнта.', 'Bij connector v2 hoort het id bij het adres /<agent> (claude, gpt, grok, gemini, copilot, cursor) — dan herkent de server de agent altijd, ongeacht de clientnaam.')}</p>
+          <p className='aiz-uitleg'>{tr(lang, 'Ідентифікатор для підключень у з’єднувачі v2 збігається з канонічним кодом агента на адресі /<агент> (antigravity, claude, gpt, codex, gemini, cursor, copilot, mscopilot, grok, autoclaw, windsurf, cline, devin, opencode, zcode) — тоді сервер упізнає агента напевно, незалежно від назви клієнта.', 'Bij connector v2 hoort het id bij de canonieke agentcode op het adres /<agent> (antigravity, claude, gpt, codex, gemini, cursor, copilot, mscopilot, grok, autoclaw, windsurf, cline, devin, opencode, zcode) — dan herkent de server de agent altijd, ongeacht de clientnaam.')}</p>
           {nieuwFout ? <p className='aib-fout' role='alert'>{nieuwFout}</p> : null}
           <div className='aib-knoppen'>
             <button type='button' onClick={() => setNieuwOpen(false)}><X aria-hidden='true' />{tr(lang, 'Закрити', 'Sluiten')}</button>

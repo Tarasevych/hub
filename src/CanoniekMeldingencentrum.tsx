@@ -56,7 +56,10 @@ import { berekenBelTeller } from '../shared/meldingen-groepering';
 import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '../shared/meldingen-puls/kern';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
-import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot } from './platform/uitrol-achtergrond-beheer';
+import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot, useUitrolAchtergrond } from './platform/uitrol-achtergrond-beheer';
+
+declare const __MR_BOUW_VERSIE__: string;
+const INGEBOUWDE_PAGINA_VERSIE = typeof __MR_BOUW_VERSIE__ === 'string' && /^\d{8}-\d{6}$/.test(__MR_BOUW_VERSIE__) ? __MR_BOUW_VERSIE__ : '';
 
 const UITGAANDE_POST_COOKIE = 'mr_uitgaande_post_v1';
 const UITGAANDE_POST_STORAGE_KEY = 'tsv:uitgaande-post-wachtrij-v1';
@@ -1036,7 +1039,18 @@ export default function CanonicalNotificationCenter(p: Props) {
     contextVanActiviteit,
   });
   const toonBelTeller = eco.gehydrateerd || isAnonMeldingScope(p.scope) || eco.stroom.length > 0;
-  const liveVoortgang = useMemo(() => detecteerLiveVoortgang(eco.stroom, p.lang), [eco.stroom, p.lang]);
+  const uitrolAchtergrond = useUitrolAchtergrond();
+  const bekendeActieveVersie = useMemo(() => {
+    const uitServer = String(uitrolAchtergrond.server?.actieveVersie || '').trim();
+    const sigNieuw = paginaSignalen.find((s) => s.id === 'band:nieuwe-versie');
+    const uitSignaal = sigNieuw ? (/(\d{8}-\d{6})\s*$/.exec(sigNieuw.contextLabel || '')?.[1] ?? '') : '';
+    const kandidaten = [INGEBOUWDE_PAGINA_VERSIE, uitServer, uitSignaal].filter((v) => /^\d{8}-\d{6}$/.test(v));
+    return kandidaten.sort().pop() || '';
+  }, [uitrolAchtergrond.server?.actieveVersie, paginaSignalen]);
+  const liveVoortgang = useMemo(
+    () => detecteerLiveVoortgang(eco.stroom, p.lang, Date.now(), bekendeActieveVersie ? { actieveVersie: bekendeActieveVersie } : undefined),
+    [eco.stroom, p.lang, bekendeActieveVersie],
+  );
   useLayoutEffect(() => {
     zetActiefMeldingencentrum({
       actief: ecosysteemActief,

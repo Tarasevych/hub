@@ -12,6 +12,7 @@ import { RedenVeld, redenOk } from '../ToegangContext';
 import Persoon from './Persoon';
 import AgentLogo from '../agenten/AgentLogo';
 import AgentToevoegen, { type GevenInvoer } from './AgentToevoegen';
+import AutomatischBeperktBeheer from './AutomatischBeperktBeheer';
 import { rechtenSamenvatting, type LimietModus, type ToegangNiveau } from '../../shared/uitrol-wachtrij';
 import './voorbereiders.css';
 import { SOORT, datum, tr, type Grant, type Keuze, type Lang, type Overzicht } from './typen';
@@ -28,6 +29,8 @@ type Props = {
   lang: Lang;
   data: Overzicht;
   busy: string;
+  context?: Record<string, unknown>;
+  onStandVernieuwen?: () => void;
   geven: (g: GevenInvoer) => void;
   intrekken: (g: Grant, reden: string) => void;
   termijn?: (g: Grant, t: { dagen: number; onbepaald: boolean }) => void;
@@ -48,7 +51,7 @@ const resterend = (lang: Lang, tot: string) => {
   return d >= 1 ? tr(lang, `ще ${d} дн.`, `nog ${d} dgn`) : u >= 1 ? tr(lang, `ще ${u} год`, `nog ${u} uur`) : tr(lang, 'менш як година', 'minder dan een uur');
 };
 
-export default function Voorbereiders({ lang, data, busy, geven, intrekken, termijn, rechten, zoekAccounts }: Props) {
+export default function Voorbereiders({ lang, data, busy, context, onStandVernieuwen, geven, intrekken, termijn, rechten, zoekAccounts }: Props) {
   const [intrek, setIntrek] = useState<{ id: string; reden: string } | null>(null);
   const [venster, setVenster] = useState<string | null>(null);
   const [wijzig, setWijzig] = useState<{ id: string; dagen: number; onbepaald: boolean } | null>(null);
@@ -95,7 +98,14 @@ export default function Voorbereiders({ lang, data, busy, geven, intrekken, term
           <button type='button' aria-pressed={rechtenEdit.toegangNiveau === 'uploaden'} onClick={() => setRechtenEdit({ ...rechtenEdit, toegangNiveau: 'uploaden' })}>{tr(lang, 'Лише завантаження в чергу', 'Alleen uploaden naar wachtrij')}</button>
           <button type='button' aria-pressed={rechtenEdit.toegangNiveau === 'installeren'} onClick={() => setRechtenEdit({ ...rechtenEdit, toegangNiveau: 'installeren' })}>{tr(lang, 'Завантаження + встановлення', 'Uploaden + installeren')}</button>
         </div>
-        {rechtenEdit.toegangNiveau === 'installeren' && <p className='ut-voorb-waarschuwing' data-toon='warn'><AlertTriangle aria-hidden='true' /> {tr(lang, 'На рівні root встановлення без вашого ручного ключа доступу щоразу можливе лише за підписаною власником політикою automatisch_beperkt.', 'Op root-niveau is installeren zonder handmatige passkey per keer alleen mogelijk onder een door de eigenaar ondertekend automatisch_beperkt-beleid.')}</p>}
+        {rechtenEdit.toegangNiveau === 'installeren' && (
+          <AutomatischBeperktBeheer
+            lang={lang}
+            standInitieel={data.automatischBeperkt}
+            context={context}
+            onGewijzigd={onStandVernieuwen}
+          />
+        )}
         <div className='ut-chips-keuze' role='group' aria-label={tr(lang, 'Обмеження дії', 'Beperking')}>
           <button type='button' aria-pressed={rechtenEdit.limietModus === 'periode'} onClick={() => setRechtenEdit({ ...rechtenEdit, limietModus: 'periode' })}>{tr(lang, 'За періодом', 'Voor periode')}</button>
           <button type='button' aria-pressed={rechtenEdit.limietModus === 'eenmalig'} onClick={() => setRechtenEdit({ ...rechtenEdit, limietModus: 'eenmalig' })}>{tr(lang, 'Один раз', 'Eenmalig')}</button>
@@ -171,6 +181,6 @@ export default function Voorbereiders({ lang, data, busy, geven, intrekken, term
         <li>{tr(lang, 'Схвалення завжди робите ви: passkey (відбиток / обличчя / PIN). Вхід через Google, пароль, SMS чи 2FA оновлення не схвалює — так задумано.', 'Goedkeuren doet altijd u: met een passkey (vingerafdruk / gezicht / pincode). Inloggen met Google, wachtwoord, sms of 2FA keurt geen update goed — dat is bewust zo.')}</li>
       </ol></details>
 
-    {venster !== null && <AgentToevoegen lang={lang} data={data} busy={busy} geven={geven} termijn={termijn} voorkeurAgent={venster || undefined} onSluit={sluit} zoekAccounts={zoekAccounts} />}
+    {venster !== null && <AgentToevoegen lang={lang} data={data} busy={busy} context={context} onStandVernieuwen={onStandVernieuwen} geven={geven} termijn={termijn} voorkeurAgent={venster || undefined} onSluit={sluit} zoekAccounts={zoekAccounts} />}
   </section>;
 }

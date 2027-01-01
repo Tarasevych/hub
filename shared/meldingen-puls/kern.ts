@@ -1049,6 +1049,11 @@ export function uitstelKeuzeLabel(soort: VoorwaardelijkUitstelSoort, lang: Taal,
   return lang === 'nl' ? map[soort][1] : map[soort][0];
 }
 
+const LIVE_VOORTGANG_EINDE_RE =
+  /(\.einde|\.klaar|\.afgebroken|\.teruggedraaid|\.mislukt|завершено|виконано|встановлено|відкат|перервано|помилка|geïnstalleerd|geinstalleerd|teruggedraaid|afgebroken|mislukt|voltooid|klaar)/i;
+const UITROL_EINDE_SOORT_RE = /^uitrol\.(klaar|afgebroken|teruggedraaid|mislukt)$/i;
+const UITROL_VERSIE_RE = /\b(\d{8}-\d{6})\b/;
+
 /**
  * Визначає активний фоновий процес для тихої «Живої капсули перебігу» біля дзвіночка.
  */
@@ -1056,12 +1061,20 @@ export function detecteerLiveVoortgang(
   stroom: readonly MeldingEcosysteemGebeurtenis[],
   lang: Taal,
   nu = Date.now(),
+  opties?: { actieveVersie?: string | null },
 ): LiveVoortgangPilInfo | null {
   const versVensterMs = 45 * 60_000;
+  const actieveVersie = String(opties?.actieveVersie || '').trim();
   for (const g of stroom) {
     if (g.status === 'archief' || g.status === 'opgelost') continue;
     if (nu - g.bijgewerktOp > versVensterMs) continue;
-    const t = `${g.bron} ${g.titel}`.toLowerCase();
+    const gSoort = typeof g.meta?.soort === 'string' ? g.meta.soort : '';
+    const isUitrolStart = g.bron === 'uitrol.gestart' || gSoort === 'uitrol.gestart';
+    if (isUitrolStart && actieveVersie !== '') {
+      const metaVersie = String(g.meta?.versie || '').trim() || (UITROL_VERSIE_RE.exec(g.titel)?.[1] ?? '');
+      if (metaVersie !== '' && metaVersie <= actieveVersie) continue;
+    }
+    const t = `${g.bron} ${gSoort} ${g.titel}`.toLowerCase();
     // P2-30 (QA-004): fout- en netwerkstoringmeldingen zijn geen lopende achtergrondtaak en mogen niet 45 min in de kop blijven hangen.
     const isFout =
       g.prioriteit === 'kritiek' ||
@@ -1069,20 +1082,33 @@ export function detecteerLiveVoortgang(
     if (isFout) continue;
     const pctMeta = typeof g.meta?.voortgangPct === 'number' ? Math.max(1, Math.min(99, Math.round(g.meta.voortgangPct))) : null;
     const isStart = /(розпочато|триває|складання|виконується|резервування|\.start|bezig|gestart)/i.test(t);
-    const isEinde = /(завершено|виконано|готово|\.einde|\.klaar|voltooid|klaar)/i.test(t);
+    const isEinde = LIVE_VOORTGANG_EINDE_RE.test(t);
     if (!pctMeta && (!isStart || isEinde)) continue;
 
-    // Перевіримо, чи немає новішої парної події завершення
-    const stam = g.bron.replace(/\.(start|bezig)$/i, '');
-    const alKlaar = stam
-      ? stroom.some(
-          (ander) =>
-            ander.id !== g.id &&
-            ander.bijgewerktOp >= g.bijgewerktOp &&
-            ander.bron.startsWith(stam) &&
-            /(\.einde|\.klaar|завершено|klaar)/i.test(`${ander.bron} ${ander.titel}`),
-        )
-      : false;
+    // Перевіримо, чи немає новішої або парної події завершення (за коренем джерела або ідентифікатором запуску).
+    const stam = g.bron.replace(/[._-](start|gestart|started|begin|bezig|voortgang|progress)$/i, '');
+    const gRunId = typeof g.meta?.runId === 'string' ? g.meta.runId.trim() : '';
+    const gUitrolSleutel = typeof g.meta?.uitrolSleutel === 'string' ? g.meta.uitrolSleutel.trim() : '';
+    const alKlaar = stroom.some((ander) => {
+      if (ander.id === g.id) return false;
+      const anderSoort = typeof ander.meta?.soort === 'string' ? ander.meta.soort : '';
+      const anderEindSoort = UITROL_EINDE_SOORT_RE.test(ander.bron) || UITROL_EINDE_SOORT_RE.test(anderSoort);
+      const zelfdeRun =
+        (gRunId !== '' && String(ander.meta?.runId || '').trim() === gRunId) ||
+        (gUitrolSleutel !== '' && String(ander.meta?.uitrolSleutel || '').trim() === gUitrolSleutel);
+      if (zelfdeRun && (anderEindSoort || ander.bijgewerktOp >= g.bijgewerktOp)) {
+        return true;
+      }
+      if (
+        stam &&
+        ander.bijgewerktOp >= g.bijgewerktOp &&
+        ander.bron.startsWith(stam) &&
+        (anderEindSoort || LIVE_VOORTGANG_EINDE_RE.test(`${ander.bron} ${anderSoort} ${ander.titel}`))
+      ) {
+        return true;
+      }
+      return false;
+    });
     if (alKlaar) continue;
 
     const anker = herkenMerkEnAnker(g, lang);
