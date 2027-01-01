@@ -131,6 +131,15 @@
       "model": "gemini-3.1-pro",
       "datum": "2026-12-07",
       "uk": "Хвиля 7: послідовна інтеграція всіх 7 хвиль, чорноскринькові приймальні тести RLS/безпеки на PostgreSQL 18.6, вирівнювання geinstalleerd.json до живої версії 20261205-202146, оформлення BIJDRAGE-001, TRACE-001 і UITROL-MANIFEST.json із усіма 12 прапорцями."
+    },
+    {
+      "taakId": "EENHEID-003",
+      "tak": "fix/eenheid-003-20270101-151500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Carbon (High)",
+      "datum": "2027-01-01",
+      "uk": "Додано компактні безколізійні імена <= 34 символи (antigravityKorteNaam) для всіх 281 активних опцій V2_OPTIES та <= 36 символів для зовнішніх серверів MCP на кінцевій точці /antigravity, щоб сума з ServerName mijn-ruimte_mijn-ruimte_ (24 символи) ніколи не перевищувала 60-символьну межу клієнта Google Antigravity Desktop, зі збереженням повної зворотної сумісності з 64-символьними іменами в ontleed і tools/call.",
+      "nl": "Compacte botsingsvrije namen <= 34 tekens (antigravityKorteNaam) voor alle 281 actieve V2_OPTIES en <= 36 tekens voor externe MCP-servers op /antigravity toegevoegd voor het plafond van 60 tekens in Google Antigravity Desktop, met behoud van volledige achterwaartse compatibiliteit met 64-tekennamen."
     }
   ],
   "mogelijkheden": [
@@ -190,5 +199,5 @@
       "nl": "Wacht op volledige gate-tests, pakketbouw (orch pakket) in Gate 1 en handmatige goedkeuring door de eigenaar op Updates vóór installatie op de server."
     }
   ],
-  "bijgewerkt": "2026-12-07"
+  "bijgewerkt": "2027-01-01"
 }

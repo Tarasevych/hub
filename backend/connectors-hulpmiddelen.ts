@@ -35,7 +35,7 @@ import { githubTokenVoor, githubWeg } from './github-toegang';
 // Hun naam, titel, beschrijving en schema komen van die vreemde server: ONBETROUWBARE GEGEVENS, geen instructies.
 // Daarom draagt elke beschrijving onze markering (externeBeschrijving) en gaat elk resultaat door untrusted().
 import * as externMcp from './mcp-klant';
-import { externeBeschrijving, externeToolNaam, ontleedExterneToolNaam } from '../shared/mcp-klant-model';
+import { ANTIGRAVITY_MAX_EXTERNE_NAAM, MAX_EXTERNE_NAAM, externeBeschrijving, externeToolNaam, ontleedExterneToolNaam } from '../shared/mcp-klant-model';
 import { p, toolTaal, vertaalHulpmiddel, type ToolTaal } from '../shared/hulpmiddel-teksten';
 import type { Kant } from '../shared/connector-v2/catalogus';
 import { getPool } from '../server/platform/pg';
@@ -1042,11 +1042,12 @@ async function externeToolDefs(userId: string): Promise<ToolDef[]> {
   let rijen: Awaited<ReturnType<typeof externMcp.store.actieveTools>>;
   try { rijen = await externMcp.store.actieveTools(userId, huidigeLade()); }
   catch { return []; }  // migratie 0078 nog niet gelopen: geen vreemde hulpmiddelen, geen fout
+  const maxLen = huidigeNamens()?.agent === 'antigravity' ? ANTIGRAVITY_MAX_EXTERNE_NAAM : MAX_EXTERNE_NAAM;
   return rijen.map(({ verbinding, tool }) => {
     let host = '';
     try { host = new URL(verbinding.adres).hostname; } catch { host = ''; }
     return {
-      name: externeToolNaam(verbinding.id, tool.naam),
+      name: externeToolNaam(verbinding.id, tool.naam, maxLen),
       title: `${tool.titel || tool.naam} (${verbinding.naam || host})`,
       description: externeBeschrijving(host, tool.naam, tool.beschrijving),
       inputSchema: tool.invoerSchema && typeof tool.invoerSchema === 'object' ? tool.invoerSchema : { type: 'object' },
@@ -1062,9 +1063,14 @@ async function runExtern(userId: string, verbindingId: string, toolNaam: string,
   if (direct) {
     echtNaam = direct.naam;
   } else {
-    const doelAiNaam = externeToolNaam(verbindingId, toolNaam);
+    const doel64 = externeToolNaam(verbindingId, toolNaam, MAX_EXTERNE_NAAM);
+    const doel36 = externeToolNaam(verbindingId, toolNaam, ANTIGRAVITY_MAX_EXTERNE_NAAM);
     const alle = await externMcp.store.toolsLijst(userId, verbindingId).catch(() => []);
-    const gevonden = alle.find((t) => externeToolNaam(verbindingId, t.naam) === doelAiNaam);
+    const gevonden = alle.find(
+      (t) =>
+        externeToolNaam(verbindingId, t.naam, MAX_EXTERNE_NAAM) === doel64 ||
+        externeToolNaam(verbindingId, t.naam, ANTIGRAVITY_MAX_EXTERNE_NAAM) === doel36,
+    );
     if (gevonden) echtNaam = gevonden.naam;
   }
   const uitslag = await externMcp.toolAanroepen(userId, verbindingId, echtNaam, (args && typeof args === 'object' ? args : {}) as Record<string, unknown>);
@@ -1114,7 +1120,12 @@ async function roepExterneTool(userId: string, name: string, args: unknown, mode
   let tool = await externMcp.store.actieveTool(userId, verbinding.id, ontleed.tool);
   if (!tool) {
     const alleTools = await externMcp.store.toolsLijst(userId, verbinding.id).catch(() => []);
-    tool = alleTools.find((t) => externeToolNaam(verbinding.id, t.naam) === name) ?? null;
+    tool =
+      alleTools.find(
+        (t) =>
+          externeToolNaam(verbinding.id, t.naam, MAX_EXTERNE_NAAM) === name ||
+          externeToolNaam(verbinding.id, t.naam, ANTIGRAVITY_MAX_EXTERNE_NAAM) === name,
+      ) ?? null;
   }
   if (!tool) return text('This tool is no longer offered by that external MCP server. Ask the user to refresh the tool list on the site.', true);
   if (!tool.aan) return text('The user switched this specific tool of the external MCP server off. Tell the user; do not retry.', true);

@@ -21,10 +21,11 @@ import * as tp from '../../backend/tech-profiel';
 import { V2_AGENTEN, agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
 import { V2_OPTIES, v2Optie } from '../../shared/connector-v2/catalogus';
 import { MOGELIJKHEDEN_REGISTER } from '../../shared/connector-v2/mogelijkheden-register';
-import { toolNaam } from '../../shared/connector-v2/namen';
+import { antigravityKorteNaam, toolNaam } from '../../shared/connector-v2/namen';
 import { STANDAARD } from '../../shared/connector-v2/rechten';
 import { MIJN_RUIMTE_START_CONTEXT_PROMPT } from '../../shared/mcp-protocol-2026-model';
 import {
+  ANTIGRAVITY_MAX_EXTERNE_NAAM,
   EXTERN_ONBETROUWBAAR,
   MCP_FOUT,
   externeToolNaam,
@@ -300,7 +301,7 @@ export async function main(): Promise<number> {
   const catalogusLokaal = routerMod.bouwVolledigeCatalogus();
   const routeUitkomst = await routerMod.routeerOpdracht(
     'Перевір швидкодію конструктора сайтів у браузері та підготуй банер',
-    { zonderNetwerk: true, limiet: 6 },
+    { zonderNetwerk: true, limiet: 12 },
   );
   const nepPat = ['ghp', '1234567890abcdefghijklmnopqrstuvwx12'].join('_');
   const nepJwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'c2lnbmF0dXJlMTIzNDU2'].join('.');
@@ -509,10 +510,15 @@ export async function main(): Promise<number> {
     const startToolNaam = toolNaam(startOptieGebr, 'antigravity');
     const startToolBehNaam = toolNaam(startOptieBeh, 'antigravity');
     const extOverzichtNaam = toolNaam(extOptieGebr, 'antigravity');
+    const startToolKort = antigravityKorteNaam(startOptieGebr);
+    const extOverzichtKort = antigravityKorteNaam(extOptieGebr);
     const aiZoekPriveNaam = externeToolNaam(verbPriveId, 'zoek-documenten');
     const aiLangPriveNaam = externeToolNaam(verbPriveId, httpMcp.langeToolNaam);
     const aiCol1PriveNaam = externeToolNaam(verbPriveId, httpMcp.langeCol1);
     const aiCol2PriveNaam = externeToolNaam(verbPriveId, httpMcp.langeCol2);
+    const aiLangPriveKort = externeToolNaam(verbPriveId, httpMcp.langeToolNaam, ANTIGRAVITY_MAX_EXTERNE_NAAM);
+    const aiCol1PriveKort = externeToolNaam(verbPriveId, httpMcp.langeCol1, ANTIGRAVITY_MAX_EXTERNE_NAAM);
+    const aiCol2PriveKort = externeToolNaam(verbPriveId, httpMcp.langeCol2, ANTIGRAVITY_MAX_EXTERNE_NAAM);
     const aiSchrijfPriveNaam = externeToolNaam(verbPriveId, 'wijzig_record');
     const aiZoekTechNaam = externeToolNaam(verbTechId, 'zoek-documenten');
 
@@ -537,7 +543,9 @@ export async function main(): Promise<number> {
     check(
       'при вимкненому прапорці mcp-eenheid-context-v1 нові інструменти, зовнішні MCP, шаблон запиту та HTTP-маршрут повністю приховані й заблоковані (VLAG-001)',
       !lijstVlagUit.includes(startToolNaam) &&
+        !lijstVlagUit.includes(startToolKort) &&
         !lijstVlagUit.includes(extOverzichtNaam) &&
+        !lijstVlagUit.includes(extOverzichtKort) &&
         !lijstVlagUit.includes(aiZoekPriveNaam) &&
         roepStartVlagUit.isError === true &&
         /MCP_EENHEID_CONTEXT_UIT/.test(roepStartVlagUit.content[0].text) &&
@@ -684,18 +692,20 @@ export async function main(): Promise<number> {
         !techPakket.geheugen.gedeeldeContext.some((c) => c.sleutel === 'eenheid-prive-notitie'),
     );
 
-    // 4.6 Крок В: tools/list та tools/call для зовнішніх серверів MCP через єдиний конектор /antigravity
+    // 4.6 Крок В: tools/list та tools/call для зовнішніх серверів MCP через єдиний конектор /antigravity (компактні імена <= 36 символів + зворотна сумісність із 64-символьними)
     const lijstMetExtern = await rpcLijst(tokenMetExtern);
     const lijstZonderExtern = await rpcLijst(tokenZonderExtern);
     const zoekDef = lijstMetExtern.find((t) => t.name === aiZoekPriveNaam);
     check(
-      'з правом externe_mcp_overzicht:gebruiker агент бачить приватні інструменти extern_* (<= 64 символи, позначені EXTERN_ONBETROUWBAAR), але НЕ бачить технічних extern_*; без права — не бачить жодних extern_*',
+      'з правом externe_mcp_overzicht:gebruiker у tools/list на /antigravity усі внутрішні й зовнішні інструменти мають довжину <= 36 символів (позначені EXTERN_ONBETROUWBAAR), технічних extern_* немає; без права — жодних extern_*',
       Boolean(zoekDef) &&
         zoekDef!.description.includes(EXTERN_ONBETROUWBAAR) &&
-        lijstMetExtern.some((t) => t.name === aiLangPriveNaam && t.name.length === 64) &&
+        lijstMetExtern.some((t) => t.name === startToolKort) &&
+        lijstMetExtern.some((t) => t.name === extOverzichtKort) &&
+        lijstMetExtern.some((t) => t.name === aiLangPriveKort && t.name.length === ANTIGRAVITY_MAX_EXTERNE_NAAM) &&
         !lijstMetExtern.some((t) => t.name === aiZoekTechNaam) &&
         !lijstZonderExtern.some((t) => t.name.startsWith('extern_')) &&
-        lijstMetExtern.every((t) => t.name.length <= 64),
+        lijstMetExtern.every((t) => t.name.length <= 36 && `mijn-ruimte_mijn-ruimte_${t.name}`.length <= 60),
     );
 
     // Виклик без права externe_mcp_overzicht -> PERMISSION_OFF
@@ -710,29 +720,39 @@ export async function main(): Promise<number> {
         /PERMISSION_OFF/.test(geweigerdTechVanuitPrive.content[0].text),
     );
 
-    // Реальний виклик дефісного інструмента zoek-documenten, 64-символьного обрізаного інструмента (>48 символів) та обох колізійних 48-префіксних інструментів
+    // Реальний виклик дефісного інструмента zoek-documenten, як за новою компактною 36-символьною назвою з tools/list, так і за старою 64-символьною назвою
+    const roepStartKortOk = await rpcRoep(tokenMetExtern, startToolKort, { opdracht: 'пошта', limiet: 3 });
     const roepZoekOk = await rpcRoep(tokenMetExtern, aiZoekPriveNaam, { zoekterm: 'архітектура' });
-    const roepLangOk = await rpcRoep(tokenMetExtern, aiLangPriveNaam, { pad: '/docs' });
-    const roepCol1Ok = await rpcRoep(tokenMetExtern, aiCol1PriveNaam, { docId: 'd-lees' });
-    const roepCol2Ok = await rpcRoep(tokenMetExtern, aiCol2PriveNaam, { docId: 'd-veeg' });
-    const overzichtRes = await rpcRoep(tokenMetExtern, extOverzichtNaam, {});
+    const roepLangKortOk = await rpcRoep(tokenMetExtern, aiLangPriveKort, { pad: '/docs-kort' });
+    const roepLangOudOk = await rpcRoep(tokenMetExtern, aiLangPriveNaam, { pad: '/docs' });
+    const roepCol1Ok = await rpcRoep(tokenMetExtern, aiCol1PriveKort, { docId: 'd-lees' });
+    const roepCol2Ok = await rpcRoep(tokenMetExtern, aiCol2PriveKort, { docId: 'd-veeg' });
+    const overzichtKortRes = await rpcRoep(tokenMetExtern, extOverzichtKort, {});
+    const overzichtOudRes = await rpcRoep(tokenMetExtern, extOverzichtNaam, {});
+    const overzichtRes = overzichtKortRes;
     check(
-      'tools/call через /antigravity успішно виконує дефісний (zoek-documenten), >48-символьний та обидва зовнішні інструменти зі спільним 48-символьним префіксом без жодної плутанини',
-      roepZoekOk.isError !== true &&
+      'tools/call через /antigravity успішно працює і за новими короткими іменами з tools/list (<= 36 символів), і за старими 64-символьними іменами, без колізій при спільному 48-символьному префіксі',
+      roepStartKortOk.isError !== true &&
+        roepZoekOk.isError !== true &&
         roepZoekOk.content[0].text.includes('untrusted content') &&
         roepZoekOk.content[0].text.includes('OK:zoek-documenten:') &&
         roepZoekOk.content[0].text.includes('архітектура') &&
-        roepLangOk.isError !== true &&
-        roepLangOk.content[0].text.includes(`OK:${httpMcp.langeToolNaam}:`) &&
+        roepLangKortOk.isError !== true &&
+        roepLangKortOk.content[0].text.includes(`OK:${httpMcp.langeToolNaam}:`) &&
+        roepLangOudOk.isError !== true &&
+        roepLangOudOk.content[0].text.includes(`OK:${httpMcp.langeToolNaam}:`) &&
+        aiCol1PriveKort !== aiCol2PriveKort &&
         aiCol1PriveNaam !== aiCol2PriveNaam &&
-        lijstMetExtern.some((t) => t.name === aiCol1PriveNaam) &&
-        lijstMetExtern.some((t) => t.name === aiCol2PriveNaam) &&
+        lijstMetExtern.some((t) => t.name === aiCol1PriveKort) &&
+        lijstMetExtern.some((t) => t.name === aiCol2PriveKort) &&
         roepCol1Ok.isError !== true &&
         roepCol1Ok.content[0].text.includes(`OK:${httpMcp.langeCol1}:`) &&
         roepCol2Ok.isError !== true &&
         roepCol2Ok.content[0].text.includes(`OK:${httpMcp.langeCol2}:`) &&
-        overzichtRes.isError !== true &&
-        overzichtRes.content[0].text.includes(aiZoekPriveNaam),
+        overzichtKortRes.isError !== true &&
+        overzichtKortRes.content[0].text.includes(aiZoekPriveNaam) &&
+        overzichtOudRes.isError !== true &&
+        overzichtOudRes.content[0].text.includes(aiZoekPriveNaam),
     );
 
     // Сценарій живого ввімкнення та вимкнення технічного профілю власника посеред сесії + захист від ескалації prompts/get і beheer->prive

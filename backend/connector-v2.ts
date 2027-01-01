@@ -25,14 +25,14 @@ import { auditToevoegen } from '../server/platform/audit';
 import { agentPaginaUrl, agentPrmUrl, agentUrl, isAgentSlug, v2Agent, V2_AGENTEN, type AgentSlug } from '../shared/connector-v2/agenten';
 import { klantVan } from '../shared/ai-verbinding';
 import { v2Optie, V2_OPTIES, type Kant, type V2Optie } from '../shared/connector-v2/catalogus';
-import { ontleed, toolNaam } from '../shared/connector-v2/namen';
+import { antigravityKorteNaam, ontleed, v2PubliekeNaam } from '../shared/connector-v2/namen';
 import { TECH_PROFIEL_UIT } from '../shared/ai-ruimte';
 import { breidtUit, isKant, schoon, STANDAARD } from '../shared/connector-v2/rechten';
 import { basisVan, berekenMassa, type MassaInvoer, type MassaUitkomst } from '../shared/connector-v2/massa';
 import { authenticate, authenticateGebondenSleutel, BATCH_FOUT, batchToegestaan, ISSUER, lijstTools, meldBronGeweigerd, profielNietGestopt, PROTOCOL_VERSIONS, revokeUserGrant, roepTool, SCOPE, werkDetails, type Wie } from './mcp-connector';
 import { leesBeheerUit, zetToegang } from './ai-toegang';
 import * as externMcp from './mcp-klant';
-import { ontleedExterneToolNaam } from '../shared/mcp-klant-model';
+import { ANTIGRAVITY_MAX_EXTERNE_NAAM, externeToolNaam, ontleedExterneToolNaam } from '../shared/mcp-klant-model';
 import { isMcpEenheidContextAan, MCP_EENHEID_TOOL_NAMEN } from './mcp-eenheid-vlag';
 import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
 import { aiDienstStand, aiPoortNu } from './ai-ruimte-poort';
@@ -175,7 +175,7 @@ const v2Tool = (o: V2Optie, slug: AgentSlug, taal: ToolTaal, basis?: ToolDef): T
   const eigen = tekstVanOptie(o);
   const icoon = GROEP_ICONEN[o.groep];
   return {
-    name: toolNaam(o, slug),
+    name: slug === 'antigravity' ? antigravityKorteNaam(o) : v2PubliekeNaam(o, slug),
     title: basis?.title ?? eigen.titel[taal],
     description: `${basis?.description ?? eigen.uitleg[taal]} ${v2Staart(o, taal)}`,
     inputSchema: basis?.inputSchema ?? { type: 'object', properties: {}, additionalProperties: false },
@@ -246,14 +246,22 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
       const al = new Set(uit.map((t) => t.name));
       const icoon = GROEP_ICONEN.apps;
       for (const t of intern.values()) {
-        if (!ontleedExterneToolNaam(t.name) || al.has(t.name)) continue;
+        const ext = ontleedExterneToolNaam(t.name);
+        if (!ext) continue;
+        let naamVoorLijst = t.name;
+        if (who.agent === 'antigravity' && naamVoorLijst.length > ANTIGRAVITY_MAX_EXTERNE_NAAM) {
+          const mTag = /<untrusted_mcp_tool\s+server="[^"]*"\s+name="([^"]+)"/i.exec(t.description || '');
+          naamVoorLijst = externeToolNaam(ext.sleutel, (mTag?.[1] || ext.tool).trim(), ANTIGRAVITY_MAX_EXTERNE_NAAM);
+        }
+        if (al.has(naamVoorLijst)) continue;
         const soort = t.annotations?.readOnlyHint === true ? 'lezen' : t.annotations?.destructiveHint === true ? 'wissen' : 'schrijven';
         uit.push({
           ...t,
+          name: naamVoorLijst,
           ...(icoon ? { icons: [icoon] } : {}),
           annotations: verrijkToolAnnotaties('apps', soort, t.annotations as Record<string, unknown> | undefined),
         } as ToolDef);
-        al.add(t.name);
+        al.add(naamVoorLijst);
       }
     }
     // Zone E: de mens zette «назви як у chrome-devtools-mcp» aan voor dit slot → dezelfde browserhulpmiddelen ook onder die namen

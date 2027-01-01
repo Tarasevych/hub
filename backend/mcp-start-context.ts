@@ -25,7 +25,7 @@ import { isMcpVolledigEcosysteemAan, ECO_V2_NAMEN } from './connector-v2-ecosyst
 import { isAgentSlug, type AgentSlug } from '../shared/connector-v2/agenten';
 import { V2_OPTIES, v2Optie, type Kant, type V2Optie } from '../shared/connector-v2/catalogus';
 import { optieToegestaanDoorDiensten } from '../shared/connector-v2/mogelijkheden-register';
-import { toolNaam } from '../shared/connector-v2/namen';
+import { v2PubliekeNaam } from '../shared/connector-v2/namen';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import type { Lade } from '../shared/ruimte-scheiding';
 import {
@@ -41,7 +41,7 @@ import {
   type VaardigheidAansluiting,
   type VaardigheidRuimte,
 } from '../shared/vaardigheden-ecosysteem';
-import { externeToolNaam } from '../shared/mcp-klant-model';
+import { ANTIGRAVITY_MAX_EXTERNE_NAAM, MAX_EXTERNE_NAAM, externeToolNaam } from '../shared/mcp-klant-model';
 import { knipTekst, tekstVeilig } from '../shared/tekst-veilig';
 import type { ToolTaal } from '../shared/hulpmiddel-teksten';
 
@@ -438,7 +438,7 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
     .sort((a, b) => b.score - a.score)
     .slice(0, Math.max(limiet, 8))
     .map(({ optie }) => ({
-      naam: agent ? toolNaam(optie, agent) : (optie.intern ?? optie.id),
+      naam: agent ? v2PubliekeNaam(optie, agent) : (optie.intern ?? optie.id),
       intern: optie.intern ?? optie.id,
       sleutel: optie.key,
       titel: taal === 'nl' ? optie.nl[0] : optie.uk[0],
@@ -490,7 +490,11 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
       .sort((a, b) => b.score - a.score)
       .slice(0, Math.max(limiet, 8))
       .map(({ verbinding, tool, host }) => ({
-        naam: externeToolNaam(verbinding.id, tool.naam),
+        naam: externeToolNaam(
+          verbinding.id,
+          tool.naam,
+          agent === 'antigravity' ? ANTIGRAVITY_MAX_EXTERNE_NAAM : MAX_EXTERNE_NAAM,
+        ),
         bronServer: verbinding.naam || host,
         host,
         ruimte: verbinding.ruimte,
@@ -534,8 +538,12 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
   };
 }
 
-export async function bouwExterneMcpOverzichtVoorRuimte(invoer: { userId: string; ruimte: AiRuimte }) {
+export async function bouwExterneMcpOverzichtVoorRuimte(invoer: { userId: string; ruimte: AiRuimte; agent?: AgentSlug | null }) {
   const externLade = await bepaalExterneLade(invoer.userId, invoer.ruimte);
+  const maxExt =
+    (invoer.agent ?? huidigeNamens()?.agent) === 'antigravity'
+      ? ANTIGRAVITY_MAX_EXTERNE_NAAM
+      : MAX_EXTERNE_NAAM;
   if (!externLade) {
     return {
       ok: true,
@@ -565,7 +573,7 @@ export async function bouwExterneMcpOverzichtVoorRuimte(invoer: { userId: string
       vervoer: v.vervoer,
       protocolVersie: v.protocolVersie,
       hulpmiddelen: tools.map((t) => ({
-        aiNaam: externeToolNaam(v.id, t.naam),
+        aiNaam: externeToolNaam(v.id, t.naam, maxExt),
         titel: t.titel || t.naam,
         alleenLezen: t.alleenLezen,
         destructief: t.destructief,

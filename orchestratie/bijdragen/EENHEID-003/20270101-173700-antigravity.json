@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "EENHEID-003/20270101-173700-antigravity",
+  "taakId": "EENHEID-003",
+  "tijd": "2027-01-01T17:37:00.163Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Додано компактні безколізійні імена antigravityKorteNaam (<= 34 символи для всіх 281 активних опцій V2_OPTIES) та externeToolNaam(..., 36) (<= 36 символів для зовнішніх серверів MCP) на кінцевій точці /antigravity зі збереженням повної зворотної сумісності з 64-символьними назвами в ontleed і tools/call."
+  },
+  "waarom": {
+    "uk": "Клієнт Google Antigravity Desktop обмежує внутрішній ідентифікатор (ServerName + '_' + ToolName) 60 символами, тому при ServerName mijn-ruimte_mijn-ruimte бюджет на ToolName становить 36 символів."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-003/20270101-152434-antigravity"
+  ],
+  "tak": "fix/eenheid-003-20270101-151500",
+  "pr": null,
+  "commits": [
+    "005087ff6a7a2c5fac7acf747d73cb67de2f3cf5"
+  ],
+  "onderwerpen": [
+    "ecosysteem-7-golven",
+    "auteurschap-en-vaardigheden"
+  ]
+}

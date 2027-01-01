@@ -273,6 +273,9 @@ export function sseEindpunt(basis: string, data: string): string {
 
 /** Voorvoegsel van elk hulpmiddel dat van een VREEMDE MCP-server komt. Zo is het voor mens en model zichtbaar. */
 export const EXTERN_PREFIX = 'extern_';
+export const MAX_EXTERNE_NAAM = 64;
+/** Plafond voor externe hulpmiddelen op /antigravity zodat ("mijn-ruimte_mijn-ruimte_" + naam) <= 60 tekens blijft. */
+export const ANTIGRAVITY_MAX_EXTERNE_NAAM = 36;
 /** De korte sleutel van een verbinding in een hulpmiddelnaam: letters, cijfers, streepje. */
 export const externSleutel = (verbindingId: string): string =>
   String(verbindingId ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toLowerCase();
@@ -289,10 +292,11 @@ function kortExternHash(ruw: string): string {
   return `${(h1 >>> 0).toString(16).padStart(4, '0').slice(-4)}${(h2 >>> 0).toString(16).padStart(4, '0').slice(-4)}`;
 }
 
-/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn, blijven <= 64 tekens en botsen niet bij gelijke 48-teken-voorvoegsels. */
-export function externeToolNaam(verbindingId: string, toolNaam: string): string {
+/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn, blijven <= maxLen (standaard 64, voor Antigravity 36) en botsen niet bij gelijke voorvoegsels. */
+export function externeToolNaam(verbindingId: string, toolNaam: string, maxLen: number = MAX_EXTERNE_NAAM): string {
+  const plafond = Math.max(24, Math.min(MAX_EXTERNE_NAAM, Math.floor(Number(maxLen) || MAX_EXTERNE_NAAM)));
   const voorvoegsel = `${EXTERN_PREFIX}${externSleutel(verbindingId)}_`;
-  const maxTool = Math.max(10, 64 - voorvoegsel.length);
+  const maxTool = Math.max(10, plafond - voorvoegsel.length);
   const ruw = String(toolNaam ?? '');
   const schoon = ruw.replace(/[^A-Za-z0-9_-]/g, '_') || '_';
   if (schoon === ruw && schoon.length <= maxTool) {

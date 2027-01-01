@@ -34,6 +34,16 @@ import {
 import { lijstStroom } from '../../backend/meldingen-ecosysteem';
 import { alsGebruiker } from '../../backend/ai-toestemmingen';
 import { lokaliseerZichtbareToolVoorDossier } from '../../backend/agenten-systeem';
+import * as v2 from '../../backend/connector-v2';
+import { V2_OPTIES } from '../../shared/connector-v2/catalogus';
+import {
+  ANTIGRAVITY_MAX_NAAM,
+  ANTIGRAVITY_NAAM_RE,
+  antigravityKorteNaam,
+  ontleed,
+  toolNaam,
+} from '../../shared/connector-v2/namen';
+import { ANTIGRAVITY_MAX_EXTERNE_NAAM, externeToolNaam } from '../../shared/mcp-klant-model';
 import { isTweetalig, vertaalHulpmiddel, vertaalSchema } from '../../shared/hulpmiddel-teksten';
 import { taalwetOvertreding } from '../../shared/vaardigheden-ecosysteem';
 import { maakBlokkade, type AgentToegangDiagnose } from '../../shared/ai-toegang-diagnose';
@@ -771,12 +781,123 @@ export async function main(): Promise<number> {
     }
   }
 
-  // ================================================================ 6. Перевірка відсутності CRLF (\r\n) та заборонених літер у змінених файлах EENHEID-003
+  // ================================================================ 6. Компактні канонічні імена <= 36 символів для Google Antigravity Desktop
+  const actieveV2 = V2_OPTIES.filter((o) => o.status === 'actief');
+  const korteNamen = actieveV2.map((o) => antigravityKorteNaam(o));
+  const uniekeKorteNamen = new Set(korteNamen);
+  const ontleedFouten: string[] = [];
+  for (const o of actieveV2) {
+    const kort = antigravityKorteNaam(o);
+    const lang = toolNaam(o, 'antigravity');
+    if (!ANTIGRAVITY_NAAM_RE.test(kort) || kort.length > ANTIGRAVITY_MAX_NAAM) {
+      ontleedFouten.push(`довжина/формат ${o.key}: ${kort} (${kort.length})`);
+    }
+    if (`mijn-ruimte_mijn-ruimte_${kort}`.length > 60) {
+      ontleedFouten.push(`перевищено 60 символів ${o.key}: ${kort}`);
+    }
+    const pKort = ontleed(kort, 'antigravity');
+    const pLang = ontleed(lang, 'antigravity');
+    if (!pKort.ok || !pLang.ok || pKort.optie.key !== o.key || pLang.optie.key !== o.key) {
+      ontleedFouten.push(`розбір ${o.key}: kort=${pKort.ok ? pKort.optie.key : pKort.reden}, lang=${pLang.ok ? pLang.optie.key : pLang.reden}`);
+    }
+    if (kort.endsWith('_prive')) {
+      const gebrVariant = `${kort.slice(0, -'_prive'.length)}_gebruiker`;
+      const pGebr = ontleed(gebrVariant, 'antigravity');
+      if (!pGebr.ok || pGebr.optie.key !== o.key) {
+        ontleedFouten.push(`варіант _gebruiker ${o.key}: ${gebrVariant}`);
+      }
+    }
+  }
+  const icloudOptie = actieveV2.find((o) => o.key === 'icloud_list_events:gebruiker')!;
+  const machineReadGebr = actieveV2.find((o) => o.key === 'machine_read_file:gebruiker')!;
+  const synthetischeBotsing = antigravityKorteNaam({
+    id: 'toekomstige_afspraken_dienst',
+    essentie: 'tonen_afspraken',
+    sub: 'hub',
+    dienst: 'proton',
+    kant: 'gebruiker',
+  });
+  check(
+    `6.1: усі ${actieveV2.length} активних опцій V2_OPTIES на /antigravity мають унікальні компактні імена <= 34 символи (разом із ServerName <= 60) і 1:1 розпізнаються в ту саму V2Optie, що й 64-символьні toolNaam`,
+    actieveV2.length === 281 &&
+      uniekeKorteNamen.size === actieveV2.length &&
+      ontleedFouten.length === 0 &&
+      antigravityKorteNaam(icloudOptie) === 'tonen_icloud_afspraken_prive' &&
+      antigravityKorteNaam(machineReadGebr) === 'lezen_pc_bestand_prive' &&
+      synthetischeBotsing === 'tonen_afspraken_proton_prive' &&
+      synthetischeBotsing.length <= ANTIGRAVITY_MAX_NAAM,
+    ontleedFouten.slice(0, 8).join('; '),
+  );
+
+  const extKortA = externeToolNaam(
+    '12345678-aaaa-bbbb-cccc-1234567890ab',
+    'google_workspace_enterprise_document_management_read_item',
+    ANTIGRAVITY_MAX_EXTERNE_NAAM,
+  );
+  const extKortB = externeToolNaam(
+    '12345678-aaaa-bbbb-cccc-1234567890ab',
+    'google_workspace_enterprise_document_management_wipe_item',
+    ANTIGRAVITY_MAX_EXTERNE_NAAM,
+  );
+  check(
+    '6.2: компактні зовнішні імена externeToolNaam(..., 36) для Antigravity мають довжину <= 36 символів (разом із ServerName <= 60) і не мають колізій',
+    extKortA.length === 36 &&
+      extKortB.length === 36 &&
+      extKortA !== extKortB &&
+      `mijn-ruimte_mijn-ruimte_${extKortA}`.length === 60,
+    `${extKortA} vs ${extKortB}`,
+  );
+
+  if (process.env.DATABASE_URL) {
+    const sys = getPool('systeem');
+    const agOwner = randomUUID();
+    try {
+      await sys.query(
+        `INSERT INTO app.records (tbl, id, data)
+         VALUES ('users', $1, $2::jsonb)`,
+        [agOwner, JSON.stringify({ id: agOwner, ownerId: agOwner, email: `ag-kort-${agOwner.slice(0, 8)}@tarasevych.com`, role: 'owner', status: 'approved', entitlements: ['api-platform'] })],
+      );
+      const agLijst = await v2.v2Lijst(
+        {
+          userId: agOwner,
+          clientName: 'Antigravity',
+          tokenId: `tok-ag-${agOwner.slice(0, 8)}`,
+          ruimte: 'technisch',
+          agent: 'antigravity',
+          limietSleutel: 'ag-kort-test',
+        } as never,
+        { kanten: ['gebruiker', 'beheer'], sleutels: actieveV2.map((o) => o.key) },
+        'technisch',
+      );
+      const agLijstNamen = agLijst.map((t) => t.name);
+      check(
+        `6.3 (PostgreSQL): живий виклик v2Lijst для antigravity повертає виключно унікальні імена <= 36 символів (${agLijstNamen.length} інструментів, максимум ${Math.max(0, ...agLijstNamen.map((n) => n.length))} символів)`,
+        agLijstNamen.length >= 140 &&
+          new Set(agLijstNamen).size === agLijstNamen.length &&
+          agLijstNamen.every((n) => n.length <= 36 && `mijn-ruimte_mijn-ruimte_${n}`.length <= 60) &&
+          agLijstNamen.every((n) => {
+            const p = ontleed(n, 'antigravity');
+            if (!p.ok) return false;
+            const pLang = ontleed(toolNaam(p.optie, 'antigravity'), 'antigravity');
+            return pLang.ok && p.optie.key === pLang.optie.key;
+          }),
+        agLijstNamen.filter((n) => n.length > 36).join(', '),
+      );
+    } finally {
+      await sys.query(`DELETE FROM app.records WHERE tbl = 'users' AND id = $1`, [agOwner]).catch(() => undefined);
+    }
+  }
+
+  // ================================================================ 7. Перевірка відсутності CRLF (\r\n) та заборонених літер у змінених файлах EENHEID-003
   const gewijzigdePaden = [
+    'shared/connector-v2/namen.ts',
+    'shared/mcp-klant-model.ts',
     'backend/site-aanroep.ts',
     'backend/uitrol-github-ontvangen.ts',
     'backend/uitrol-goedkeuring.ts',
     'backend/connector-v2.ts',
+    'backend/connectors-hulpmiddelen.ts',
+    'backend/mcp-start-context.ts',
     'backend/agenten-systeem.ts',
     'src/uitrol/typen.ts',
     'src/uitrol/Goedkeuring.tsx',
@@ -785,6 +906,8 @@ export async function main(): Promise<number> {
     'src/agenten/centraal/AgentDetailCentraal.tsx',
     'src/connector-v2/ConnectorsTab.tsx',
     'src/agenten/VaardighedenBeheer.tsx',
+    'tests/eenheid/connector-browser-gelijk-20261022.test.ts',
+    'tests/eenheid/eenheid-001-context-en-externe-mcp.test.ts',
     'tests/eenheid/eenheid-003-gereedheid-taal-begeleiding.test.ts',
   ];
   const crlfBestanden: string[] = [];
@@ -797,7 +920,7 @@ export async function main(): Promise<number> {
     }
   }
   check(
-    `6.1: усі 13 змінених/створених файлів EENHEID-003 мають винятково LF (\\n) і 0 заборонених літер (${[...crlfBestanden, ...russischeLettersBestanden].join(', ') || 'OK'})`,
+    `7.1: усі ${gewijzigdePaden.length} змінених/створених файлів EENHEID-003 мають винятково LF (\\n) і 0 заборонених літер (${[...crlfBestanden, ...russischeLettersBestanden].join(', ') || 'OK'})`,
     crlfBestanden.length === 0 && russischeLettersBestanden.length === 0,
   );
 

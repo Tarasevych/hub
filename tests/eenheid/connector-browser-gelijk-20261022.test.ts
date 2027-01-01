@@ -11,7 +11,7 @@ import { checker } from './hulp/nep-google';
 import { closePool, getPool } from '../../server/platform/pg';
 import { V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
 import { V2_OPTIES } from '../../shared/connector-v2/catalogus';
-import { toolNaam } from '../../shared/connector-v2/namen';
+import { ontleed, toolNaam, v2PubliekeNaam } from '../../shared/connector-v2/namen';
 import * as v2 from '../../backend/connector-v2';
 import * as matrix from '../../backend/extensie-matrix';
 import { browserInternPerKant, DEVTOOLS_ONDERSTEUND } from '../../backend/connector-v2-browser';
@@ -19,7 +19,13 @@ import { newCommandKey, randomToken, sealCommandKey, sha256 } from '../../backen
 import * as store from '../../backend/connectors-opslag';
 import { aiDienstAan, aiDienstOpruimen } from './hulp/ruimte-ai';
 
-const zonderSlug = (naam: string, slug: string) => naam.replace(`_${slug}_`, '_*_');
+const zonderSlug = (naam: string, slug: string) => {
+  if (slug === 'antigravity') {
+    const p = ontleed(naam, 'antigravity');
+    if (p.ok) return toolNaam(p.optie, 'antigravity').replace('_antigravity_', '_*_');
+  }
+  return naam.replace(`_${slug}_`, '_*_');
+};
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('connector-browser-gelijk-20261022');
@@ -56,7 +62,7 @@ export async function main(): Promise<number> {
     const alleSleutels = browser.map((o) => o.key);
     const koppeling = (slug: AgentSlug) => ({ userId: U, clientName: V2_AGENTEN.find((a) => a.slug === slug)!.naam, tokenId: `t-${slug}-${T}`, agent: slug, limietSleutel: `l-${slug}`, ruimte: 'prive' as const });
     const lijst = async (slug: AgentSlug, ruimte: 'prive' | 'technisch', sleutels = alleSleutels) =>
-      (await v2.v2Lijst(koppeling(slug) as never, { kanten: ['gebruiker', 'beheer'], sleutels }, ruimte)).map((t) => t.name).filter((n) => browser.some((o) => toolNaam(o, slug) === n) || DEVTOOLS_ONDERSTEUND.includes(n));
+      (await v2.v2Lijst(koppeling(slug) as never, { kanten: ['gebruiker', 'beheer'], sleutels }, ruimte)).map((t) => t.name).filter((n) => browser.some((o) => v2PubliekeNaam(o, slug) === n) || DEVTOOLS_ONDERSTEUND.includes(n));
     // 2a. standaardstand van de site: riskante browserhulpmiddelen UIT — maar voor elke agent precies even uit
     const vooraf = await Promise.all(V2_AGENTEN.map((a) => lijst(a.slug, 'prive')));
     const normV = vooraf.map((l, i) => l.map((n) => zonderSlug(n, V2_AGENTEN[i].slug)).sort().join('|'));
@@ -106,8 +112,8 @@ export async function main(): Promise<number> {
     // 4. rechten per koppeling blijven gelden
     const zonderKlik = alleSleutels.filter((k) => !k.startsWith('browser_click:'));
     const g1 = await lijst('gpt', 'prive', zonderKlik);
-    check('gelijk «за правами»: zonder het recht browser_click ziet ChatGPT geen klikhulpmiddel (ook de alias click niet), Claude met het recht wel',
-      !g1.some((n) => n.startsWith('klikken_element_') || n === 'click') && (await lijst('claude', 'prive')).some((n) => n.startsWith('klikken_element_')), g1.filter((n) => /klik|click/.test(n)).join(','));
+    check('gelijk «за правами»: zonder het recht browser_click ziet ChatGPT geen klikhulpmiddel (ook de alias click niet), Claude en Antigravity met het recht wel',
+      !g1.some((n) => n.startsWith('klikken_element_') || n === 'click') && (await lijst('claude', 'prive')).some((n) => n.startsWith('klikken_element_')) && (await lijst('antigravity', 'prive')).includes('klikken_element_prive'), g1.filter((n) => /klik|click/.test(n)).join(','));
   } finally {
     await sys.query('DELETE FROM app.extensie_matrix WHERE user_id = $1', [U]).catch(() => undefined);
     await sys.query('DELETE FROM app.connector_tool_settings WHERE user_id = $1', [U]).catch(() => undefined);

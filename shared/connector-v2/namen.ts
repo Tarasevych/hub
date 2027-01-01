@@ -8,6 +8,13 @@ export const DOMEIN_DEEL = 'tarasevych_com';
 /** Grens van Claude, ChatGPT en de MCP-specificatie (SEP-986): ^[a-zA-Z0-9_-]{1,64}$ — wij gebruiken alleen a-z0-9_. */
 export const MAX_NAAM = 64;
 export const NAAM_RE = /^[a-z0-9_]{1,64}$/;
+/**
+ * Google Antigravity Desktop plafonneert ("mcp_" + ServerName + "_" + ToolName) op 64 tekens,
+ * dus (ServerName + "_" + ToolName) <= 60. Met ServerName = "mijn-ruimte_mijn-ruimte" (23 + 1 = 24)
+ * blijven maximaal 36 tekens over voor ToolName; we houden interne V2-namen op <= 34 tekens (24 + 34 = 58 <= 60).
+ */
+export const ANTIGRAVITY_MAX_NAAM = 34;
+export const ANTIGRAVITY_NAAM_RE = /^[a-z0-9_]{1,34}$/;
 
 const KORT_ESSENTIE: Readonly<Record<string, string>> = Object.freeze({
   tonen_mail_labels: 'tonen_labels',
@@ -36,6 +43,72 @@ export function toolNaam(o: Pick<V2Optie, 'essentie' | 'sub' | 'dienst' | 'kant'
   return lang.length <= MAX_NAAM ? lang : `${KORT_ESSENTIE[o.essentie] ?? o.essentie}_${staart}`;
 }
 
+type KorteOptieInvoer = Pick<V2Optie, 'id' | 'essentie' | 'sub' | 'dienst' | 'kant'>;
+
+function basisAntigravityStam(o: KorteOptieInvoer): string {
+  if (o.dienst === 'icloud' && o.essentie === 'tonen_afspraken') return 'tonen_icloud_afspraken';
+  if (o.id === 'machine_read_file' && o.kant === 'gebruiker') return 'lezen_pc_bestand';
+  return o.essentie;
+}
+
+function begrensAntigravityKandidaat(stam: string, achtervoegsel: string, extra?: string): string {
+  const schoonStam = stam.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'actie';
+  const schoonExtra = extra ? extra.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) : '';
+  const staart = schoonExtra ? `_${schoonExtra}_${achtervoegsel}` : `_${achtervoegsel}`;
+  const maxStam = Math.max(4, ANTIGRAVITY_MAX_NAAM - staart.length);
+  const kort = schoonStam.length <= maxStam
+    ? schoonStam
+    : (KORT_ESSENTIE[schoonStam] && KORT_ESSENTIE[schoonStam].length <= maxStam
+      ? KORT_ESSENTIE[schoonStam]
+      : schoonStam.slice(0, maxStam).replace(/_+$/g, ''));
+  return `${kort || 'actie'}${staart}`;
+}
+
+const ANTIGRAVITY_KORTE_BIJ_SLEUTEL = new Map<string, string>();
+const ANTIGRAVITY_BEZETTE_KORTE_NAMEN = new Map<string, string>();
+(() => {
+  const voorlopig = V2_OPTIES.map((o) => {
+    const sleutel = `${o.id}:${o.kant}`;
+    const achtervoegsel = o.kant === 'beheer' ? 'beheer' : 'prive';
+    const kandidaat = begrensAntigravityKandidaat(basisAntigravityStam(o), achtervoegsel);
+    return { o, sleutel, achtervoegsel, kandidaat };
+  });
+  const telling = new Map<string, number>();
+  for (const item of voorlopig) telling.set(item.kandidaat, (telling.get(item.kandidaat) ?? 0) + 1);
+
+  for (const item of voorlopig) {
+    let naam = item.kandidaat;
+    if ((telling.get(naam) ?? 0) > 1 || ANTIGRAVITY_BEZETTE_KORTE_NAMEN.has(naam)) {
+      const onderscheid = item.o.dienst || item.o.sub || item.o.id;
+      naam = begrensAntigravityKandidaat(basisAntigravityStam(item.o), item.achtervoegsel, onderscheid);
+    }
+    let teller = 2;
+    while (ANTIGRAVITY_BEZETTE_KORTE_NAMEN.has(naam)) {
+      naam = begrensAntigravityKandidaat(basisAntigravityStam(item.o), item.achtervoegsel, `${item.o.dienst || item.o.sub}${teller}`);
+      teller += 1;
+    }
+    ANTIGRAVITY_KORTE_BIJ_SLEUTEL.set(item.sleutel, naam);
+    ANTIGRAVITY_BEZETTE_KORTE_NAMEN.set(naam, item.sleutel);
+  }
+})();
+
+/** Compacte, botsingsvrije hulpmiddelnaam (<= 34 tekens) voor het /antigravity-eindpunt. */
+export function antigravityKorteNaam(o: KorteOptieInvoer): string {
+  const sleutel = `${o.id}:${o.kant}`;
+  const uitCatalogus = ANTIGRAVITY_KORTE_BIJ_SLEUTEL.get(sleutel);
+  if (uitCatalogus) return uitCatalogus;
+  const achtervoegsel = o.kant === 'beheer' ? 'beheer' : 'prive';
+  const basis = begrensAntigravityKandidaat(basisAntigravityStam(o), achtervoegsel);
+  const bezetDoor = ANTIGRAVITY_BEZETTE_KORTE_NAMEN.get(basis);
+  if (!bezetDoor || bezetDoor === sleutel) return basis;
+  return begrensAntigravityKandidaat(basisAntigravityStam(o), achtervoegsel, o.dienst || o.sub || o.id);
+}
+
+/** De naam die tools/list voor een agent toont: compact op /antigravity, volledig op alle andere 14 agenten. */
+export function v2PubliekeNaam(o: KorteOptieInvoer, agent: AgentSlug): string {
+  return agent === 'antigravity' ? antigravityKorteNaam(o) : toolNaam(o, agent);
+}
+
 // Index per agent: naam → optie (alleen actieve opties krijgen een naam die werkt).
 const INDEX = new Map<AgentSlug, Map<string, V2Optie>>();
 function index(agent: AgentSlug): Map<string, V2Optie> {
@@ -43,6 +116,19 @@ function index(agent: AgentSlug): Map<string, V2Optie> {
   if (!m) {
     m = new Map();
     for (const o of V2_OPTIES) if (o.status === 'actief') m.set(toolNaam(o, agent), o);
+    if (agent === 'antigravity') {
+      for (const o of V2_OPTIES) {
+        if (o.status !== 'actief') continue;
+        const kort = antigravityKorteNaam(o);
+        if (!m.has(kort)) m.set(kort, o);
+        if (kort.endsWith('_prive')) {
+          const metGebruiker = `${kort.slice(0, -'_prive'.length)}_gebruiker`;
+          if (!m.has(metGebruiker)) m.set(metGebruiker, o);
+        }
+      }
+      const machineBeheer = V2_OPTIES.find((o) => o.status === 'actief' && o.id === 'machine_read_file' && o.kant === 'beheer');
+      if (machineBeheer && !m.has('lezen_pc_bestand_beheer')) m.set('lezen_pc_bestand_beheer', machineBeheer);
+    }
     INDEX.set(agent, m);
   }
   return m;

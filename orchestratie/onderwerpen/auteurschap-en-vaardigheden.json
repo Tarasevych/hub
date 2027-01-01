@@ -129,6 +129,15 @@
       "datum": "2027-01-01",
       "uk": "Реалізовано єдиний стартовий мета-інструмент контексту ШІ та шаблон запиту mijn_ruimte_start_context (жива версія сервера, активний простір, міжчатова пам’ять, Стрім пам’яті, задачі, знання, обов’язковий movnyi-zakon + розумно підібрані навички та внутрішні й зовнішні інструменти), а також єдину шину зовнішніх серверів MCP через mcp-klant у потоці mcp.tarasevych.com/<agent> під прапорцем mcp-eenheid-context-v1 із розширенням мосту навички mijn-ruimte (StartContext, ExterneMcp).",
       "nl": "Gezamenlijk startcontexthulpmiddel en prompt mijn_ruimte_start_context (actuele serverversie, actieve ruimte, gespreksgeheugen, geheugenstroom, taken, kennis, verplichte movnyi-zakon plus passende vaardigheden en interne/externe hulpmiddelen) en doorvoer van externe MCP-servers via mcp-klant op mcp.tarasevych.com/<agent> achter functievlag mcp-eenheid-context-v1, inclusief uitbreiding van de vaardigheidsbrug mijn-ruimte."
+    },
+    {
+      "taakId": "EENHEID-003",
+      "tak": "fix/eenheid-003-20270101-151500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Carbon (High)",
+      "datum": "2027-01-01",
+      "uk": "Узгоджено mijn_ruimte_start_context та огляд зовнішніх серверів MCP із компактними іменами <= 36 символів на кінцевій точці /antigravity і додано у вкладку Навички (VaardighedenBeheer.tsx) розгортаний двомовний довідник про різницю між навичками (SKILL.md), модулями розширення (plugin) та єдиним модулем mijn-ruimte.",
+      "nl": "mijn_ruimte_start_context en het externe MCP-overzicht afgestemd op compacte hulpmiddelnamen <= 36 tekens op /antigravity, en in VaardighedenBeheer.tsx een uitklapbare tweetalige gids over vaardigheden (SKILL.md) en uitbreidingsmodules (plugins) toegevoegd."
     }
   ],
   "mogelijkheden": [
