@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "EENHEID-003",
+  "agent": "antigravity",
+  "tak": "fix/eenheid-003-20270101-151500",
+  "basisCommit": "98babfbfee6682e5b7d7222f77c7a2fc64b27eb9",
+  "basisVersie": "20261222-134901",
+  "regelsVersie": "2.0.1",
+  "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "staat": "in_progress",
+  "gestart": "2027-01-01T14:18:48.915Z",
+  "bijgewerkt": "2027-01-01T14:18:48.919Z",
+  "omschrijving": "П’ятикроковий провідник готовності агента у Стан і Дозволи, повна двомовна локалізація інструментів оновлення MCP і довідник Навички й модулі розширення, прив’язка особи та марки агента до оновлень із GitHub і живий супровід усіх етапів встановлення через voorstelStatus.",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

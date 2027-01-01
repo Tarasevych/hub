@@ -22,6 +22,7 @@ import type {
   UitrolVerkennenArtefact,
 } from '../../../shared/uitrol-opmerkingen';
 import { etappeTekst, pogingActie, pogingOorzaak, type PogingUit } from '../../../shared/uitrol-pogingen';
+import { isAgentSlug, type AgentSlug } from '../../../shared/connector-v2/agenten';
 import {
   datum,
   duur,
@@ -33,6 +34,7 @@ import {
   tr,
   type Lang,
   type Overzicht,
+  type PakketMetaUit,
   type Regel,
   type Run,
   type Voorstel,
@@ -81,6 +83,13 @@ export type RuntimeReleaseItem = {
   pct: number;
   source: string;
   sourceBrand: string;
+  sourceDetails?: {
+    osKey?: string;
+    osLabel?: string;
+    deviceName?: string;
+    brandModel?: string;
+    apiInfo?: string;
+  };
   method: string;
   preparer: string;
   author: string;
@@ -172,10 +181,97 @@ function leesMetaGitEnTaak(obj: unknown, pakketMeta?: unknown): { gitBranch: str
   return { gitBranch, taakId };
 }
 
-function bepaalBronMerk(voorbereider: string, methode: string, lang: Lang): { source: string; sourceBrand: string } {
+const UITROL_AGENT_NAMEN: Readonly<Record<AgentSlug, string>> = Object.freeze({
+  antigravity: 'Google Antigravity',
+  gemini: 'Google Gemini',
+  claude: 'Claude',
+  gpt: 'ChatGPT',
+  codex: 'OpenAI Codex',
+  grok: 'Grok',
+  copilot: 'GitHub Copilot',
+  mscopilot: 'Microsoft Copilot',
+  cursor: 'Cursor',
+  autoclaw: 'AutoClaw',
+  windsurf: 'Windsurf',
+  cline: 'Cline',
+  devin: 'Devin',
+  opencode: 'OpenCode',
+  zcode: 'ZCode',
+});
+
+export function herkenUitrolAgent(
+  voorbereider?: string | null,
+  pakketMeta?: PakketMetaUit | Record<string, unknown> | null,
+): { slug: AgentSlug; naam: string } | null {
+  const metaRec = pakketMeta && typeof pakketMeta === 'object' ? (pakketMeta as Record<string, unknown>) : null;
+  const rawMetaSlug = typeof metaRec?.mcpAgentSlug === 'string' ? metaRec.mcpAgentSlug.trim().toLowerCase() : '';
+  const rawMetaNaam = typeof metaRec?.mcpAgentNaam === 'string' ? metaRec.mcpAgentNaam.trim() : '';
+  if (isAgentSlug(rawMetaSlug)) {
+    return { slug: rawMetaSlug, naam: rawMetaNaam || UITROL_AGENT_NAMEN[rawMetaSlug] };
+  }
+  const v = String(voorbereider || '').trim();
+  if (!v) return null;
+  const l = v.toLowerCase();
+  const patronen: ReadonlyArray<readonly [RegExp, AgentSlug]> = [
+    [/antigravity|jetski/i, 'antigravity'],
+    [/claude|anthropic/i, 'claude'],
+    [/\bcodex\b/i, 'codex'],
+    [/\bgemini\b/i, 'gemini'],
+    [/chatgpt|openai|\bgpt\b/i, 'gpt'],
+    [/\bgrok\b|\bxai\b/i, 'grok'],
+    [/microsoft\s+copilot|mscopilot|copilot\s+studio/i, 'mscopilot'],
+    [/github\s+copilot|\bcopilot\b/i, 'copilot'],
+    [/\bcursor\b/i, 'cursor'],
+    [/autoclaw|openclaw/i, 'autoclaw'],
+    [/windsurf|codeium/i, 'windsurf'],
+    [/\bcline\b|roo\s+code/i, 'cline'],
+    [/\bdevin\b/i, 'devin'],
+    [/opencode/i, 'opencode'],
+    [/\bzcode\b|z-code/i, 'zcode'],
+  ];
+  for (const [re, slug] of patronen) {
+    if (re.test(l)) {
+      return { slug, naam: rawMetaNaam || UITROL_AGENT_NAMEN[slug] };
+    }
+  }
+  return null;
+}
+
+export function bepaalBronMerk(
+  voorbereider: string,
+  methode: string,
+  lang: Lang,
+  pakketMeta?: PakketMetaUit | null,
+): {
+  source: string;
+  sourceBrand: string;
+  sourceDetails?: RuntimeReleaseItem['sourceDetails'];
+} {
+  const ag = herkenUitrolAgent(voorbereider, pakketMeta);
   const v = `${voorbereider} ${methode}`.toLowerCase();
+  if (ag) {
+    const viaGithub = v.includes('github') || methode === 'gitops';
+    return {
+      source: viaGithub ? `${ag.naam} · GitHub` : `${ag.naam} (MCP)`,
+      sourceBrand: ag.slug,
+      sourceDetails: {
+        ...(viaGithub ? { osKey: 'github' } : {}),
+        osLabel: viaGithub
+          ? tr(lang, 'З’єднувач MCP · GitHub Releases', 'MCP-koppeling · GitHub Releases')
+          : tr(lang, 'З’єднувач MCP OAuth 2.1', 'MCP OAuth 2.1-koppeling'),
+        deviceName: `${ag.naam} (MCP)`,
+        brandModel: ag.naam,
+        apiInfo:
+          pakketMeta?.delegatieNiveau === 'installeren'
+            ? tr(lang, 'Делеговане право встановлення · живий супровід', 'Gedelegeerd installatierecht · live begeleiding')
+            : tr(lang, 'Підготовка випуску та живий супровід через MCP', 'Voorbereiding en live begeleiding via MCP'),
+      },
+    };
+  }
   if (v.includes('github') || methode === 'gitops') return { source: 'GitHub', sourceBrand: 'github' };
-  if (v.includes('googledrive') || v.includes('google')) return { source: 'Google Drive', sourceBrand: 'google' };
+  if (v.includes('googledrive') || v.includes('google drive') || v.includes('gdrive')) {
+    return { source: 'Google Drive', sourceBrand: 'google' };
+  }
   if (v.includes('dropbox')) return { source: 'Dropbox', sourceBrand: 'dropbox' };
   if (v.includes('onedrive')) return { source: 'OneDrive', sourceBrand: 'onedrive' };
   if (v.includes('icloud')) return { source: 'iCloud Drive', sourceBrand: 'icloud' };
@@ -189,14 +285,13 @@ function bepaalBronMerk(voorbereider: string, methode: string, lang: Lang): { so
   };
 }
 
-function bepaalAgentMerk(rawAgent: string): { agent: string; agentLabel: string } {
-  const a = String(rawAgent || '').toLowerCase();
-  if (a.includes('claude')) return { agent: 'claude', agentLabel: 'Claude' };
-  if (a.includes('gemini')) return { agent: 'gemini', agentLabel: 'Gemini' };
-  if (a.includes('codex')) return { agent: 'codex', agentLabel: 'Codex' };
-  if (a.includes('gpt')) return { agent: 'gpt', agentLabel: 'OpenAI GPT' };
-  if (a.includes('grok')) return { agent: 'grok', agentLabel: 'Grok' };
-  if (a.includes('cursor')) return { agent: 'cursor', agentLabel: 'Cursor' };
+export function bepaalAgentMerk(
+  rawAgent: string,
+  voorbereider?: string,
+  pakketMeta?: PakketMetaUit | null,
+): { agent: string; agentLabel: string } {
+  const herkend = herkenUitrolAgent(voorbereider, pakketMeta) || herkenUitrolAgent(rawAgent, null);
+  if (herkend) return { agent: herkend.slug, agentLabel: herkend.naam };
   return { agent: 'antigravity', agentLabel: rawAgent || 'Antigravity' };
 }
 
@@ -442,8 +537,9 @@ export function bouwServerReleaseItems(opts: {
     if (entry.soort === 'voorstel') {
       const v = entry.voorstel as VoorstelMetKeten;
       const meta = v.pakketMeta;
-      const bron = bepaalBronMerk(v.voorbereider || '', 'passkey', lang);
-      const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
+      const bron = bepaalBronMerk(v.voorbereider || '', 'passkey', lang, meta);
+      const ag = bepaalAgentMerk(meta?.agent || 'antigravity', v.voorbereider || '', meta);
+      const agBron = herkenUitrolAgent(v.voorbereider, meta);
       const isGoedgekeurd = v.status === 'goedgekeurd';
       const stIdx = isGoedgekeurd ? 5 : 4;
       const keten = normaliseerKetenDurenMs(v.ketenDurenMs);
@@ -489,11 +585,30 @@ export function bouwServerReleaseItems(opts: {
           : tr(lang, 'Чекає Passkey', 'Wacht op Passkey'),
         stageIndex: stIdx,
         stageSub: isGoedgekeurd
-          ? tr(lang, 'Схвалено, очікує запуску служби встановлення', 'Goedgekeurd, wacht op installatieservice')
-          : tr(lang, 'Очікує схвалення ключем доступу власника', 'Wacht op goedkeuring met passkey'),
+          ? agBron
+            ? tr(
+                lang,
+                `Схвалено · супроводжує ${agBron.naam}, очікує запуску служби встановлення`,
+                `Goedgekeurd · begeleid door ${agBron.naam}, wacht op installatieservice`,
+              )
+            : tr(lang, 'Схвалено, очікує запуску служби встановлення', 'Goedgekeurd, wacht op installatieservice')
+          : agBron
+            ? meta?.delegatieNiveau === 'installeren'
+              ? tr(
+                  lang,
+                  `Підготував і супроводжує ${agBron.naam} (делеговано встановлення) · очікує ключа доступу власника`,
+                  `Voorbereid en begeleid door ${agBron.naam} (installatie gedelegeerd) · wacht op passkey van eigenaar`,
+                )
+              : tr(
+                  lang,
+                  `Підготував і супроводжує ${agBron.naam} · очікує схвалення ключем доступу власника`,
+                  `Voorbereid en begeleid door ${agBron.naam} · wacht op goedkeuring met passkey`,
+                )
+            : tr(lang, 'Очікує схвалення ключем доступу власника', 'Wacht op goedkeuring met passkey'),
         pct: echtePct,
         source: bron.source,
         sourceBrand: bron.sourceBrand,
+        ...(bron.sourceDetails ? { sourceDetails: bron.sourceDetails } : {}),
         method: 'Passkey',
         preparer: v.voorbereider || meta?.auteur || tr(lang, 'Власник', 'Eigenaar'),
         author: meta?.auteur || v.voorbereider || data.ik?.naam || 'Павло Тарасевич',
@@ -540,8 +655,8 @@ export function bouwServerReleaseItems(opts: {
       const bewaardV = voorstellen.find((v) => (v.id === p.voorstelId || (p.versie && v.versie === p.versie)) && v.pakketAanwezig === true);
       const hervat = pogingActie(p) === 'hervatten' || Boolean(bewaardV);
       const stIdx = bepaalConveyorIndexVanPoging(p.etappe);
-      const bron = bepaalBronMerk(p.voorbereider || '', 'passkey', lang);
-      const ag = bepaalAgentMerk(bewaardV?.pakketMeta?.agent || 'antigravity');
+      const bron = bepaalBronMerk(p.voorbereider || '', 'passkey', lang, bewaardV?.pakketMeta);
+      const ag = bepaalAgentMerk(bewaardV?.pakketMeta?.agent || 'antigravity', p.voorbereider || '', bewaardV?.pakketMeta);
       const pct = Math.max(5, Math.min(95, Number(p.procent || 0) || (stIdx + 1) * 12));
       const stepTimes = ['', '', '', '', '', '', '', ''];
       const pogingKeten = normaliseerKetenDurenMs((bewaardV as VoorstelMetKeten | undefined)?.ketenDurenMs);
@@ -564,6 +679,7 @@ export function bouwServerReleaseItems(opts: {
         pct,
         source: bron.source,
         sourceBrand: bron.sourceBrand,
+        ...(bron.sourceDetails ? { sourceDetails: bron.sourceDetails } : {}),
         method: etappeTekst(lang, p.etappe),
         preparer: p.voorbereider || tr(lang, 'Власник', 'Eigenaar'),
         author: bewaardV?.pakketMeta?.auteur || p.voorbereider || data.ik?.naam || 'Павло Тарасевич',
@@ -607,8 +723,8 @@ export function bouwServerReleaseItems(opts: {
     const r = entry.run as RunMetKeten;
     const v = voorstellen.find((x) => (r.voorstelId && x.id === r.voorstelId) || (r.versie && x.versie === r.versie)) as VoorstelMetKeten | undefined;
     const meta = v?.pakketMeta;
-    const bron = bepaalBronMerk(r.voorbereider || v?.voorbereider || '', r.methode, lang);
-    const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
+    const bron = bepaalBronMerk(r.voorbereider || v?.voorbereider || '', r.methode, lang, meta);
+    const ag = bepaalAgentMerk(meta?.agent || 'antigravity', r.voorbereider || v?.voorbereider || '', meta);
     const stIdx = bepaalConveyorIndexVanRun(r);
     const isActieveVersie = r.staat === 'klaar' && (!klaarGezien && (!actieveVersie || r.versie === actieveVersie));
     if (r.staat === 'klaar') klaarGezien = true;
@@ -739,6 +855,7 @@ export function bouwServerReleaseItems(opts: {
       pct: r.staat === 'klaar' ? 100 : Math.max(0, Math.min(100, Math.round(r.pct || 0))),
       source: bron.source,
       sourceBrand: bron.sourceBrand,
+      ...(bron.sourceDetails ? { sourceDetails: bron.sourceDetails } : {}),
       method: methodeTekst(lang, r.methode),
       preparer: r.voorbereider || v?.voorbereider || 'GitHub',
       author: meta?.auteur || r.voorbereider || data.ik?.naam || 'Павло Тарасевич',

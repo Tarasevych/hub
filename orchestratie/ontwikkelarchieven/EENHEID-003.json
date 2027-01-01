@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "taakId": "EENHEID-003",
+  "datum": "2027-01-01",
+  "taal": "uk",
+  "titel": "EENHEID-003 · П’ятикроковий провідник готовності агента, повна двомовна локалізація інструментів оновлення MCP та довідник навичок і модулів, авторство Google Antigravity та живий супровід усіх етапів встановлення",
+  "opdracht": "Поверх живої встановленої версії 20270101-144500 (98babfbfee6682e5b7d7222f77c7a2fc64b27eb9) втілити три цільові інженерні блоки без жодної зміни скриптів root у deploy/ чи залежностей package.json: (А) замінити суху картку перевірки дозволів у вкладці 3. Стан (AgentDetailCentraal.tsx) на двомовний п’ятикроковий Провідник готовності агента з прямими кнопками дії в один дотик для всіх 5 ланок доступу та активних перешкод diagnose.blokkades і додати компактну смугу активних перешкод у вкладці 6. Дозволи (ConnectorsTab.tsx); (Б) перекласти заголовки й описи всіх 5 інструментів UITROL_TOOLS у backend/uitrol-goedkeuring.ts на чисту двомовну форму uk/nl без англійських рядків, забезпечити локалізовані українські чи нідерландські назви й описи інструментів у вкладці 5. Інструменти (dossier.zichtbareTools) і додати розгортаний двомовний довідник про різницю між навичками (SKILL.md) та модулями розширення (plugin) у VaardighedenBeheer.tsx; (В) передавати особу активного агента крізь callSite для TOEGESTANE_ROUTES, прив’язувати дозвіл agentGrant, канонічне ім’я Google Antigravity та офіційну марку із єдиного реєстру src/merk до оновлень із GitHub і спливних сповіщень, а також розширити voorstelStatus блоком живого супроводу liveBegeleiding (жива версія, завантаження з GitHub, поточний етап, відсоток і останні 25 очищених рядків журналу встановлення).",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/eenheid-003-20270101-151500",
+    "basisCommit": "98babfbfee6682e5b7d7222f77c7a2fc64b27eb9",
+    "basisVersie": "20270101-144500",
+    "geinstalleerdeBasis": "98babfbfee6682e5b7d7222f77c7a2fc64b27eb9",
+    "geinstalleerdeVersie": "20270101-144500",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Перевірка живої основи https://hub.tarasevych.com/api/version (20270101-144500 @ 98babfbfee6682e5b7d7222f77c7a2fc64b27eb9) та створення чистої робочої копії EENHEID-003.",
+      "resultaat": "Підтверджено живу версію 20270101-144500, створено ізольоване робоче дерево T:\\mijn-ruimte\\ontwikkeling\\EENHEID-003 на гілці fix/eenheid-003-20270101-151500 і зареєстровано завдання через orch.mjs begin та taak-start без втручання в сусідні робочі дерева чи живу віртуальну машину."
+    },
+    {
+      "stap": "2) Втілення Блоку А: п’ятикроковий Провідник готовності агента (src/agenten/centraal/AgentDetailCentraal.tsx) та смуга активних перешкод у Дозволах (src/connector-v2/ConnectorsTab.tsx).",
+      "resultaat": "Побудовано двомовний (uk/nl) провідник усіх 5 ланок доступу (підключення OAuth 2.1, підписана політика Доступ ШІ з підписом на місці, застосування збережених дозволів одним натисканням, технічний сеанс власника та служба Підключення ШІ, делегування технічного простору цьому агентові на поточний сеанс) із виведенням усіх diagnose.blokkades людською мовою, кнопками дії для кожного VolgendeActieSoort і збереженням data-agent-zichtbaar-echt та data-agent-diagnose; у AgentInstellingen додано компактну смугу перешкод із кнопками усунення на місці."
+    },
+    {
+      "stap": "3) Втілення Блоку Б: повна двомовна локалізація UITROL_TOOLS і списку zichtbareTools та довідник Навички й модулі розширення (backend/uitrol-goedkeuring.ts, backend/connector-v2.ts, backend/agenten-systeem.ts, src/agenten/VaardighedenBeheer.tsx).",
+      "resultaat": "Перекладено назви й описи всіх 5 інструментів UITROL_TOOLS з англійської на чисту двомовну форму Українська / Nederlands за Абсолютним мовним законом; додано передавання поточної мови інтерфейсу у запит досьє та функцію lokaliseerZichtbareToolVoorDossier (без порушення дротяного контракту EXTERN_ONBETROUWBAAR у v2Lijst); додано розгортаний двомовний пояснювальний блок про різницю між SKILL.md, модулем розширення plugin (assets/logo.svg, навички, правила, MCP) та єдиним модулем mijn-ruimte з 16 канонічними навичками і розподільником /mr та starten_context."
+    },
+    {
+      "stap": "4) Втілення Блоку В: авторство ШІ-агента під час оновлень, офіційний знак із src/merk та живий супровід liveBegeleiding (backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, src/uitrol/*).",
+      "resultaat": "Виправлено передавання особи активного агента з контексту MCP крізь callSite для TOEGESTANE_ROUTES без послаблення NAMENS_ROUTES; забезпечено пошук дозволу agentGrant за agent та технічними OAuth-підключеннями, формування voorbereiderLabel з іменем Google Antigravity, збереження mcpAgentSlug / mcpAgentNaam / delegatieNiveau у pakket_meta, іменні двомовні сповіщення за MELDINGEN-REGISTER-001, відображення офіційної марки з єдиного реєстру src/merk на картках випусків і в черзі схвалення та блок liveBegeleiding з останніми 25 очищеними рядками журналу встановлення у voorstelStatus."
+    },
+    {
+      "stap": "5) Повний цикл модульних та інтеграційних випробувань на прихованій PostgreSQL 18.6, оновлення каталогу пошуку, перевірка типів і виробниче складання.",
+      "resultaat": "Пройдено 17/17 перевірок нового набору eenheid-003-gereedheid-taal-begeleiding.test.ts (включно з живою PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY і 0 залишкових процесів postgres.exe), 14 пов’язаних регресійних наборів (542/542 перевірки), каталог пошуку (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок, typecheck:server, перевірку типів змінених модулів та повне виробниче складання npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Передавати в callSite для TOEGESTANE_ROUTES об’єкт { namensId: '', agent: wie.agent }, залишаючи namensId порожнім і не додаючи його до запису WeakMap gedelegeerd.",
+      "reden": "Дозволяє маршруту POST /api/owner/uitrol/github/ophalen точно читати gedelegeerdeSessie(event)?.agent для прив’язки авторства й дозволу агента, але ніколи не вмикає підвищені права NAMENS_ROUTES без справжньої сесії власника, підтвердженої ключем доступу."
+    },
+    {
+      "besluit": "Локалізувати зовнішні інструменти extern_* для людського інтерфейсу вкладки 5. Інструменти окремою функцією lokaliseerZichtbareToolVoorDossier у leesAgentVolledigDossier, залишаючи маркування EXTERN_ONBETROUWBAAR у v2Lijst на дроті MCP незмінним.",
+      "reden": "Користувач на сайті бачить чисті зрозумілі назви й описи вибраною мовою (uk або nl) без сирого англійського тексту, тоді як модель ШІ в tools/list і надалі отримує суворе захисне попередження про недовірені дані зовнішнього сервера."
+    },
+    {
+      "besluit": "Оформити випуск за винятком zonderVlag { reden: 'herstel' } без жодної зміни файлів у deploy/, package.json чи міграцій бази даних.",
+      "reden": "Зміни усувають живі прогалини готовності агентів, англомовних описів інструментів оновлення та безособового супроводу вже активних контурів /agenten і /updates поверх схеми бази даних 20270101-144500 із нульовим рівнем червоних прапорців SEC-PAKKET-001."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/centraal/AgentDetailCentraal.tsx, src/connector-v2/ConnectorsTab.tsx",
+      "omschrijving": "П’ятикроковий двомовний Провідник готовності агента у вкладці 3. Стан із прямими діями в один дотик для всіх 5 ланок та всіх видів перешкод diagnose.blokkades зі збереженням data-agent-zichtbaar-echt і data-agent-diagnose, передавання мови у запит досьє та компактна смуга активних перешкод із кнопками усунення у вкладці 6. Дозволи."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-goedkeuring.ts, backend/connector-v2.ts, backend/agenten-systeem.ts, src/agenten/VaardighedenBeheer.tsx",
+      "omschrijving": "Повна двомовна (uk/nl) локалізація всіх 5 інструментів UITROL_TOOLS за Абсолютним мовним законом, локалізація dossier.zichtbareTools відповідно до вибраної мови інтерфейсу та розгортаний довідник про різницю між навичками (SKILL.md), модулями розширення (plugin) і єдиним модулем mijn-ruimte."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, src/uitrol/typen.ts, src/uitrol/Goedkeuring.tsx, src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx, src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Передавання особи агента крізь callSite, прив’язка дозволу agentGrant, імені Google Antigravity та офіційного знака з єдиного реєстру src/merk до пропозицій оновлення й сповіщень, розширення voorstelStatus блоком живого супроводу liveBegeleiding із 25 очищеними рядками журналу та оновлення каталогу пошуку інтерфейсу."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-003-gereedheid-taal-begeleiding.test.ts, orchestratie/taken/EENHEID-003.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/onderwerpen/meldingen.json",
+      "omschrijving": "17-пунктний набір модульних та інтеграційних випробувань EENHEID-003 на PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY, запис завдання та оновлення тематичних досьє функцій."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs eenheid-003-gereedheid-taal-begeleiding.test.ts (прихована PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 та FORCE ROW LEVEL SECURITY)",
+      "resultaat": "17/17 перевірок пройдено (після завершення — 0 процесів postgres.exe): передавання agentSlug крізь callSite без послаблення NAMENS_ROUTES, 100% двомовна локалізація всіх 5 UITROL_TOOLS та zichtbareTools з 0 зауважень taalFouten() і taalwetOvertreding(), 5-кроковий провідник готовності, смуга перешкод і довідник навичок та модулів, розпізнавання офіційної марки Google Antigravity через src/merk, прив’язка agentGrant та іменних сповіщень у PostgreSQL 18.6 і блок liveBegeleiding із 25 очищеними рядками журналу у voorstelStatus."
+    },
+    {
+      "opdracht": "Регресійні набори на прихованій PostgreSQL 18.6: eenheid-002 (34/34), uitrol-recent-v3 (24/24), hulpmiddelen-tweetalig-20261020 (25/25), ai-ruimte (18/18), connector-levende-rechten-20261020 (42/42), merk-een-register-20261116 (12/12), meldingen-ecosysteem (29/29), connector-v2 (50/50), connector-v2-massa (10/10), ai-beleid (41/41), koppelaars-ag-zc-20261203 (101/101), site-001-snelheid (64/64), orch-kern-20261031 (78/78), orch-levende-basis-20261203 (14/14)",
+      "resultaat": "Усі 14 регресійних наборів (542/542 перевірки) завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
+    },
+    {
+      "opdracht": "node scripts/zoek-ui-catalogus.mjs --controle && node scripts/meldingen-register-controle.mjs && node scripts/vaardigheden/valideer.mjs && npm run typecheck:server && npm run build",
+      "resultaat": "Каталог пошуку інтерфейсу (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок, серверний TypeScript та повне виробниче складання з усіма сторожами якості пройдені з кодом 0; 0 змін у deploy/, package.json, package-lock.json і .github/workflows/; 0 символів CRLF."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/reyestr-lohotypiv/SKILL.md",
+    ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
+    ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    "shared/ai-toegang-diagnose.ts",
+    "src/agenten/centraal/AgentDetailCentraal.tsx",
+    "src/connector-v2/ConnectorsTab.tsx",
+    "src/agenten/VaardighedenBeheer.tsx",
+    "backend/site-aanroep.ts",
+    "backend/uitrol-github-ontvangen.ts",
+    "backend/uitrol-goedkeuring.ts",
+    "backend/agenten-systeem.ts",
+    "src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx",
+    "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts"
+  ],
+  "beperkingen": [
+    "Живий супровід liveBegeleiding у voorstelStatus та делеговане право встановлення ніколи не запускають встановлення без апаратного підтвердження ключем доступу власника на сторінці Адміністрування -> Оновлення.",
+    "Випуск оприлюднюється у GitHub Releases штатним конвеєром B-031 і не завантажується підлеглим агентом на живу віртуальну машину 10.77.0.10; фінальне завантаження через MCP та перевірку виконує батьківський координатор і власник."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі випробування виконано на локальній прихованій базі PostgreSQL 18.6 (127.0.0.1:54329) зі згенерованими одноразовими значеннями; хвіст журналу встановлення у liveBegeleiding очищується функцією schrobInstallatieRegel, а жодні реальні маркери доступу, паролі чи особисті дані не потрапляють у код або історію Git."
+  }
+}

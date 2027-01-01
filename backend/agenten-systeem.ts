@@ -54,7 +54,8 @@ import { V2_GROEPEN, V2_OPTIES, v2Optie, type Kant } from '../shared/connector-v
 import { STANDAARD } from '../shared/connector-v2/rechten';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import type { Lade } from '../shared/ruimte-scheiding';
-import { p, vertaalSchema } from '../shared/hulpmiddel-teksten';
+import { ontleedExterneToolNaam } from '../shared/mcp-klant-model';
+import { hulpmiddelTekst, p, toolTaal, vertaalSchema, type ToolTaal } from '../shared/hulpmiddel-teksten';
 import { GEEN_RECHT, heeftApiRecht, weigerCode } from './api-recht';
 import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { gegevensLade } from './ruimte-scheiding';
@@ -1490,14 +1491,44 @@ export async function leesMeldingenOverzichtVoorRuimte(lade: Lade, limiet = 20):
   };
 }
 
+export function lokaliseerZichtbareToolVoorDossier(
+  t: { name: string; title?: string; description: string; annotations?: { readOnlyHint?: boolean } },
+  taal: ToolTaal,
+): { name: string; title: string; description: string; readOnly: boolean } {
+  const readOnly = t.annotations?.readOnlyHint === true;
+  const ext = ontleedExterneToolNaam(t.name);
+  if (ext) {
+    const mTag = /<untrusted_mcp_tool\s+server="([^"]*)"\s+name="([^"]*)"/i.exec(t.description || '');
+    const serverLabel = (mTag?.[1] || '').trim();
+    const origToolNaam = (mTag?.[2] || ext.tool || t.name).trim();
+    const haakjesMatch = /\(([^()]+)\)\s*$/.exec(t.title || '');
+    const weergaveServer = (haakjesMatch?.[1] || serverLabel).trim();
+    const title =
+      taal === 'nl'
+        ? `Extern MCP-hulpmiddel: ${origToolNaam}${weergaveServer ? ` (${weergaveServer})` : ''}`
+        : `Зовнішній інструмент MCP: ${origToolNaam}${weergaveServer ? ` (${weergaveServer})` : ''}`;
+    const description =
+      taal === 'nl'
+        ? `Hulpmiddel «${origToolNaam}» van de gekoppelde externe MCP-server${weergaveServer ? ` «${weergaveServer}»` : ''}. Aanroepen verlopen via de beveiligde Mijn Ruimte-brug; antwoorden van externe servers worden altijd behandeld als onbetrouwbare gegevens.`
+        : `Інструмент «${origToolNaam}» підключеного зовнішнього сервера MCP${weergaveServer ? ` «${weergaveServer}»` : ''}. Виклики проходять через захищений міст Mijn Ruimte; відповіді зовнішніх серверів завжди обробляються як недовірені дані.`;
+    return { name: t.name, title, description, readOnly };
+  }
+  const kant: Kant = t.name.endsWith('_beheer') ? 'beheer' : 'gebruiker';
+  const eigen = hulpmiddelTekst(t.name, kant);
+  const title = t.title && t.title !== t.name ? t.title : (eigen ? eigen.titel[taal] : t.name);
+  const description = t.description || (eigen ? eigen.uitleg[taal] : '');
+  return { name: t.name, title, description, readOnly };
+}
+
 export async function leesAgentVolledigDossier(
   lade: Lade,
   slug: AgentSlug,
-  opties: { journaalPagina?: number; journaalLimiet?: number } = {},
+  opties: { journaalPagina?: number; journaalLimiet?: number; taal?: ToolTaal } = {},
 ) {
   const v2 = await import('./connector-v2');
+  const gekozenTaal: ToolTaal = opties.taal ? toolTaal(opties.taal) : await taalVanGebruiker(lade.userId);
   const [agent, instellingen, diensten, kennis, vaardigheden, werkruimtes, samenwerking, automatisering, meldingen] = await Promise.all([
-    v2.agentMetHulpmiddelen(lade.userId, slug),
+    v2.agentMetHulpmiddelen(lade.userId, slug, gekozenTaal),
     leesAgentInstellingen(lade.userId, slug, lade.ruimte),
     leesDienstenGereedheid(lade),
     zoekKennisBronnen(lade, { agentSlug: slug, limiet: 40 }),
@@ -1510,9 +1541,7 @@ export async function leesAgentVolledigDossier(
 
   // Простір сторінки власника не визначає доступу підключення MCP.
   const v2AgentStaat = agent?.stand ?? null;
-  const zichtbareTools = (agent?.hulpmiddelen ?? []).map((t) => ({
-    name: t.name, title: t.title ?? t.name, description: t.description, readOnly: t.annotations?.readOnlyHint === true,
-  }));
+  const zichtbareTools = (agent?.hulpmiddelen ?? []).map((t) => lokaliseerZichtbareToolVoorDossier(t, gekozenTaal));
 
   // Пам'ять (вузли Стріму пам'яті у поточному просторі) та наскрізні задачі цього агента.
   const [geheugenKnopen, doorlopendeTaken, journaalRijen] = await Promise.all([
@@ -1786,6 +1815,7 @@ export function agentenSysteemRoutes(deps: AgentenSysteemRoutesDeps): Record<str
       const dossier = await leesAgentVolledigDossier(p.lade, slug, {
         journaalPagina: typeof p.body.journaalPagina === 'number' ? p.body.journaalPagina : 1,
         journaalLimiet: typeof p.body.journaalLimiet === 'number' ? p.body.journaalLimiet : 25,
+        ...(typeof p.body.taal === 'string' ? { taal: toolTaal(p.body.taal) } : {}),
       });
       return json(dossier);
     }) as RouterMiddleware],

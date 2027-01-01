@@ -326,6 +326,14 @@
       "model": "Gemini 4 Carbon (High)",
       "datum": "2027-01-01",
       "uk": "Усунення завислої капсули перебігу `uitrol.gestart` під дзвіночком після завершеного встановлення: 1) у shared/meldingen-puls/kern.ts (detecteerLiveVoortgang) розширено обрізання суфіксів старту (gestart/started/begin/voortgang/progress), розпізнавання кінцевих подій (uitrol.klaar/afgebroken/teruggedraaid/mislukt, «встановлено», «відкат», «перервано», «помилка»), звірку за спільним meta.runId / meta.uitrolSleutel та відсікання версій <= actieveVersie; 2) у src/CanoniekMeldingencentrum.tsx передано відому живу версію сторінки без додаткових мережевих запитів (Δ = 0px); 3) у backend/uitrol-uitvoeringen.ts додано автоматичне переведення стартового запису uitrol:run:<id>:gestart у status = 'opgelost' під RLS при завершенні запуску та очищення застарілих стартових записів <= releaseInfo().versie."
+    },
+    {
+      "taakId": "EENHEID-003",
+      "tak": "fix/eenheid-003-20270101-151500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Carbon (High)",
+      "datum": "2027-01-01",
+      "uk": "Іменні двомовні сповіщення про старт і завершення підготовки оновлення ШІ-агентом у backend/uitrol-github-ontvangen.ts та їхнє узгоджене закриття у backend/uitrol-goedkeuring.ts: сповіщення під дзвіночком явно називають агента (Google Antigravity), показують активність делегованого права встановлення, ведуть прямо на пропозицію ?uitrol=voorstel:<id> та використовують виключно зареєстровані коди сповіщень за MELDINGEN-REGISTER-001 (Δ = 0px біля дзвіночка)."
     }
   ],
   "mogelijkheden": [

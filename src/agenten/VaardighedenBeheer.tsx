@@ -412,6 +412,52 @@ export default function VaardighedenBeheer({
       {fout ? <p className='ag-melding ag-melding-fout' role='alert' data-vaard-fout='1'>{fout}</p> : null}
       {melding ? <p className='ag-melding ag-melding-ok' role='status' data-vaard-melding='1'>{melding}</p> : null}
 
+      {/* Розгортаний двомовний пояснювальний довідник: різниця між навичками (skills) та модулями розширення (plugins) */}
+      <details
+        className='ag-vaard-formulier'
+        data-vaard-gids='skills-en-plugins'
+        style={{ padding: '10px 14px', marginBottom: 12 }}
+      >
+        <summary style={{ cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <BookOpen size={15} aria-hidden='true' />
+          <span>
+            {tr(
+              'Як розрізняються навички (skills) та модулі розширення (plugins)',
+              'Hoe vaardigheden (skills) en uitbreidingsmodules (plugins) verschillen',
+            )}
+          </span>
+        </summary>
+        <div style={{ display: 'grid', gap: 8, marginTop: 10, fontSize: '0.92rem', lineHeight: 1.5 }}>
+          <div>
+            <strong>{tr('1. Окрема навичка (SKILL.md):', '1. Afzonderlijke vaardigheid (SKILL.md):')}</strong>{' '}
+            <span>
+              {tr(
+                'методична інструкція для конкретного виду завдань (наприклад, перевірка мовного закону, робота з реєстром логотипів чи підготовка випуску). Вона передає агентові перевірений порядок дій, але сама не змінює наданих прав доступу.',
+                'een stapsgewijze werkinstructie voor een bepaald soort taak (zoals controle van de taalwet, het merkregister of uitgavevoorbereiding). Ze geeft een beproefde werkwijze, zonder zelf extra rechten te verlenen.',
+              )}
+            </span>
+          </div>
+          <div>
+            <strong>{tr('2. Модуль розширення (plugin):', '2. Uitbreidingsmodule (plugin):')}</strong>{' '}
+            <span>
+              {tr(
+                'цілісний пакунок із фірмовим логотипом (assets/logo.svg), набором навичок, постійними правилами та з’єднувачем сервера MCP, який вмикається або вимикається одним перемикачем у клієнті ШІ.',
+                'een volledig pakket met officieel merklogo (assets/logo.svg), vaardigheden, vaste regels en een MCP-serverkoppeling dat met één schakelaar in de AI-omgeving wordt aan- of uitgezet.',
+              )}
+            </span>
+          </div>
+          <div>
+            <strong>{tr('3. Системні навички середовища ШІ та єдиний модуль mijn-ruimte:', '3. Systeemvaardigheden van de AI-omgeving en de ene module mijn-ruimte:')}</strong>{' '}
+            <span>
+              {tr(
+                'системні навички належать самому середовищу ШІ (редактору чи оболонці). Натомість усі 16 канонічних навичок Mijn Ruimte встановлюються єдиним модулем mijn-ruimte без дублювання з локальною текою .agents/skills, а розумний розподільник (/mr та стартовий інструмент starten_context) автоматично підбирає потрібні знання під завдання користувача українською мовою.',
+                'systeemvaardigheden horen bij de AI-omgeving zelf (editor of werkruimte). Alle 16 canonieke vaardigheden van Mijn Ruimte worden als één module mijn-ruimte geïnstalleerd zonder verdubbeling met de lokale map .agents/skills, en de slimme verdeler (/mr en het starthulpmiddel starten_context) kiest automatisch de juiste kennis bij de opdracht van de gebruiker in het Oekraïens.',
+              )}
+            </span>
+          </div>
+        </div>
+      </details>
+
       {/* Матриця профілів 9 агентів */}
       {!vastAgent && data?.agentProfielen.length ? (
         <div className='ag-vaard-profielen' data-vaard-profielen='1'>

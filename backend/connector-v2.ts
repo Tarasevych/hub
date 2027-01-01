@@ -203,12 +203,12 @@ async function isEigenaar(userId: string): Promise<boolean> {
  */
 export const levendeRuimte = async (who: Koppeling): Promise<AiRuimte> => (await aiPoortNu(who.userId, { verbindingId: who.tokenId || who.grantId || null })).ruimte;
 
-export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte): Promise<ToolDef[]> {
+export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte, taalOverride?: ToolTaal): Promise<ToolDef[]> {
   const uit: ToolDef[] = [];
   const nu = ruimte ?? await levendeRuimte(who);
   const agentPoort = await agentRuntimePoort(who.userId, who.agent, nu);
   if (agentPoort.geblokkeerd) return [];
-  const taal = await taalVanGebruiker(who.userId);
+  const taal = taalOverride ?? await taalVanGebruiker(who.userId);
   const toegestaan = new Set(rechten.sleutels);
   const [ecoV2Aan, eenheidAan] = await Promise.all([
     isMcpVolledigEcosysteemAan(who.userId),
@@ -710,12 +710,12 @@ export async function overzicht(userId: string): Promise<{ agenten: AgentStandSe
 }
 
 /** Alleen het dossier heeft de namen nodig. Gebruik exact de lijst die de diagnose telt. */
-export async function agentMetHulpmiddelen(userId: string, slug: AgentSlug) {
-  const [agent] = await leesAgentStanden(userId, slug);
+export async function agentMetHulpmiddelen(userId: string, slug: AgentSlug, taalOverride?: ToolTaal) {
+  const [agent] = await leesAgentStanden(userId, slug, taalOverride);
   return agent ?? null;
 }
 
-async function leesAgentStanden(userId: string, alleen?: AgentSlug) {
+async function leesAgentStanden(userId: string, alleen?: AgentSlug, taalOverride?: ToolTaal) {
   const [koppelingen, deuren, diagCtx, zichtbaar] = await Promise.all([
     v2st.actieveKoppelingen(userId, alleen),
     deurPerSlug(userId),
@@ -749,7 +749,7 @@ async function leesAgentStanden(userId: string, alleen?: AgentSlug) {
         const lijst = await v2Lijst({
           userId, clientName, tokenId: grantId ?? '', ...(grantId ? { grantId } : {}),
           ruimte, agent: slug, limietSleutel: 'diagnose',
-        }, keuze, ruimte);
+        }, keuze, ruimte, taalOverride);
         if (alleen) hulpmiddelen = lijst;
         return lijst;
       },

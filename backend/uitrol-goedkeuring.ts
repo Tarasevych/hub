@@ -31,7 +31,9 @@ import { bronCommit } from '../shared/bron-commit';
 import { meld, meldingenSluiten } from './melder';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import { alsGebruiker } from './ai-toestemmingen';
+import { huidigeNamens } from './mcp-namens';
 import { ruimteOf } from '../shared/ai-ruimte';
+import { zonderGeheim } from '../shared/mcp-klant-model';
 import { V2_AGENTEN, isAgentSlug } from '../shared/connector-v2/agenten';
 import { parseRootGebeurtenissen, toonbareInstallaties } from './server-beheer';
 import { pakketVoorcontrole } from './uitrol-voorcontrole';
@@ -1201,6 +1203,7 @@ export async function wachtMeldingSluiten(versie: unknown) {
   if (!v) return;
   await meldingenSluiten('uitrol', `${v} чекає схвалення`);
   await meldingenSluiten('uitrol', `Випуск ${v} із GitHub готовий до схвалення`);
+  await meldingenSluiten('uitrol', `підготував випуск ${v}`);
 }
 export async function voorstelAnnuleren(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
   const { row } = await eigenVoorstel(onderwerpen, a.id);
@@ -1222,12 +1225,60 @@ export async function voorstelPogingAfgebroken(onderwerpen: Onderwerp[], a: Reco
   catch (err) { if (err instanceof PogingFout) fout(err.code, err.status); throw err; }
 }
 
+function schrobInstallatieRegel(regel: string): string {
+  return zonderGeheim(regel)
+    .replace(/\b(token|secret|password|wachtwoord|geheim|sleutel|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, '$1=***')
+    .slice(0, 400);
+}
+
 export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string, unknown>) {
   await synchroniseer();
   const grant = await actieveGrant(onderwerpen);
   if (!grant) fout('GEEN_VOORBEREIDER_GRANT', 403);
-  const { rows } = await sys().query(`SELECT * FROM app.uitrol_voorstellen WHERE voorbereider_id IN (SELECT id FROM app.uitrol_voorbereiders WHERE soort = $1 AND onderwerp = $2)
-    ${a.id ? 'AND id::text = $3' : ''} ORDER BY aangemaakt_op DESC LIMIT 20`, a.id ? [grant!.soort, grant!.onderwerp, String(a.id)] : [grant!.soort, grant!.onderwerp]);
+  const agentOnd = onderwerpen.find((o) => o.soort === 'agent' && o.accountId === grant.accountId);
+  const namensAgent = huidigeNamens()?.agent;
+  const actieveAgentSlug =
+    (agentOnd?.id && isAgentSlug(agentOnd.id) ? agentOnd.id : '')
+    || (grant.soort === 'agent' && isAgentSlug(grant.onderwerp) ? grant.onderwerp : '')
+    || (isAgentSlug(namensAgent) ? String(namensAgent) : '');
+
+  const specifiekeParen: Array<[string, string]> = [[grant.soort, grant.onderwerp]];
+  for (const o of onderwerpen) {
+    if (o.accountId !== grant.accountId || !o.id) continue;
+    if (o.soort === 'account' && grant.soort !== 'account') continue;
+    if (!specifiekeParen.some(([s, id]) => s === o.soort && id === o.id)) {
+      specifiekeParen.push([o.soort, o.id]);
+    }
+  }
+  const soortenLijst = specifiekeParen.map(([s]) => s);
+  const onderwerpenLijst = specifiekeParen.map(([, id]) => id);
+  const doelVoorstelId = a.id ? String(a.id) : '';
+  const { rows } = await sys().query(
+    `SELECT v.*
+       FROM app.uitrol_voorstellen v
+      WHERE (
+              v.voorbereider_id IN (
+                SELECT g.id
+                  FROM app.uitrol_voorbereiders g
+                 WHERE g.account_id = $1
+                   AND (
+                         (g.soort, g.onderwerp) IN (SELECT * FROM unnest($2::text[], $3::text[]))
+                         OR ($4::text <> '' AND g.soort = 'agent' AND g.onderwerp = $4)
+                         OR ($4::text <> '' AND g.soort = 'mcp-koppeling' AND g.onderwerp IN (
+                               SELECT o.id::text FROM app.mcp_oauth_tokens o WHERE o.user_id = $1 AND o.agent = $4
+                             ))
+                       )
+              )
+              OR ($4::text <> '' AND v.account_id = $1 AND (
+                    COALESCE(v.pakket_meta->>'mcpAgentSlug', '') = $4
+                    OR lower(COALESCE(v.pakket_meta->>'agent', '')) = $4
+                  ))
+            )
+        AND ($5::text = '' OR v.id::text = $5)
+      ORDER BY v.aangemaakt_op DESC
+      LIMIT 20`,
+    [grant.accountId, soortenLijst, onderwerpenLijst, actieveAgentSlug, doelVoorstelId],
+  );
   let wachtrij: Array<{ id: string; versie: string; rang: number; isLaatste: boolean; omvatVersies: string[] }> = [];
   try {
     const wachtRows = (await sys().query(`SELECT id, versie, status, aangemaakt_op, voorbereider_label FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring' ORDER BY versie DESC LIMIT 30`)).rows;
@@ -1240,7 +1291,7 @@ export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string,
   let drieFactorenStand: unknown = null;
   let releasesRegister: Array<{ versie: string; status: string; herkomstKanaal: string; commitSha: string; agent: string; bestandenAantal: number; ingetrokkenReden: string }> = [];
   try {
-    const sl = await actieveSleutelStand(grant!.accountId, grant!.soort === 'agent' ? grant!.onderwerp : undefined);
+    const sl = await actieveSleutelStand(grant.accountId, actieveAgentSlug || undefined);
     if (sl) drieFactorenStand = { sleutelId: sl.id, prefix: sl.prefix, toegangNiveau: sl.toegangNiveau, drieFactoren: sl.drieFactoren, toegangOordeel: sl.toegangOordeel };
     const reg = await releasesRegisterLijst(20);
     releasesRegister = reg.releases.map((r) => ({
@@ -1253,20 +1304,140 @@ export async function voorstelStatus(onderwerpen: Onderwerp[], a: Record<string,
       ingetrokkenReden: r.ingetrokkenReden,
     }));
   } catch { /* опційно */ }
+
+  const voorstellen = rows
+    .map(voorstelUit)
+    .map(({ uitkomst: u, ...v }) => ({
+      ...v,
+      opmerking: String((u as { opmerking?: unknown } | null)?.opmerking || ''),
+      opmerkingDoor: String((u as { opmerkingDoor?: unknown } | null)?.opmerkingDoor || ''),
+    }));
+
+  // EENHEID-003: живий супровід усіх етапів оновлення в реальному часі (ті самі джерела, що й на admin.tarasevych.com/updates).
+  const [standNu, rootStatusRauw, actieveGithubDownloads, laatsteRunRes] = await Promise.all([
+    huidigeStand({ vers: false }).catch(() => ({ versie: '', commit: '', staat: '', methode: '', tijd: '' })),
+    readFile(path.join(statusDir(), 'status.json'), 'utf8').then((s) => JSON.parse(s) as Record<string, unknown>).catch(() => null),
+    import('./uitrol-github-ontvangen').then((m) => m.leesActieveGithubDownloads(grant.accountId)).catch(() => []),
+    sys().query(
+      `SELECT id, versie, release, staat, stap, sub, pct, code, uk, nl, gestart_op, bijgewerkt_op, geeindigd_op
+         FROM app.uitrol_runs
+        ORDER BY (staat = 'bezig') DESC, gestart_op DESC
+        LIMIT 1`,
+    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> })),
+  ]);
+  const relFallback = releaseInfo();
+  const actieveVersie = standNu.versie || relFallback.versie || '';
+  const actieveCommit = standNu.commit || relFallback.commit || '';
+
+  const laatsteRun = laatsteRunRes.rows[0] || null;
+  let laatsteRegels: Array<{ nr: number; tijd: string; niveau: string; tekst: string }> = [];
+  if (laatsteRun?.id) {
+    const rRes = await sys().query(
+      `SELECT nr, tijd, niveau, tekst
+         FROM (
+           SELECT nr, tijd, niveau, tekst
+             FROM app.uitrol_run_regels
+            WHERE run_id = $1
+            ORDER BY nr DESC
+            LIMIT 25
+         ) sub
+        ORDER BY nr ASC`,
+      [String(laatsteRun.id)],
+    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+    laatsteRegels = rRes.rows.map((r) => ({
+      nr: Number(r.nr),
+      tijd: iso(r.tijd),
+      niveau: String(r.niveau || 'info'),
+      tekst: schrobInstallatieRegel(String(r.tekst || '')),
+    }));
+  }
+  if (laatsteRegels.length === 0) {
+    const logStaart = await readFile(path.join(statusDir(), 'installeer.log'), 'utf8').catch(() => '');
+    if (logStaart) {
+      const lijnen = logStaart.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(-25);
+      laatsteRegels = lijnen.map((l, idx) => ({
+        nr: idx + 1,
+        tijd: '',
+        niveau: 'info',
+        tekst: schrobInstallatieRegel(l),
+      }));
+    }
+  }
+
+  const statusJson = rootStatusRauw && typeof rootStatusRauw === 'object'
+    ? {
+        staat: tekst(rootStatusRauw.staat, 40),
+        versie: tekst(rootStatusRauw.versie, 40),
+        code: tekst(rootStatusRauw.code, 40),
+        uk: tekst(rootStatusRauw.uk, 300),
+        nl: tekst(rootStatusRauw.nl, 300),
+        tijd: tekst(rootStatusRauw.tijd, 40),
+      }
+    : null;
+
+  const runStaatRaw = String(laatsteRun?.staat || statusJson?.staat || '');
+  const installatieStaat: 'bezig' | 'klaar' | 'mislukt' | 'geweigerd' | 'afgebroken' | 'geen' =
+    (['bezig', 'klaar', 'mislukt', 'geweigerd', 'afgebroken'] as const).includes(runStaatRaw as never)
+      ? (runStaatRaw as 'bezig' | 'klaar' | 'mislukt' | 'geweigerd' | 'afgebroken')
+      : 'geen';
+
+  const laatsteWachtend = voorstellen.find((v) => v.status === 'wacht-op-goedkeuring');
+  const wachtOpGoedkeuringUrl = laatsteWachtend
+    ? `https://admin.tarasevych.com/updates?uitrol=voorstel:${laatsteWachtend.id}`
+    : null;
+
+  const liveBegeleiding = {
+    actieveVersie,
+    actieveCommit,
+    actieveGithubDownloads: actieveGithubDownloads.map((d) => ({
+      ontvangstId: d.ontvangstId,
+      repo: d.repo,
+      tag: d.tag,
+      versie: d.versie,
+      assetNaam: d.assetNaam,
+      fase: d.fase,
+      substap: d.substap,
+      substapUk: d.substapUk,
+      substapNl: d.substapNl,
+      pct: d.pct,
+      ontvangenBytes: d.ontvangenBytes,
+      totaalBytes: d.totaalBytes,
+      voorstelId: d.voorstelId,
+    })),
+    actieveInstallatie: {
+      staat: installatieStaat,
+      runId: laatsteRun ? String(laatsteRun.id || '') : null,
+      versie: laatsteRun ? String(laatsteRun.versie || laatsteRun.release || '') : (statusJson?.versie || ''),
+      stap: laatsteRun ? String(laatsteRun.stap || '') : '',
+      sub: laatsteRun ? String(laatsteRun.sub || '') : '',
+      pct: laatsteRun ? Number(laatsteRun.pct ?? (installatieStaat === 'klaar' ? 100 : 0)) : (installatieStaat === 'klaar' ? 100 : 0),
+      code: laatsteRun ? String(laatsteRun.code || '') : (statusJson?.code || ''),
+      uk: laatsteRun ? String(laatsteRun.uk || '') : (statusJson?.uk || ''),
+      nl: laatsteRun ? String(laatsteRun.nl || '') : (statusJson?.nl || ''),
+      gestartOp: laatsteRun ? iso(laatsteRun.gestart_op) : '',
+      bijgewerktOp: laatsteRun ? iso(laatsteRun.bijgewerkt_op) : (statusJson?.tijd || ''),
+      geeindigdOp: laatsteRun ? iso(laatsteRun.geeindigd_op) : '',
+      statusJson,
+      laatsteRegels,
+    },
+    wachtOpGoedkeuringUrl,
+  };
+
   return {
-    grantVerloopt: grant!.verlooptOp,
+    grantVerloopt: grant.verlooptOp,
     rechten: {
-      toegangNiveau: grant!.toegangNiveau,
-      limietModus: grant!.limietModus,
-      maxAantal: grant!.maxAantal,
-      gebruiktAantal: grant!.gebruiktAantal,
-      resterend: resterendAantal(grant!),
-      bevestigingPerKeer: grant!.bevestigingPerKeer,
+      toegangNiveau: grant.toegangNiveau,
+      limietModus: grant.limietModus,
+      maxAantal: grant.maxAantal,
+      gebruiktAantal: grant.gebruiktAantal,
+      resterend: resterendAantal(grant),
+      bevestigingPerKeer: grant.bevestigingPerKeer,
     },
     drieFactorenStand,
     releasesRegister,
     wachtrij,
-    voorstellen: rows.map(voorstelUit).map(({ uitkomst: u, ...v }) => ({ ...v, opmerking: String((u as { opmerking?: unknown } | null)?.opmerking || ''), opmerkingDoor: String((u as { opmerkingDoor?: unknown } | null)?.opmerkingDoor || '') })),
+    voorstellen,
+    liveBegeleiding,
   };
 }
 
@@ -2301,12 +2472,113 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
 }
 
 // ------------------------------------------------------------------------------------------------ MCP-hulpmiddelen (alleen voorbereiden)
+const pTitelEnUitleg = (uk: string, nl: string): string => {
+  const paar = p(uk, nl);
+  return `${paar.uk} / ${paar.nl}`;
+};
+
 export const UITROL_TOOLS = [
-  { name: 'uitrol_voorstel_begin', title: 'Prepare a server update (upload start)', description: 'Start uploading an UNSIGNED release package (git archive with UITROL-VERSIE; see deploy/uitrol/maak-voorstelpakket.sh) as a proposal. It installs nothing: the owner must approve it on the website with a passkey. Requires a "prepare updates" grant from the owner.', inputSchema: { type: 'object', properties: { version: { type: 'string', description: p('Версія у форматі YYYYMMDD-HHMMSS; має збігатися з UITROL-VERSIE усередині пакета.', 'Versie als YYYYMMDD-HHMMSS; moet gelijk zijn aan UITROL-VERSIE in het pakket.') }, bytes: { type: 'number', description: p('Розмір пакета в байтах.', 'Grootte van het pakket in bytes.') }, sha256: { type: 'string', description: p('Контрольна сума SHA-256 пакета (64 шістнадцяткові символи).', 'SHA-256-controlesom van het pakket (64 hexadecimale tekens).') }, commit: { type: 'string', description: p('Повний 40-символьний git-коміт (BRON-COMMIT) або "zonder-git:<причина>", якщо зібрано поза git. У самому пакеті має бути той самий файл BRON-COMMIT; без нього сервер відхиляє пакет (GEEN_BRON_COMMIT). Див. deploy/REGELS-UITROLPAKKET.md.', 'Volledige git-commit van 40 tekens (BRON-COMMIT), of "zonder-git:<reden>" als buiten git gebouwd. Het pakket zelf moet hetzelfde bestand BRON-COMMIT bevatten; zonder dat weigert de server het pakket (GEEN_BRON_COMMIT). Zie deploy/REGELS-UITROLPAKKET.md.') }, changelog: { type: 'string', description: p('Що змінилося (до 8000 символів).', 'Wat er veranderde (hoogstens 8000 tekens).') }, tests: { type: 'object', description: p('Підсумок тестів: скільки пройшло, скільки впало, короткий підсумок.', 'Samenvatting van de tests: hoeveel geslaagd, hoeveel mislukt, korte samenvatting.'), properties: { passed: { type: 'number', description: p('Кількість пройдених тестів.', 'Aantal geslaagde tests.') }, failed: { type: 'number', description: p('Кількість невдалих тестів.', 'Aantal mislukte tests.') }, summary: { type: 'string', description: p('Короткий підсумок тестів.', 'Korte samenvatting van de tests.') } }, additionalProperties: false }, diff_summary: { type: 'string', description: p('Короткий опис змін у коді.', 'Korte beschrijving van de wijzigingen in de code.') } }, required: ['version', 'bytes', 'sha256'], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false } },
-  { name: 'uitrol_voorstel_stuk', title: 'Upload one chunk of a proposed update', description: 'Write one base64 chunk (max 512 KiB decoded) at the given offset (must equal the bytes received so far).', inputSchema: { type: 'object', properties: { id: { type: 'string', description: p('Ідентифікатор пропозиції з uitrol_voorstel_begin.', 'Id van het voorstel uit uitrol_voorstel_begin.') }, offset: { type: 'number', description: p('Зміщення в байтах; має дорівнювати кількості вже отриманих байтів.', 'Positie in bytes; moet gelijk zijn aan het aantal al ontvangen bytes.') }, data: { type: 'string', description: p('Фрагмент у base64 (до 512 КіБ після декодування).', 'Stuk in base64 (hoogstens 512 KiB na decoderen).') } }, required: ['id', 'data'], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true } },
-  { name: 'uitrol_voorstel_klaar', title: 'Finish the upload of a proposed update', description: 'Checks size and sha256; the proposal then waits for the owner\'s passkey approval. You cannot approve it yourself.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: p('Ідентифікатор пропозиції з uitrol_voorstel_begin.', 'Id van het voorstel uit uitrol_voorstel_begin.') } }, required: ['id'], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true } },
-  { name: 'uitrol_voorstel_status', title: 'Status of proposed updates', description: 'Your proposals and their status: uploaden, wacht-op-goedkeuring, goedgekeurd, geinstalleerd, mislukt, geweigerd, afgewezen, verlopen, afgebroken.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: p('Необов’язково: ідентифікатор однієї пропозиції; без нього — усі ваші пропозиції.', 'Optioneel: id van één voorstel; zonder dit al uw voorstellen.') } }, additionalProperties: false }, annotations: { readOnlyHint: true } },
-  { name: 'uitrol_voorstel_annuleren', title: 'Cancel a proposed update', description: 'Cancel your own proposal while it is uploading or waiting for approval.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: p('Ідентифікатор пропозиції, яку скасувати.', 'Id van het voorstel dat geannuleerd wordt.') } }, required: ['id'], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true } },
+  {
+    name: 'uitrol_voorstel_begin',
+    title: pTitelEnUitleg('Підготувати оновлення сервера (початок завантаження)', 'Serverupdate voorbereiden (start van upload)'),
+    description: pTitelEnUitleg(
+      'Починає завантаження непідписаного архіву випуску (архів git із файлом UITROL-VERSIE) як пропозиції оновлення. Нічого не встановлює: власник особисто схвалює пакет на сайті своїм ключем доступу. Потребує чинного дозволу на підготовку оновлень.',
+      'Start het uploaden van een ongetekend uitgavepakket (git-archief met UITROL-VERSIE) als updatevoorstel. Installeert niets: de eigenaar keurt het pakket op de site goed met zijn toegangssleutel. Vereist een geldig recht om updates voor te bereiden.',
+    ),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        version: { type: 'string', description: p('Версія у форматі YYYYMMDD-HHMMSS; має збігатися з UITROL-VERSIE усередині пакета.', 'Versie als YYYYMMDD-HHMMSS; moet gelijk zijn aan UITROL-VERSIE in het pakket.') },
+        bytes: { type: 'number', description: p('Розмір пакета в байтах.', 'Grootte van het pakket in bytes.') },
+        sha256: { type: 'string', description: p('Контрольна сума SHA-256 пакета (64 шістнадцяткові символи).', 'SHA-256-controlesom van het pakket (64 hexadecimale tekens).') },
+        commit: { type: 'string', description: p('Повна 40-символьна фіксація змін git (BRON-COMMIT) або "zonder-git:<причина>", якщо зібрано поза git. У самому пакеті має бути той самий файл BRON-COMMIT; без нього сервер відхиляє пакет (GEEN_BRON_COMMIT). Див. deploy/REGELS-UITROLPAKKET.md.', 'Volledige git-commit van 40 tekens (BRON-COMMIT), of "zonder-git:<reden>" als buiten git gebouwd. Het pakket zelf moet hetzelfde bestand BRON-COMMIT bevatten; zonder dat weigert de server het pakket (GEEN_BRON_COMMIT). Zie deploy/REGELS-UITROLPAKKET.md.') },
+        changelog: { type: 'string', description: p('Що змінилося (до 8000 символів).', 'Wat er veranderde (hoogstens 8000 tekens).') },
+        tests: {
+          type: 'object',
+          description: p('Підсумок випробувань: скільки пройшло, скільки впало, короткий висновок.', 'Samenvatting van de tests: hoeveel geslaagd, hoeveel mislukt, korte samenvatting.'),
+          properties: {
+            passed: { type: 'number', description: p('Кількість пройдених випробувань.', 'Aantal geslaagde tests.') },
+            failed: { type: 'number', description: p('Кількість невдалих випробувань.', 'Aantal mislukte tests.') },
+            summary: { type: 'string', description: p('Короткий підсумок випробувань.', 'Korte samenvatting van de tests.') },
+          },
+          additionalProperties: false,
+        },
+        diff_summary: { type: 'string', description: p('Короткий опис змін у коді.', 'Korte beschrijving van de wijzigingen in de code.') },
+      },
+      required: ['version', 'bytes', 'sha256'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  },
+  {
+    name: 'uitrol_voorstel_stuk',
+    title: pTitelEnUitleg('Завантажити частину запропонованого оновлення', 'Eén deel van een updatevoorstel uploaden'),
+    description: pTitelEnUitleg(
+      'Записує один фрагмент у кодуванні base64 (до 512 КіБ після декодування) за вказаним зміщенням, яке має дорівнювати кількості вже отриманих байтів.',
+      'Schrijft één base64-deel (hoogstens 512 KiB na decoderen) op de opgegeven positie, gelijk aan het aantal al ontvangen bytes.',
+    ),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: p('Ідентифікатор пропозиції з uitrol_voorstel_begin.', 'Id van het voorstel uit uitrol_voorstel_begin.') },
+        offset: { type: 'number', description: p('Зміщення в байтах; має дорівнювати кількості вже отриманих байтів.', 'Positie in bytes; moet gelijk zijn aan het aantal al ontvangen bytes.') },
+        data: { type: 'string', description: p('Фрагмент у base64 (до 512 КіБ після декодування).', 'Stuk in base64 (hoogstens 512 KiB na decoderen).') },
+      },
+      required: ['id', 'data'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
+  {
+    name: 'uitrol_voorstel_klaar',
+    title: pTitelEnUitleg('Завершити завантаження пропозиції оновлення', 'Upload van een updatevoorstel afronden'),
+    description: pTitelEnUitleg(
+      'Звіряє розмір і контрольну суму SHA-256 та виконує попередню перевірку; після цього пропозиція очікує схвалення ключем доступу власника. Агент не може схвалити встановлення самостійно.',
+      'Controleert de grootte en SHA-256-controlesom en voert de voorcontrole uit; daarna wacht het voorstel op goedkeuring met de toegangssleutel van de eigenaar. De agent kan het pakket nooit zelf goedkeuren.',
+    ),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: p('Ідентифікатор пропозиції з uitrol_voorstel_begin.', 'Id van het voorstel uit uitrol_voorstel_begin.') },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
+  {
+    name: 'uitrol_voorstel_status',
+    title: pTitelEnUitleg('Стан запропонованих оновлень і живий супровід', 'Status van updatevoorstellen en live begeleiding'),
+    description: pTitelEnUitleg(
+      'Показує ваші пропозиції оновлень, чергу схвалення та живий стан завантаження й встановлення на сервері ("uploaden", "wacht-op-goedkeuring", "goedgekeurd", "geinstalleerd", "mislukt", "geweigerd", "afgewezen", "verlopen", "afgebroken").',
+      'Toont uw updatevoorstellen, de goedkeuringswachtrij en de live voortgang van ophalen en installeren op de server ("uploaden", "wacht-op-goedkeuring", "goedgekeurd", "geinstalleerd", "mislukt", "geweigerd", "afgewezen", "verlopen", "afgebroken").',
+    ),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: p('Необов’язково: ідентифікатор однієї пропозиції; без нього — усі ваші пропозиції.', 'Optioneel: id van één voorstel; zonder dit uw eigen voorstellen.') },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'uitrol_voorstel_annuleren',
+    title: pTitelEnUitleg('Скасувати запропоноване оновлення', 'Voorgesteld updatepakket annuleren'),
+    description: pTitelEnUitleg(
+      'Скасовує вашу власну пропозицію оновлення, поки триває її завантаження або очікування на схвалення власником.',
+      'Annuleert uw eigen updatevoorstel zolang het wordt geüpload of op goedkeuring van de eigenaar wacht.',
+    ),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: p('Ідентифікатор пропозиції, яку скасувати.', 'Id van het voorstel om te annuleren.') },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
 ] as const;
 export const UITROL_TOOL_NAMEN: ReadonlySet<string> = new Set(UITROL_TOOLS.map((t) => t.name));
 /** Namen die er nooit komen: een agent keurt nooit goed. */

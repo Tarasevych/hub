@@ -23,7 +23,9 @@ import { WEIGER_UITLEG, type AgentToegangDiagnose } from '../../shared/ai-toegan
 import { actieZin } from '../../shared/mcp-acties';
 import { Logo, type LogoKind } from '../mcp-ui';
 import { useJournaal, type JournaalItem } from '../agenten/gegevens';
-import { useTech, techActief } from '../tech/tech-opslag';
+import { useTech, techActief, openTechVenster, techVernieuwen } from '../tech/tech-opslag';
+import { ruimtesVernieuwen, wissel } from '../tech/ruimtes/ruimtes-opslag';
+import type { DiagnoseBlokkade } from '../../shared/ai-toegang-diagnose';
 import RechtenKiezer, { Schakelaar, groepIcoon } from './RechtenKiezer';
 import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import './connector-v2.css';
@@ -245,6 +247,112 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
       () => tr('Технічне делегування на цей сеанс увімкнено — технічні інструменти вже доступні.', 'Technische delegatie voor deze sessie is ingeschakeld — technische hulpmiddelen zijn nu beschikbaar.'),
     );
   const delegatieKnopLabel = tr('Увімкнути технічне делегування на цей сеанс', 'Technische delegatie voor deze sessie inschakelen');
+  const taal: 'uk' | 'nl' = uk ? 'uk' : 'nl';
+  const adminAiHref = canonicalNavigationUrl('admin', 'ai', taal) || 'https://admin.tarasevych.com/ai';
+  const githubHref = canonicalNavigationUrl('github', 'accounts', taal) || 'https://github.tarasevych.com/accounts';
+
+  const hervatTechSessieInPlaats = async () => {
+    setBezig(true);
+    setMelding('');
+    try {
+      await wissel('technisch');
+      await Promise.all([techVernieuwen().catch(() => undefined), ruimtesVernieuwen().catch(() => undefined), naWijziging()]);
+      setMelding(tr('Технічний сеанс власника відновлено з паузи.', 'Technische sessie van de eigenaar hervat uit pauze.'));
+    } catch (e) {
+      setMelding(String((e as Error)?.message || tr('Не вдалося відновити технічний сеанс.', 'Technische sessie hervatten mislukt.')));
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  const renderStrookActie = (b: DiagnoseBlokkade) => {
+    const label = b.actieLabel[taal];
+    switch (b.actie) {
+      case 'zet_ai_sessie_toegang':
+        return (
+          <button type='button' className='v2-knop is-primair' disabled={bezig} data-v2-blokkade-knop={b.code} onClick={() => void activeerTechSessieNu()}>
+            <Wrench size={14} aria-hidden='true' />
+            {label}
+          </button>
+        );
+      case 'pas_voorkeur_toe':
+        return (
+          <button
+            type='button'
+            className='v2-knop is-primair'
+            disabled={bezig}
+            data-v2-blokkade-knop={b.code}
+            onClick={() => void doe('/api/owner/connector-v2/toepassen', { kanten, sleutels: gekozen }, (d) =>
+              tr(`Збережені дозволи застосовано до активного підключення (${d?.bijgewerkt ?? 1}).`, `Opgeslagen rechten toegepast op de actieve koppeling (${d?.bijgewerkt ?? 1}).`),
+            )}
+          >
+            <Check size={14} aria-hidden='true' />
+            {label}
+          </button>
+        );
+      case 'zet_ai_dienst_aan':
+        return (
+          <button
+            type='button'
+            className='v2-knop is-primair'
+            disabled={bezig}
+            data-v2-blokkade-knop={b.code}
+            onClick={() => void doe('/api/owner/connector-v2/activeer-tech', { actie: 'dienst-eigen' }, () =>
+              tr('Службу «Підключення ШІ» увімкнено у технічному просторі даних.', 'Dienst «AI-koppelingen» ingeschakeld in de technische gegevensruimte.'),
+            )}
+          >
+            <Wrench size={14} aria-hidden='true' />
+            {label}
+          </button>
+        );
+      case 'open_ai_beleid':
+        return (
+          <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+            {a.diagnose?.aiPolicyState !== 'ongeldig' ? (
+              <button type='button' className='v2-knop is-primair' disabled={bezig} data-v2-blokkade-knop={b.code} onClick={() => void bewaarEnActiveer()}>
+                <Fingerprint size={14} aria-hidden='true' />
+                {tr('Підписати й активувати на місці', 'Ter plaatse ondertekenen en activeren')}
+              </button>
+            ) : null}
+            <a className='v2-knop' href={b.url || adminAiHref} data-v2-blokkade-link={b.code}>
+              {label}
+            </a>
+          </span>
+        );
+      case 'start_tech_sessie':
+        return (
+          <button type='button' className='v2-knop is-primair' disabled={bezig} data-v2-blokkade-knop={b.code} onClick={() => openTechVenster('activeren')}>
+            <Wrench size={14} aria-hidden='true' />
+            {label}
+          </button>
+        );
+      case 'hervat_tech_sessie':
+        return (
+          <button type='button' className='v2-knop is-primair' disabled={bezig} data-v2-blokkade-knop={b.code} onClick={() => void hervatTechSessieInPlaats()}>
+            <RefreshCw size={14} aria-hidden='true' />
+            {label}
+          </button>
+        );
+      case 'koppel_github':
+        return (
+          <a className='v2-knop is-primair' href={b.url || githubHref} data-v2-blokkade-link={b.code}>
+            <Link2 size={14} aria-hidden='true' />
+            {label}
+          </a>
+        );
+      case 'open_ai_schakelaars':
+      case 'ontvries_ai_dienst':
+      case 'aanmelden_site':
+        return (
+          <a className='v2-knop is-primair' href={b.url || '#toegang'} data-v2-blokkade-link={b.code}>
+            <SlidersHorizontal size={14} aria-hidden='true' />
+            {label}
+          </a>
+        );
+      default:
+        return null;
+    }
+  };
 
   const techRedenTekst = !heeftActieveVerbinding
     ? tr('Вибір збережеться для підключення. Технічний доступ потребує окремого дозволу.', 'De keuze wordt bewaard voor de koppeling. Technische toegang vereist aparte toestemming.')
@@ -262,6 +370,22 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
         {verbonden ? <button type='button' className='v2-knop' disabled={bezig} onClick={() => void herverbind()}><RefreshCw size={14} />{tr('Перепідключити', 'Opnieuw verbinden')}</button> : null}
         {verbonden ? <button type='button' className='v2-knop is-gevaar' disabled={bezig} onClick={() => void intrek()}><Trash2 size={14} />{tr('Відкликати', 'Intrekken')}</button> : null}
       </div>
+      {eigenaar && a.diagnose && a.diagnose.blokkades.length > 0 ? (
+        <div className='v2-blokkades-strook' data-v2-blokkades-strook={a.slug} role='region' aria-label={tr('Активні перешкоди доступу агента', 'Actieve toegangsblokkades van de agent')} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 10, border: '1px solid color-mix(in srgb, var(--warn, #d97706) 40%, var(--border, #cbd5e1))', background: 'color-mix(in srgb, var(--warn, #d97706) 8%, transparent)' }}>
+          {a.diagnose.blokkades.map((b) => (
+            <div key={b.code} data-v2-blokkade-item={b.code} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flex: '1 1 240px', fontSize: '0.9rem' }}>
+                <AlertTriangle size={15} aria-hidden='true' style={{ flexShrink: 0 }} />
+                <span>
+                  {b.uitleg[taal]}
+                  {b.getroffenAantal > 0 ? ` (${tr(`інструментів: ${b.getroffenAantal}`, `hulpmiddelen: ${b.getroffenAantal}`)})` : ''}
+                </span>
+              </span>
+              {renderStrookActie(b)}
+            </div>
+          ))}
+        </div>
+      ) : null}
       {a.koppelingen.length ? (
         <ul className='v2-koppelingen'>
           {a.koppelingen.map((k) => (

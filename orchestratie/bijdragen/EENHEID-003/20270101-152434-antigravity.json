@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "EENHEID-003/20270101-152434-antigravity",
+  "taakId": "EENHEID-003",
+  "tijd": "2027-01-01T15:24:34.545Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Побудовано п’ятикроковий двомовний Провідник готовності агента у вкладці 3. Стан (AgentDetailCentraal.tsx) і смугу активних перешкод у вкладці 6. Дозволи (ConnectorsTab.tsx), перекладено всі 5 інструментів оновлення UITROL_TOOLS та список zichtbareTools на чисту двомовну форму uk/nl і додано довідник Навички й модулі розширення у VaardighedenBeheer.tsx, а також виправлено передавання особи агента крізь callSite, прив’язку дозволу й офіційної марки Google Antigravity через src/merk до пропозицій із GitHub і живий супровід усіх етапів встановлення (liveBegeleiding) у voorstelStatus поверх 20270101-144500."
+  },
+  "waarom": {
+    "uk": "На живій версії 20270101-144500 вкладка 3. Стан показувала сухий код AI_NIET_TOEGESTAAN без кнопок дії на місці, 5 інструментів UITROL_TOOLS мали англійські назви й описи, а отримання випусків із GitHub через MCP не передавало особу агента з callSite і не давало агентові бачити живий поступ встановлення у voorstelStatus."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-002/20270101-133743-antigravity"
+  ],
+  "tak": "fix/eenheid-003-20270101-151500",
+  "pr": null,
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring",
+    "meldingen"
+  ]
+}

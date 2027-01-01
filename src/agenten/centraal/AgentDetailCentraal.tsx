@@ -3,25 +3,35 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   Clock,
+  ExternalLink,
+  Fingerprint,
   Pause,
   Play,
   RefreshCw,
   Search,
   ShieldAlert,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import { api } from '../../platform/client';
 import { sessionBody } from '../../agenten-gegevens';
+import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import type { Tr } from '../../mcp-ui';
 import Merk from '../../merk/Merk';
 import AgentVerbinden from '../AgentVerbinden';
 import AgentKleuren from '../AgentKleuren';
 import VaardighedenBeheer from '../VaardighedenBeheer';
 import BevestigingenPaneel from '../../ai-bevestiging/BevestigingenPaneel';
+import { ondertekenAgentBeleidInPlaats } from '../beleid-ondertekenen';
+import { openTechVenster, techVernieuwen } from '../../tech/tech-opslag';
+import { ruimtesVernieuwen, wissel } from '../../tech/ruimtes/ruimtes-opslag';
 import { AgentInstellingen, standVanAgent, type AgentStand } from '../../connector-v2/ConnectorsTab';
-import { WEIGER_UITLEG } from '../../../shared/ai-toegang-diagnose';
+import { WEIGER_UITLEG, type DiagnoseBlokkade } from '../../../shared/ai-toegang-diagnose';
+import { STANDAARD } from '../../../shared/connector-v2/rechten';
 import MogelijkhedenRegisterPaneel from './MogelijkhedenRegisterPaneel';
 import { agentUrl, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
 import {
@@ -140,6 +150,7 @@ export default function AgentDetailCentraal({
         agent: slug,
         journaalPagina: jPag,
         journaalLimiet: 20,
+        taal: uk ? 'uk' : 'nl',
       });
       if (volgnummer !== verzoek.current) return;
       const dosRes = dosAntw.data as AgentDossier;
@@ -158,7 +169,7 @@ export default function AgentDetailCentraal({
     } finally {
       if (volgnummer === verzoek.current) setLaden(false);
     }
-  }, [slug, journaalPagina]);
+  }, [slug, journaalPagina, uk]);
 
   useEffect(() => {
     void laad(journaalPagina);
@@ -196,6 +207,222 @@ export default function AgentDetailCentraal({
     : tr('Підключення ще немає. Увійдіть і підтвердьте вибрані дозволи.', 'Nog niet gekoppeld. Meld u aan en bevestig de gekozen rechten.');
   const titelNaam = inst?.weergaveNaam || info.naam;
   const gekozenMerk = inst?.icoonId || slug;
+  const taal: 'uk' | 'nl' = uk ? 'uk' : 'nl';
+  const adminAiUrl = canonicalNavigationUrl('admin', 'ai', taal) || 'https://admin.tarasevych.com/ai';
+  const githubKoppelUrl = canonicalNavigationUrl('github', 'accounts', taal) || 'https://github.tarasevych.com/accounts';
+  const doelSleutels = useMemo(
+    () => v2Stand?.voorkeur?.sleutels ?? v2Stand?.actief?.sleutels ?? STANDAARD(),
+    [v2Stand?.actief?.sleutels, v2Stand?.voorkeur?.sleutels],
+  );
+  const wilBeheer = Boolean(
+    diagnose && (
+      diagnose.connectionGranted.beheer > 0 ||
+      diagnose.connectionGranted.kanten.includes('beheer') ||
+      v2Stand?.voorkeur?.kanten.includes('beheer') ||
+      v2Stand?.actief?.kanten.includes('beheer')
+    ),
+  );
+  const dienstActief = diagnose?.aiServiceState === 'eigen' || diagnose?.aiServiceState === 'gedeeld';
+  const beleidOk = Boolean(
+    diagnose &&
+      (diagnose.aiPolicyState === 'toegestaan' || diagnose.aiPolicyState === 'niet-ingesteld') &&
+      diagnose.aiPolicyBlockedCount === 0,
+  );
+
+  const voerGereedheidActieUit = async (fn: () => Promise<string>) => {
+    setBezig(true);
+    setMelding(null);
+    try {
+      const tekst = await fn();
+      await Promise.all([
+        techVernieuwen().catch(() => undefined),
+        ruimtesVernieuwen().catch(() => undefined),
+        laad(journaalPagina),
+      ]);
+      setMelding({ ok: true, tekst });
+    } catch (e) {
+      const code = String((e as Error)?.message || 'ACTIE_FOUT');
+      setMelding({
+        ok: false,
+        tekst: /STEP_UP|NotAllowedError/i.test(code)
+          ? tr('Підтвердження ключем доступу скасовано — стан не змінено.', 'Passkey-bevestiging geannuleerd — de staat is niet gewijzigd.')
+          : code,
+      });
+    } finally {
+      setBezig(false);
+    }
+  };
+
+  const activeerTechDelegatieNu = () =>
+    voerGereedheidActieUit(async () => {
+      await api.post('/api/owner/connector-v2/activeer-tech', {
+        ...sessionBody(),
+        agent: slug,
+        actie: 'alles-aan',
+        ...(diagnose?.connectionGranted.grantId ? { verbindingId: diagnose.connectionGranted.grantId } : {}),
+        naam: info.naam,
+      });
+      return tr(
+        `Технічне делегування для ${titelNaam} на цей сеанс увімкнено — технічні інструменти вже доступні.`,
+        `Technische delegatie voor ${titelNaam} in deze sessie is ingeschakeld — technische hulpmiddelen zijn nu beschikbaar.`,
+      );
+    });
+
+  const pasVoorkeurNuToe = () =>
+    voerGereedheidActieUit(async () => {
+      const r = await api.post('/api/owner/connector-v2/toepassen', { ...sessionBody(), agent: slug });
+      return tr(
+        `Збережені дозволи застосовано до активного підключення (${r.data?.bijgewerkt ?? 1}).`,
+        `Opgeslagen rechten toegepast op de actieve koppeling (${r.data?.bijgewerkt ?? 1}).`,
+      );
+    });
+
+  const zetAiDienstNuAan = () =>
+    voerGereedheidActieUit(async () => {
+      await api.post('/api/owner/connector-v2/activeer-tech', {
+        ...sessionBody(),
+        agent: slug,
+        actie: 'dienst-eigen',
+      });
+      return tr(
+        'Службу «Підключення ШІ» увімкнено у технічному просторі даних власника.',
+        'Dienst «AI-koppelingen» is ingeschakeld in de technische gegevensruimte van de eigenaar.',
+      );
+    });
+
+  const hervatTechSessieNu = () =>
+    voerGereedheidActieUit(async () => {
+      await wissel('technisch');
+      return tr('Технічний сеанс власника відновлено з паузи.', 'Technische sessie van de eigenaar hervat uit pauze.');
+    });
+
+  const ondertekenBeleidNu = () =>
+    voerGereedheidActieUit(async () => {
+      const pol = await ondertekenAgentBeleidInPlaats({
+        slug,
+        naam: info.naam,
+        sleutels: doelSleutels,
+        lang: taal,
+      });
+      return tr(
+        `Політику «Доступ ШІ» підписано ключем доступу${pol.getekend ? ` (версія ${pol.seq})` : ''}.`,
+        `Beleid «AI-toegang» ondertekend met Passkey${pol.getekend ? ` (versie ${pol.seq})` : ''}.`,
+      );
+    });
+
+  const renderBlokkadeActie = (b: DiagnoseBlokkade) => {
+    const lbl = b.actieLabel[taal];
+    switch (b.actie) {
+      case 'zet_ai_sessie_toegang':
+        return (
+          <button
+            type='button'
+            className='acs-knop acs-knop-primair'
+            disabled={bezig}
+            data-blokkade-actie={b.actie}
+            onClick={() => void activeerTechDelegatieNu()}
+          >
+            <Zap size={14} aria-hidden='true' />
+            <span>{lbl}</span>
+          </button>
+        );
+      case 'pas_voorkeur_toe':
+        return (
+          <button
+            type='button'
+            className='acs-knop acs-knop-primair'
+            disabled={bezig}
+            data-blokkade-actie={b.actie}
+            onClick={() => void pasVoorkeurNuToe()}
+          >
+            <Check size={14} aria-hidden='true' />
+            <span>{lbl}</span>
+          </button>
+        );
+      case 'zet_ai_dienst_aan':
+        return (
+          <button
+            type='button'
+            className='acs-knop acs-knop-primair'
+            disabled={bezig}
+            data-blokkade-actie={b.actie}
+            onClick={() => void zetAiDienstNuAan()}
+          >
+            <Wrench size={14} aria-hidden='true' />
+            <span>{lbl}</span>
+          </button>
+        );
+      case 'open_ai_beleid':
+        return (
+          <div className='acs-knoppen-rij'>
+            {diagnose?.eigenaar && diagnose.aiPolicyState !== 'ongeldig' ? (
+              <button
+                type='button'
+                className='acs-knop acs-knop-primair'
+                disabled={bezig}
+                data-blokkade-actie='onderteken_ai_beleid'
+                onClick={() => void ondertekenBeleidNu()}
+              >
+                <Fingerprint size={14} aria-hidden='true' />
+                <span>{tr('Підписати на місці ключем доступу', 'Ter plaatse met Passkey ondertekenen')}</span>
+              </button>
+            ) : null}
+            <a className='acs-knop' href={b.url || adminAiUrl} data-blokkade-actie={b.actie}>
+              <span>{lbl}</span>
+              <ExternalLink size={13} aria-hidden='true' />
+            </a>
+          </div>
+        );
+      case 'open_ai_schakelaars':
+        return (
+          <a className='acs-knop acs-knop-primair' href={`#agent/${slug}/rechten`} data-blokkade-actie={b.actie}>
+            <span>{lbl}</span>
+          </a>
+        );
+      case 'koppel_github':
+        return (
+          <a className='acs-knop acs-knop-primair' href={b.url || githubKoppelUrl} data-blokkade-actie={b.actie}>
+            <span>{lbl}</span>
+            <ExternalLink size={13} aria-hidden='true' />
+          </a>
+        );
+      case 'start_tech_sessie':
+        return (
+          <button
+            type='button'
+            className='acs-knop acs-knop-primair'
+            disabled={bezig}
+            data-blokkade-actie={b.actie}
+            onClick={() => openTechVenster('activeren')}
+          >
+            <Wrench size={14} aria-hidden='true' />
+            <span>{lbl}</span>
+          </button>
+        );
+      case 'hervat_tech_sessie':
+        return (
+          <button
+            type='button'
+            className='acs-knop acs-knop-primair'
+            disabled={bezig}
+            data-blokkade-actie={b.actie}
+            onClick={() => void hervatTechSessieNu()}
+          >
+            <Play size={14} aria-hidden='true' />
+            <span>{lbl}</span>
+          </button>
+        );
+      case 'ontvries_ai_dienst':
+      case 'aanmelden_site':
+        return (
+          <a className='acs-knop acs-knop-primair' href={b.url || '/'} data-blokkade-actie={b.actie}>
+            <span>{lbl}</span>
+          </a>
+        );
+      default:
+        return null;
+    }
+  };
 
   const wisselKennisAfdeling = (afd: KennisAfdeling) => {
     if (!inst) return;
@@ -434,52 +661,316 @@ export default function AgentDetailCentraal({
 
             {/* 3. Стан */}
             {sectie === 'staat' && dossier ? (
-              <div className='acs-form-raster'>
-                <div className='acs-rij'>
-                  <strong>{tr('Підключення MCP', 'MCP-verbinding')}</strong>
-                  <p className='acs-agent-uitleg'>
-                    {!diagnose
-                      ? tr('Дані перевірки недоступні.', 'Geen controlegegevens beschikbaar.')
-                      : !gekoppeld ? zonderVerbinding
-                      : tr(`Підключення підтверджено. Надано дозволів — ${diagnose.connectionGranted.totaal}.`, `Koppeling bevestigd. Aantal verleende rechten — ${diagnose.connectionGranted.totaal}.`)}
-                  </p>
-                  {inst?.gepauzeerd && (
-                    <p className='acs-agent-uitleg'>{tr('Роботу призупинено.', 'De agent is gepauzeerd.')} {inst.gepauzeerdReden}</p>
-                  )}
+              <div className='acs-lijst'>
+                <div className='acs-form-raster'>
+                  <div className='acs-rij'>
+                    <strong>{tr('Підключення MCP', 'MCP-verbinding')}</strong>
+                    <p className='acs-agent-uitleg'>
+                      {!diagnose
+                        ? tr('Дані перевірки недоступні.', 'Geen controlegegevens beschikbaar.')
+                        : !gekoppeld ? zonderVerbinding
+                        : tr(`Підключення підтверджено. Надано дозволів — ${diagnose.connectionGranted.totaal}.`, `Koppeling bevestigd. Aantal verleende rechten — ${diagnose.connectionGranted.totaal}.`)}
+                    </p>
+                    {inst?.gepauzeerd && (
+                      <p className='acs-agent-uitleg'>{tr('Роботу призупинено.', 'De agent is gepauzeerd.')} {inst.gepauzeerdReden}</p>
+                    )}
+                  </div>
+                  <div className='acs-rij'>
+                    <strong>{tr('Строк дії доступу', 'Geldigheidstermijn')}</strong>
+                    <p className='acs-agent-uitleg'>
+                      {inst?.toegangVerlooptOp
+                        ? `${verlopen ? tr('Строк минув', 'Verlopen op') : tr('Діє до', 'Geldig tot')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
+                        : tr('Додаткового обмеження часу не встановлено.', 'Geen extra tijdslimiet ingesteld.')}
+                    </p>
+                  </div>
+                  <div className='acs-rij' data-agent-zichtbaar-echt={diagnose?.effectiveVisibleToolsCount}>
+                    <strong>{tr('Доступні інструменти', 'Beschikbare hulpmiddelen')}</strong>
+                    {gekoppeld && diagnose ? (
+                      <>
+                        <p className='acs-agent-uitleg'>
+                          {tr(`Усього ${diagnose.effectiveVisibleToolsCount} · приватних ${diagnose.effectiveGebruikerVisibleCount} · технічних ${diagnose.effectiveBeheerVisibleCount}`,
+                            `Totaal ${diagnose.effectiveVisibleToolsCount} · privé ${diagnose.effectiveGebruikerVisibleCount} · technisch ${diagnose.effectiveBeheerVisibleCount}`)}
+                        </p>
+                        <a href={`#agent/${slug}/hulpmiddelen`}>{tr('Переглянути інструменти', 'Hulpmiddelen bekijken')}</a>
+                      </>
+                    ) : (
+                      <p className='acs-agent-uitleg'>{tr('Перелік з’явиться після перевірки підключення.', 'De lijst verschijnt zodra de koppeling is bevestigd.')}</p>
+                    )}
+                  </div>
                 </div>
-                <div className='acs-rij'>
-                  <strong>{tr('Строк дії доступу', 'Geldigheidstermijn')}</strong>
-                  <p className='acs-agent-uitleg'>
-                    {inst?.toegangVerlooptOp
-                      ? `${verlopen ? tr('Строк минув', 'Verlopen op') : tr('Діє до', 'Geldig tot')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
-                      : tr('Додаткового обмеження часу не встановлено.', 'Geen extra tijdslimiet ingesteld.')}
-                  </p>
-                </div>
-                <div className='acs-rij' data-agent-zichtbaar-echt={diagnose?.effectiveVisibleToolsCount}>
-                  <strong>{tr('Доступні інструменти', 'Beschikbare hulpmiddelen')}</strong>
-                  {gekoppeld && diagnose ? (
-                    <>
-                      <p className='acs-agent-uitleg'>
-                        {tr(`Усього ${diagnose.effectiveVisibleToolsCount} · приватних ${diagnose.effectiveGebruikerVisibleCount} · технічних ${diagnose.effectiveBeheerVisibleCount}`,
-                          `Totaal ${diagnose.effectiveVisibleToolsCount} · privé ${diagnose.effectiveGebruikerVisibleCount} · technisch ${diagnose.effectiveBeheerVisibleCount}`)}
-                      </p>
-                      <a href={`#agent/${slug}/hulpmiddelen`}>{tr('Переглянути інструменти', 'Hulpmiddelen bekijken')}</a>
-                    </>
-                  ) : (
-                    <p className='acs-agent-uitleg'>{tr('Перелік з’явиться після перевірки підключення.', 'De lijst verschijnt zodra de koppeling is bevestigd.')}</p>
-                  )}
-                </div>
-                <div className='acs-rij' data-agent-diagnose={diagnose?.denialCode ?? (gekoppeld ? 'OK' : 'onbekend')}>
-                  <strong>{tr('Перевірка дозволів', 'Controle van rechten')}</strong>
+
+                {/* П’ятикроковий «Провідник готовності агента» (EENHEID-003, Блок А) */}
+                <div
+                  className='acs-rij'
+                  data-agent-gereedheidsgids={slug}
+                  data-agent-diagnose={diagnose?.denialCode ?? (gekoppeld ? 'OK' : 'onbekend')}
+                >
+                  <div className='acs-rij-hoofd'>
+                    <strong>{tr('Провідник готовності агента', 'Gereedheidsgids van de agent')}</strong>
+                    {diagnose ? (
+                      <span className={`acs-pil ${!diagnose.denialCode && gekoppeld ? 'acs-pil-ok' : 'acs-pil-warn'}`}>
+                        {!diagnose.denialCode && gekoppeld ? (
+                          <><Check size={13} aria-hidden='true' /> {tr('Усі ланки готові', 'Alle schakels gereed')}</>
+                        ) : (
+                          <><AlertTriangle size={13} aria-hidden='true' /> {tr('Потрібна дія', 'Actie vereist')}</>
+                        )}
+                      </span>
+                    ) : null}
+                  </div>
                   <p className='acs-agent-uitleg'>
                     {uitleg ?? (!gekoppeld
-                      ? tr('Технічний доступ перевіряється окремо від входу.', 'Technische toegang wordt apart van de aanmelding gecontroleerd.')
-                      : diagnose?.denialCode
-                        ? tr('Деякі дозволи обмежено.', 'Sommige rechten zijn beperkt.')
-                        : tr('Додаткових обмежень сеансу або політики не виявлено.', 'Geen extra sessie- of beleidsbeperkingen gevonden.'))}
+                      ? tr('Перевірте п’ять ланок нижче, щоб агент отримав усі вибрані вами інструменти.', 'Controleer de vijf schakels hieronder zodat de agent alle gekozen hulpmiddelen ontvangt.')
+                      : tr('Усі п’ять ланок перевірено: додаткових обмежень сеансу або політики немає.', 'Alle vijf schakels gecontroleerd: geen extra sessie- of beleidsbeperkingen.'))}
                   </p>
-                  {diagnose?.denialCode && <small><code className='acs-code'>{diagnose.denialCode}</code></small>}
-                  <a href={`#agent/${slug}/rechten`}>{tr('Переглянути дозволи', 'Rechten bekijken')}</a>
+
+                  {diagnose ? (
+                    <div className='acs-lijst' style={{ marginTop: 10 }}>
+                      {/* Ланка 1: Підключення OAuth 2.1 */}
+                      <div className='acs-schakel-rij' data-gids-stap='1' data-gids-ok={gekoppeld ? '1' : '0'}>
+                        <div>
+                          <strong>
+                            {gekoppeld ? '✓ ' : '⚠ '}
+                            {tr('1. Підключення OAuth 2.1', '1. OAuth 2.1-koppeling')}
+                          </strong>
+                          <p className='acs-agent-uitleg'>
+                            {gekoppeld
+                              ? tr(
+                                  `Підключено. Надано прав: ${diagnose.connectionGranted.totaal} (приватних: ${diagnose.connectionGranted.gebruiker}, технічних: ${diagnose.connectionGranted.beheer}).`,
+                                  `Verbonden. Verleende rechten: ${diagnose.connectionGranted.totaal} (privé: ${diagnose.connectionGranted.gebruiker}, technisch: ${diagnose.connectionGranted.beheer}).`,
+                                )
+                              : zonderVerbinding}
+                          </p>
+                        </div>
+                        {gekoppeld ? (
+                          <span className='acs-pil acs-pil-ok'>{tr('Виконано', 'Voldaan')}</span>
+                        ) : (
+                          <a className='acs-knop acs-knop-primair' href={`#agent/${slug}/verbinding`} data-gids-actie='open_verbinding'>
+                            {tr('Перейти до підключення', 'Naar koppeling')}
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Ланка 2: Політика власника «Доступ ШІ» */}
+                      <div className='acs-schakel-rij' data-gids-stap='2' data-gids-ok={beleidOk ? '1' : '0'}>
+                        <div>
+                          <strong>
+                            {beleidOk ? '✓ ' : '⚠ '}
+                            {tr('2. Політика власника «Доступ ШІ»', '2. Beleid «AI-toegang» van de eigenaar')}
+                          </strong>
+                          <p className='acs-agent-uitleg'>
+                            {beleidOk
+                              ? diagnose.aiPolicyState === 'niet-ingesteld'
+                                ? tr('Підписана політика не обмежує вибрані інструменти цього агента.', 'Het ondertekende beleid beperkt de gekozen hulpmiddelen van deze agent niet.')
+                                : tr('Підписана політика власника дозволяє роботу цього агента.', 'Het ondertekende beleid van de eigenaar staat deze agent toe.')
+                              : diagnose.aiPolicyState === 'agent-onbekend'
+                                ? WEIGER_UITLEG.BELEID_AGENT_ONBEKEND[taal]
+                                : diagnose.aiPolicyState === 'agent-uit'
+                                  ? WEIGER_UITLEG.BELEID_AGENT_UIT[taal]
+                                  : diagnose.aiPolicyState === 'verlopen'
+                                    ? WEIGER_UITLEG.BELEID_VERLOPEN[taal]
+                                    : diagnose.aiPolicyState === 'ongeldig'
+                                      ? WEIGER_UITLEG.BELEID_ONGELDIG[taal]
+                                      : WEIGER_UITLEG.BELEID_UIT[taal]}
+                          </p>
+                        </div>
+                        {beleidOk ? (
+                          <span className='acs-pil acs-pil-ok'>{tr('Виконано', 'Voldaan')}</span>
+                        ) : (
+                          <div className='acs-knoppen-rij'>
+                            {diagnose.eigenaar && diagnose.aiPolicyState !== 'ongeldig' ? (
+                              <button
+                                type='button'
+                                className='acs-knop acs-knop-primair'
+                                disabled={bezig}
+                                data-gids-actie='onderteken_ai_beleid'
+                                onClick={() => void ondertekenBeleidNu()}
+                              >
+                                <Fingerprint size={14} aria-hidden='true' />
+                                <span>{tr('Підписати політику на місці', 'Beleid hier ondertekenen')}</span>
+                              </button>
+                            ) : null}
+                            <a className='acs-knop' href={`#agent/${slug}/rechten`} data-gids-actie='open_rechten'>
+                              {tr('Дозволи агента', 'Agentrechten')}
+                            </a>
+                            <a className='acs-knop' href={adminAiUrl} data-gids-actie='open_admin_ai'>
+                              <span>{tr('Політика «Доступ ШІ»', 'Beleid «AI-toegang»')}</span>
+                              <ExternalLink size={13} aria-hidden='true' />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Ланка 3: Застосування вибраних дозволів */}
+                      <div className='acs-schakel-rij' data-gids-stap='3' data-gids-ok={!diagnose.pendingExpansion.wacht ? '1' : '0'}>
+                        <div>
+                          <strong>
+                            {!diagnose.pendingExpansion.wacht ? '✓ ' : '⚠ '}
+                            {tr('3. Застосування вибраних дозволів', '3. Toepassing van gekozen rechten')}
+                          </strong>
+                          <p className='acs-agent-uitleg'>
+                            {!diagnose.pendingExpansion.wacht
+                              ? tr('Усі вибрані дозволи вже застосовано до активного підключення.', 'Alle gekozen rechten zijn al toegepast op de actieve koppeling.')
+                              : tr(
+                                  `Очікує застосування нових прав: +${diagnose.pendingExpansion.toegevoegdAantal}. Натисніть кнопку праворуч, щоб застосувати без розриву з’єднання.`,
+                                  `Nieuwe rechten wachten op toepassing: +${diagnose.pendingExpansion.toegevoegdAantal}. Klik rechts om ze zonder verbreken toe te passen.`,
+                                )}
+                          </p>
+                        </div>
+                        {!diagnose.pendingExpansion.wacht ? (
+                          <span className='acs-pil acs-pil-ok'>{tr('Виконано', 'Voldaan')}</span>
+                        ) : (
+                          <button
+                            type='button'
+                            className='acs-knop acs-knop-primair'
+                            disabled={bezig}
+                            data-gids-actie='pas_voorkeur_toe'
+                            onClick={() => void pasVoorkeurNuToe()}
+                          >
+                            <Check size={14} aria-hidden='true' />
+                            <span>{tr('Застосувати дозволи зараз', 'Rechten nu toepassen')}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Ланка 4: Технічний сеанс власника та служба «Підключення ШІ» (лише для власника) */}
+                      {diagnose.eigenaar ? (() => {
+                        const stap4Ok = diagnose.profileSessionActive && !diagnose.profileSessionPaused && dienstActief;
+                        return (
+                          <div className='acs-schakel-rij' data-gids-stap='4' data-gids-ok={stap4Ok ? '1' : '0'}>
+                            <div>
+                              <strong>
+                                {stap4Ok ? '✓ ' : '⚠ '}
+                                {tr('4. Технічний сеанс власника та служба «Підключення ШІ»', '4. Technische sessie van de eigenaar en dienst «AI-koppelingen»')}
+                              </strong>
+                              <p className='acs-agent-uitleg'>
+                                {stap4Ok
+                                  ? tr('Технічний сеанс відкритий, служба «Підключення ШІ» активна у технічному просторі даних.', 'De technische sessie is geopend en de dienst «AI-koppelingen» is actief in de technische gegevensruimte.')
+                                  : diagnose.profileSessionPaused
+                                    ? WEIGER_UITLEG.PAUZE[taal]
+                                    : !diagnose.profileSessionActive
+                                      ? WEIGER_UITLEG.GEEN_TECH_SESSIE[taal]
+                                      : diagnose.aiServiceState === 'bevroren'
+                                        ? WEIGER_UITLEG.BEVROREN[taal]
+                                        : !diagnose.ruimteKeuzeGemaakt
+                                          ? WEIGER_UITLEG.KEUZE_ONTBREEKT[taal]
+                                          : WEIGER_UITLEG.DIENST_UIT[taal]}
+                              </p>
+                            </div>
+                            {stap4Ok ? (
+                              <span className='acs-pil acs-pil-ok'>{tr('Виконано', 'Voldaan')}</span>
+                            ) : (
+                              <div className='acs-knoppen-rij'>
+                                {diagnose.profileSessionPaused ? (
+                                  <button
+                                    type='button'
+                                    className='acs-knop acs-knop-primair'
+                                    disabled={bezig}
+                                    data-gids-actie='hervat_tech_sessie'
+                                    onClick={() => void hervatTechSessieNu()}
+                                  >
+                                    <Play size={14} aria-hidden='true' />
+                                    <span>{tr('Відновити технічний сеанс', 'Technische sessie hervatten')}</span>
+                                  </button>
+                                ) : !diagnose.profileSessionActive ? (
+                                  <button
+                                    type='button'
+                                    className='acs-knop acs-knop-primair'
+                                    disabled={bezig}
+                                    data-gids-actie='start_tech_sessie'
+                                    onClick={() => openTechVenster('activeren')}
+                                  >
+                                    <Wrench size={14} aria-hidden='true' />
+                                    <span>{tr('Увімкнути технічний простір', 'Technische ruimte aanzetten')}</span>
+                                  </button>
+                                ) : null}
+                                {diagnose.aiServiceState === 'bevroren' ? (
+                                  <a className='acs-knop acs-knop-primair' href={diagnose.nextAction?.url || '/'} data-gids-actie='ontvries_ai_dienst'>
+                                    {tr('Розморозити службу', 'Dienst ontvriezen')}
+                                  </a>
+                                ) : !dienstActief ? (
+                                  <button
+                                    type='button'
+                                    className='acs-knop acs-knop-primair'
+                                    disabled={bezig}
+                                    data-gids-actie='zet_ai_dienst_aan'
+                                    onClick={() => void zetAiDienstNuAan()}
+                                  >
+                                    <Wrench size={14} aria-hidden='true' />
+                                    <span>{tr('Увімкнути службу «Підключення ШІ»', 'Dienst «AI-koppelingen» aanzetten')}</span>
+                                  </button>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })() : null}
+
+                      {/* Ланка 5: Делегування технічного простору цьому агентові на поточний сеанс */}
+                      {(() => {
+                        const stap5Ok = diagnose.aiSessionDelegationActive || !wilBeheer;
+                        return (
+                          <div className='acs-schakel-rij' data-gids-stap='5' data-gids-ok={stap5Ok ? '1' : '0'}>
+                            <div>
+                              <strong>
+                                {stap5Ok ? '✓ ' : '⚠ '}
+                                {tr('5. Делегування технічного простору цьому агентові на поточний сеанс', '5. Delegatie van technische ruimte aan deze agent voor deze sessie')}
+                              </strong>
+                              <p className='acs-agent-uitleg'>
+                                {!wilBeheer
+                                  ? tr('Для цього агента вибрано лише приватний простір — технічне делегування не потрібне.', 'Voor deze agent is alleen de privéruimte gekozen — technische delegatie is niet nodig.')
+                                  : diagnose.aiSessionDelegationActive
+                                    ? tr(`Технічний простір делеговано саме для ${titelNaam} на поточний сеанс.`, `De technische ruimte is voor deze sessie specifiek aan ${titelNaam} gedelegeerd.`)
+                                    : WEIGER_UITLEG.AI_NIET_TOEGESTAAN[taal]}
+                              </p>
+                            </div>
+                            {stap5Ok ? (
+                              <span className='acs-pil acs-pil-ok'>{tr('Виконано', 'Voldaan')}</span>
+                            ) : (
+                              <button
+                                type='button'
+                                className='acs-knop acs-knop-primair'
+                                style={{ fontWeight: 700, padding: '8px 14px' }}
+                                disabled={bezig}
+                                data-gids-actie='activeer_tech_delegatie'
+                                onClick={() => void activeerTechDelegatieNu()}
+                              >
+                                <Zap size={15} aria-hidden='true' />
+                                <span>{tr('Увімкнути технічне делегування на цей сеанс', 'Technische delegatie voor deze sessie inschakelen')}</span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : null}
+
+                  {/* Активні перешкоди з diagnose.blokkades людською мовою з кнопками дії в один дотик */}
+                  {diagnose && diagnose.blokkades.length > 0 ? (
+                    <div className='acs-lijst' style={{ marginTop: 12 }} data-agent-blokkades-lijst={slug}>
+                      <strong>{tr(`Активні перешкоди доступу (${diagnose.blokkades.length})`, `Actieve toegangsblokkades (${diagnose.blokkades.length})`)}</strong>
+                      {diagnose.blokkades.map((b) => (
+                        <div key={b.code} className='acs-melding acs-melding-warn' data-agent-blokkade={b.code} style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flex: '1 1 260px' }}>
+                            <AlertTriangle size={16} aria-hidden='true' style={{ flexShrink: 0, marginTop: 2 }} />
+                            <div>
+                              <span>{b.uitleg[taal]}</span>
+                              {b.getroffenAantal > 0 ? (
+                                <small style={{ display: 'block', opacity: 0.85 }}>
+                                  {tr(`Зачіпає інструментів: ${b.getroffenAantal}`, `Getroffen hulpmiddelen: ${b.getroffenAantal}`)}
+                                </small>
+                              ) : null}
+                            </div>
+                          </div>
+                          {renderBlokkadeActie(b)}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className='acs-knoppen-rij' style={{ marginTop: 10 }}>
+                    <a className='acs-knop' href={`#agent/${slug}/rechten`}>{tr('Переглянути дозволи', 'Rechten bekijken')}</a>
+                    <a className='acs-knop' href={`#agent/${slug}/hulpmiddelen`}>{tr('Переглянути інструменти', 'Hulpmiddelen bekijken')}</a>
+                  </div>
                 </div>
               </div>
             ) : null}

@@ -17,7 +17,7 @@ export const gedelegeerdeSessie = (event: unknown): Gedelegeerd | undefined =>
   event && typeof event === 'object' ? gedelegeerd.get(event as object) : undefined;
 
 export type SiteAntwoord = { status: number; data: any };
-type Aanroeper = (userId: string, service: string, route: string, body: Record<string, unknown>, namens?: { namensId: string; agent: string }) => Promise<SiteAntwoord>;
+type Aanroeper = (userId: string, service: string, route: string, body: Record<string, unknown>, namens?: { namensId?: string; agent: string }) => Promise<SiteAntwoord>;
 
 // Routes die de MCP-hulpmiddelen mogen aanroepen (methode + pad). Alles anders wordt geweigerd.
 export const TOEGESTANE_ROUTES = new Set<string>([
@@ -133,7 +133,7 @@ export const TOEGESTANE_ROUTES = new Set<string>([
 ]);
 
 const echt: Aanroeper = async (userId, service, route, body, namens) => {
-  if (!TOEGESTANE_ROUTES.has(route) && !namens) throw new Error('SITE_ROUTE_NOT_ALLOWED');
+  if (!TOEGESTANE_ROUTES.has(route) && !namens?.namensId) throw new Error('SITE_ROUTE_NOT_ALLOWED');
   const [method, path] = route.split(' ');
   const { handler } = await import('./index'); // pas hier laden: index.ts importeert (indirect) dit bestand
   const event = {
@@ -145,7 +145,12 @@ const echt: Aanroeper = async (userId, service, route, body, namens) => {
     queryStringParameters: {},
     requestContext: { http: { method, path, sourceIp: '127.0.0.1', userAgent: 'mijn-ruimte-mcp-intern' } },
   };
-  gedelegeerd.set(event, { userId, service, ...(namens ? { namensId: namens.namensId, agent: namens.agent } : {}) });
+  gedelegeerd.set(event, {
+    userId,
+    service,
+    ...(namens?.namensId ? { namensId: namens.namensId } : {}),
+    ...(namens?.agent ? { agent: namens.agent } : {}),
+  });
   const res = await handler(event as never) as { statusCode?: number; body?: string };
   let data: any = null;
   try { data = res.body ? JSON.parse(res.body) : null; } catch { data = { raw: String(res.body || '').slice(0, 500) }; }
@@ -163,7 +168,11 @@ export async function callSite(userId: string, service: string, route: string, b
   const an = await import('./agent-namens');
   // Hek 1 (audit 18.10.2026, K1): wat een agent nooit mag — ook niet met een namens-sessie (eigenaar, rechten, toegang, geheimen).
   if (an.agentRouteVerboden(route)) throw new Error('AGENT_NIET_TOEGESTAAN');
-  if (TOEGESTANE_ROUTES.has(route)) return aanroeper(userId, service, route, body);
+  if (TOEGESTANE_ROUTES.has(route)) {
+    const { huidigeNamens } = await import('./mcp-namens');
+    const wie = huidigeNamens();
+    return wie?.agent ? aanroeper(userId, service, route, body, { namensId: '', agent: wie.agent }) : aanroeper(userId, service, route, body);
+  }
   // Alleen-lezen beheerroutes: alleen met een actieve namens-sessie die de eigenaar zelf met passkey gaf, voor DEZE agent en ruimte.
   if (!an.NAMENS_ROUTES.has(route)) throw new Error('SITE_ROUTE_NOT_ALLOWED');
   const { huidigeNamens, huidigeRuimte } = await import('./mcp-namens');

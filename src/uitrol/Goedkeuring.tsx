@@ -7,6 +7,8 @@ import Voorcontrole from './Voorcontrole';
 import CommitTekst from './CommitTekst';
 import UitrolStroomKaart from './UitrolStroomKaart';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
+import Merk from '../merk/Merk';
+import { herkenUitrolAgent } from './recent-v3/uitrol-recent-v3-adapter';
 import { bouwCumulatieveWachtrij } from '../../shared/uitrol-wachtrij';
 import { datum, lopendTekst, mb, tr, type Lang, type LopendeInstallatie, type Overzicht, type Voorstel } from './typen';
 
@@ -53,7 +55,7 @@ export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goe
       </div>
     </div>}
 
-    {wachtrij.map(({ voorstel: v, rang, isLaatste, omvatVersies }) => { const vlaggen = rodeVlaggen(v.voorcontrole); const rvOk = !vlaggen || !!bevestigd[v.id]; return <article key={v.id} className='ut-pakket' data-voorstel={v.id} data-wachtrij-rang={rang}>
+    {wachtrij.map(({ voorstel: v, rang, isLaatste, omvatVersies }) => { const vlaggen = rodeVlaggen(v.voorcontrole); const rvOk = !vlaggen || !!bevestigd[v.id]; const voorbereiderAgent = herkenUitrolAgent(v.voorbereider, v.pakketMeta); return <article key={v.id} className='ut-pakket' data-voorstel={v.id} data-wachtrij-rang={rang}>
       <div className='ut-pakket-kop'>
         <h3>{tr(lang, 'Версія ', 'Versie ')}<span className='ut-mono'>{v.versie}</span></h3>
         {wachtrij.length > 1 && <span className='ut-chip' data-toon={isLaatste ? 'ok' : undefined}>
@@ -68,7 +70,22 @@ export default function Goedkeuring({ lang, context = {}, data, busy, klaar, goe
         {tr(lang, `Встановлення цієї версії автоматично включить і закриє попередні версії в черзі: ${omvatVersies.join(', ')}.`, `Installatie van deze versie neemt automatisch eerdere versies in de wachtrij mee en sluit ze af: ${omvatVersies.join(', ')}.`)}
       </p>}
       <dl className='ut-dl'>
-        <dt>{tr(lang, 'Підготував', 'Voorbereid door')}</dt><dd>{v.voorbereider} · {datum(lang, v.aangemaaktOp)}</dd>
+        <dt>{tr(lang, 'Підготував', 'Voorbereid door')}</dt>
+        <dd data-ut-voorbereider-agent={voorbereiderAgent?.slug || undefined}>
+          {voorbereiderAgent ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <Merk merk={voorbereiderAgent.slug} naam={voorbereiderAgent.naam} maat={18} />
+              <span>{v.voorbereider} · {datum(lang, v.aangemaaktOp)}</span>
+              <span className='ut-chip' data-toon='ok'>
+                {v.pakketMeta?.delegatieNiveau === 'installeren'
+                  ? tr(lang, 'Супроводжує наживо · право встановлення', 'Live begeleiding · installatierecht')
+                  : tr(lang, 'Супроводжує наживо (MCP)', 'Live begeleiding (MCP)')}
+              </span>
+            </span>
+          ) : (
+            <>{v.voorbereider} · {datum(lang, v.aangemaaktOp)}</>
+          )}
+        </dd>
         {v.pakketMeta?.auteur ? <><dt>{tr(lang, 'Автор у пакеті', 'Auteur in pakket')}</dt><dd>{v.pakketMeta.auteur}</dd></> : null}
         {v.pakketMeta?.agent ? <><dt>{tr(lang, 'Агент у пакеті', 'Agent in pakket')}</dt><dd>{v.pakketMeta.agent} <small>({tr(lang, 'зазначено самим пакетом', 'door het pakket zelf opgegeven')})</small></dd></> : null}
         <dt>{tr(lang, 'Коміт', 'Commit')}</dt><dd><CommitTekst lang={lang} commit={v.pakketMeta?.commit || v.commit} /></dd>

@@ -10,8 +10,10 @@ import { error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
 import { getPool, poolUrl } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
-import { extraheerGitMetadata, leegKetenDurenMs } from '../shared/uitrol-wachtrij';
+import { extraheerGitMetadata, leegKetenDurenMs, type ToegangNiveau } from '../shared/uitrol-wachtrij';
+import { isAgentSlug, v2Agent, type AgentSlug } from '../shared/connector-v2/agenten';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
+import { alsGebruiker } from './ai-toestemmingen';
 import {
   apiPlatformVaultItems,
   ownerVaultBewarenIntern,
@@ -19,11 +21,11 @@ import {
 } from './api-platform-kluis';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
 import { SERVICE_HOSTS } from './uitrol-identiteit';
-import { meld } from './melder';
+import { meld, meldingenSluiten } from './melder';
 import { gedelegeerdeSessie } from './site-aanroep';
 import { releaseInfo } from './uitgave-info';
 import { REPO, uitrolArchiefToken } from './uitrol-github';
-import { UITROL_LIMIETEN, actieveGrant, verbruiktGrantEenheid } from './uitrol-goedkeuring';
+import { UITROL_LIMIETEN, actieveGrant, verbruiktGrantEenheid, type Onderwerp } from './uitrol-goedkeuring';
 import { proefVoorArchief } from './uitrol-vereisten';
 import { geinstalleerdeRelease } from './uitrol-risico';
 import { pakketVoorcontrole } from './uitrol-voorcontrole';
@@ -62,11 +64,13 @@ export class GithubOntvangstFout extends Error {
 type WebhookGeheimBron = (eigenaarId: string) => Promise<string | null>;
 type GhTokenBron = (eigenaarId: string) => Promise<string | undefined>;
 type ArchiefControleFn = NonNullable<NonNullable<Parameters<typeof pakketVoorcontrole>[1]>['archiefControle']>;
+type VoorcontroleFn = typeof pakketVoorcontrole;
 
 let doFetch: typeof fetch = (...a) => fetch(...a);
 let geheimBronOverride: WebhookGeheimBron | null = null;
 let ghTokenOverride: GhTokenBron | null = null;
 let archiefControleOverride: ArchiefControleFn | null = null;
+let voorcontroleOverride: VoorcontroleFn | null = null;
 
 /** Лише для модульних тестів. */
 export function setUitrolGithubOntvangenDeps(d: {
@@ -74,11 +78,13 @@ export function setUitrolGithubOntvangenDeps(d: {
   webhookGeheim?: WebhookGeheimBron;
   ghToken?: GhTokenBron;
   archiefControle?: ArchiefControleFn;
+  voorcontrole?: VoorcontroleFn;
 } | null) {
   doFetch = d?.fetch ?? ((...a) => fetch(...a));
   geheimBronOverride = d?.webhookGeheim ?? null;
   ghTokenOverride = d?.ghToken ?? null;
   archiefControleOverride = d?.archiefControle ?? null;
+  voorcontroleOverride = d?.voorcontrole ?? null;
 }
 
 async function leesWebhookGeheim(eigenaarId: string): Promise<string | null> {
@@ -894,6 +900,110 @@ async function eigenaarVoorbereiderGrant(eigenaarId: string): Promise<{ id: stri
   return { id: String(ins.rows[0].id), label: String(ins.rows[0].label) };
 }
 
+const AGENT_VOLLEDIGE_NAAM: Readonly<Record<AgentSlug, string>> = Object.freeze({
+  antigravity: 'Google Antigravity',
+  gemini: 'Google Gemini',
+  claude: 'Claude',
+  gpt: 'ChatGPT',
+  codex: 'OpenAI Codex',
+  grok: 'Grok',
+  copilot: 'GitHub Copilot',
+  mscopilot: 'Microsoft Copilot',
+  cursor: 'Cursor',
+  autoclaw: 'AutoClaw',
+  windsurf: 'Windsurf',
+  cline: 'Cline',
+  devin: 'Devin',
+  opencode: 'OpenCode',
+  zcode: 'ZCode',
+});
+
+export function volledigeAgentNaam(rawSlug: string | undefined, fallbackLabel?: string): string {
+  const s = String(rawSlug || '').trim().toLowerCase();
+  if (isAgentSlug(s)) return AGENT_VOLLEDIGE_NAAM[s] || v2Agent(s).naam;
+  const fb = String(fallbackLabel || '').trim();
+  return fb || '';
+}
+
+async function vindAgentUitrolGrant(
+  eigenaarId: string,
+  rawAgentSlug: string,
+): Promise<{ id: string; label: string; toegangNiveau: ToegangNiveau } | null> {
+  const slug = String(rawAgentSlug || '').trim().toLowerCase();
+  if (!slug || !eigenaarId) return null;
+  const onderwerpen: Onderwerp[] = [{ soort: 'agent', id: slug, accountId: eigenaarId }];
+  try {
+    const { rows } = await sys().query(
+      `SELECT id::text AS id
+         FROM app.mcp_oauth_tokens
+        WHERE user_id = $1
+          AND agent = $2
+          AND ruimte = 'technisch'
+          AND revoked_at IS NULL
+          AND refresh_expires_at > now()
+        ORDER BY created_at DESC
+        LIMIT 10`,
+      [eigenaarId, slug],
+    );
+    for (const r of rows) {
+      if (r.id) onderwerpen.push({ soort: 'mcp-koppeling', id: String(r.id), accountId: eigenaarId });
+    }
+  } catch { /* таблиця необов'язкова у чистих модульних прогонах */ }
+  const g = await actieveGrant(onderwerpen).catch(() => null);
+  return g ? { id: g.id, label: g.label, toegangNiveau: g.toegangNiveau } : null;
+}
+
+async function meldAgentOphalenStart(invoer: {
+  eigenaarId: string;
+  ontvangstId: string;
+  repo: string;
+  tagLabel: string;
+  agentSlug: string;
+  agentNaam: string;
+}) {
+  const link = 'https://admin.tarasevych.com/updates';
+  await meld(
+    invoer.eigenaarId,
+    'uitrol',
+    `Агент ${invoer.agentNaam} розпочав підготовку випуску ${invoer.tagLabel} / Agent ${invoer.agentNaam} start voorbereiding van release ${invoer.tagLabel}`,
+    `Агент ${invoer.agentNaam} завантажує архів ${invoer.repo}@${invoer.tagLabel} із GitHub на попередню перевірку сервера. / Agent ${invoer.agentNaam} haalt archief ${invoer.repo}@${invoer.tagLabel} uit GitHub op voor voorcontrole op de server.`,
+    link,
+  ).catch(() => undefined);
+  if (poolUrl('systeem') || poolUrl('app')) {
+    await slaGebeurtenisOp(
+      { userId: invoer.eigenaarId, ruimte: 'technisch' },
+      {
+        externeSleutel: `uitrol:github:ophalen:${invoer.ontvangstId}`,
+        kanaal: 'systeem',
+        subdomein: 'admin',
+        bron: 'uitrol.wachtrij',
+        soort: 'uitrol.wachtrij',
+        ernst: 'info',
+        titel: `Агент ${invoer.agentNaam} завантажує випуск ${invoer.tagLabel} / Agent ${invoer.agentNaam} haalt release ${invoer.tagLabel} op`,
+        bericht: `Отримання та попередня перевірка ${invoer.repo}@${invoer.tagLabel} із GitHub.`,
+        contextLabel: `${invoer.agentNaam} · GitHub (${invoer.repo})`,
+        link,
+        meta: { ontvangstId: invoer.ontvangstId, repo: invoer.repo, tag: invoer.tagLabel, mcpAgentSlug: invoer.agentSlug, mcpAgentNaam: invoer.agentNaam },
+      },
+    ).catch(() => undefined);
+  }
+}
+
+async function sluitAgentOphalenStart(eigenaarId: string, ontvangstId: string, tagLabel: string) {
+  if (tagLabel) {
+    await meldingenSluiten('uitrol', `розпочав підготовку випуску ${tagLabel}`).catch(() => undefined);
+  }
+  if (!ontvangstId || (!poolUrl('systeem') && !poolUrl('app'))) return;
+  await alsGebruiker(eigenaarId, async (q) => {
+    await q(
+      `UPDATE app.melding_ecosysteem_gebeurtenissen
+          SET status = 'opgelost', bijgewerkt_op = now()
+        WHERE user_id = $1 AND ruimte = 'technisch' AND externe_sleutel = $2 AND status <> 'opgelost'`,
+      [eigenaarId, `uitrol:github:ophalen:${ontvangstId}`],
+    );
+  }).catch(() => undefined);
+}
+
 // ------------------------------------------------------------------------------------------------ основний потік приймання випуску
 /** Нормалізує введену користувачем мітку випуску GitHub (приймає URL випуску, назву файла mijn-ruimte-…tar.gz або дату з пробілом «20261122 122237»). */
 export function schoonGithubReleaseTag(rauw: unknown): string {
@@ -1008,11 +1118,12 @@ export async function haalGithubReleaseOp(invoer: {
     }
   }
 
-  let agentGrant: { id: string; label: string } | null = null;
-  if (invoer.bron === 'mcp' && invoer.agentSlug) {
-    const g = await actieveGrant([{ soort: 'agent', id: invoer.agentSlug, accountId: invoer.eigenaarId }]).catch(() => null);
-    if (g) agentGrant = { id: g.id, label: g.label };
+  const cleanAgentSlug = invoer.bron === 'mcp' && invoer.agentSlug ? String(invoer.agentSlug).trim().toLowerCase() : '';
+  let agentGrant: { id: string; label: string; toegangNiveau: ToegangNiveau } | null = null;
+  if (cleanAgentSlug) {
+    agentGrant = await vindAgentUitrolGrant(invoer.eigenaarId, cleanAgentSlug);
   }
+  const agentNaam = cleanAgentSlug ? volledigeAgentNaam(cleanAgentSlug, agentGrant?.label) : '';
 
   const token = await leesGhToken(invoer.eigenaarId);
   let release = invoer.releasePayload || null;
@@ -1061,6 +1172,7 @@ export async function haalGithubReleaseOp(invoer: {
     }
   }
 
+  const wasAchtergrondStart = Boolean(invoer.bestaandeOntvangstId);
   if (ontvangstId) {
     await sys().query(
       `UPDATE app.uitrol_github_ontvangen
@@ -1075,8 +1187,12 @@ export async function haalGithubReleaseOp(invoer: {
         Number.isSafeInteger(releaseId) ? releaseId : 0,
         Number(asset?.id || 0),
         tekst(asset?.name || '', 200),
-        `Завантаження випуску ${relInfo.versie || tag} із ${repo}…`,
-        `Release ${relInfo.versie || tag} uit ${repo} wordt opgehaald…`,
+        agentNaam
+          ? `Агент ${agentNaam} завантажує випуск ${relInfo.versie || tag} із ${repo}…`
+          : `Завантаження випуску ${relInfo.versie || tag} із ${repo}…`,
+        agentNaam
+          ? `Agent ${agentNaam} haalt release ${relInfo.versie || tag} uit ${repo} op…`
+          : `Release ${relInfo.versie || tag} uit ${repo} wordt opgehaald…`,
       ],
     );
   } else {
@@ -1093,10 +1209,25 @@ export async function haalGithubReleaseOp(invoer: {
         Number.isSafeInteger(releaseId) ? releaseId : 0,
         Number(asset?.id || 0),
         tekst(asset?.name || '', 200),
-        `Отримано випуск ${relInfo.versie || tag} із ${repo}.`,
-        `Release ${relInfo.versie || tag} uit ${repo} ontvangen.`,
+        agentNaam
+          ? `Агент ${agentNaam} отримав випуск ${relInfo.versie || tag} із ${repo}.`
+          : `Отримано випуск ${relInfo.versie || tag} із ${repo}.`,
+        agentNaam
+          ? `Agent ${agentNaam} heeft release ${relInfo.versie || tag} uit ${repo} ontvangen.`
+          : `Release ${relInfo.versie || tag} uit ${repo} ontvangen.`,
       ],
     )).rows[0].id as string;
+  }
+  const startTagLabel = relInfo.versie || tag;
+  if (agentNaam && !wasAchtergrondStart) {
+    await meldAgentOphalenStart({
+      eigenaarId: invoer.eigenaarId,
+      ontvangstId,
+      repo,
+      tagLabel: startTagLabel,
+      agentSlug: cleanAgentSlug,
+      agentNaam,
+    });
   }
 
   const bijwerk = async (velden: {
@@ -1275,7 +1406,8 @@ export async function haalGithubReleaseOp(invoer: {
     try { toegepast = new Set((await sys().query('SELECT version FROM app.schema_migrations')).rows.map((r: { version: string }) => String(r.version))); } catch { toegepast = null; }
     const proef = proefVoorArchief(dl.sha256);
     const vcStartMs = Date.now();
-    const vc = await pakketVoorcontrole(tmpPad, {
+    const vcFn = voorcontroleOverride ?? pakketVoorcontrole;
+    const vc = await vcFn(tmpPad, {
       versie,
       actieveVersie: releaseInfo().versie || undefined,
       actieveCommit: releaseInfo().commit || undefined,
@@ -1291,7 +1423,10 @@ export async function haalGithubReleaseOp(invoer: {
     const vcEndMs = Date.now();
 
     const grant = agentGrant || await eigenaarVoorbereiderGrant(invoer.eigenaarId);
-    const voorbereiderLabel = tekst(`GitHub (${invoer.bron}): ${repo}@${tag}`, 80);
+    const delegatieNiveau: ToegangNiveau = agentGrant?.toegangNiveau ?? 'uploaden';
+    const voorbereiderLabel = agentNaam
+      ? tekst(`${agentNaam} · GitHub (${repo}@${tag})`, 80)
+      : tekst(`GitHub (${invoer.bron}): ${repo}@${tag}`, 80);
     const beschrijving = (vc.meta.samenvatting || String(release.body || '')).slice(0, 8000);
     const commit = vc.meta.commit && /^[0-9a-f]{7,64}$/i.test(vc.meta.commit) ? vc.meta.commit.toLowerCase() : null;
     const targetCommitish = typeof release.target_commitish === 'string' ? release.target_commitish.trim() : '';
@@ -1312,9 +1447,18 @@ export async function haalGithubReleaseOp(invoer: {
       gitBranch: gitMeta.gitBranch,
       taakId: gitMeta.taakId,
       ketenDurenMs,
+      herkomstKanaal: invoer.bron,
+      ...(cleanAgentSlug
+        ? {
+            mcpAgentSlug: cleanAgentSlug,
+            mcpAgentNaam: agentNaam,
+            delegatieNiveau,
+          }
+        : {}),
     };
 
     if (!vc.resultaat.ok) {
+      await sluitAgentOphalenStart(invoer.eigenaarId, ontvangstId, startTagLabel);
       const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout').map((c) => c.id).join(', ').slice(0, 200);
       // Зберігаємо архів у пропозиції зі статусом 'afgebroken' (VOORCONTROLE_MISLUKT), щоб власник міг натиснути «Спробувати знову з останнім завантаженим архівом» без повторного завантаження
       let bewaardVoorstelId: string | null = null;
@@ -1366,11 +1510,16 @@ export async function haalGithubReleaseOp(invoer: {
         bewijsData: { repo, tag, bron: invoer.bron, foutLijst, controles: vc.resultaat.controles.map((c) => ({ id: c.id, niveau: c.niveau })) },
       })).catch(() => undefined);
       const misluktSleutel = bewaardVoorstelId ? `voorstel:${bewaardVoorstelId}` : versie;
-      const misluktLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(misluktSleutel)}`;
+      const misluktLink = bewaardVoorstelId
+        ? `https://admin.tarasevych.com/updates?uitrol=voorstel:${bewaardVoorstelId}`
+        : `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(misluktSleutel)}`;
+      const misluktTitel = agentNaam
+        ? `Агент ${agentNaam}: випуск ${versie} з GitHub не пройшов перевірку / Agent ${agentNaam}: release ${versie} uit GitHub geweigerd`
+        : `Випуск ${versie} з GitHub не пройшов перевірку / Release ${versie} uit GitHub geweigerd`;
       await meld(
         invoer.eigenaarId,
         'uitrol.mislukt',
-        `Випуск ${versie} з GitHub не пройшов перевірку / Release ${versie} uit GitHub geweigerd`,
+        misluktTitel,
         `Випуск ${repo}@${tag} завантажено, але попередня перевірка зупинила його (${foutLijst}). / Release ${repo}@${tag} is opgehaald, maar door de voorcontrole geweigerd (${foutLijst}).`,
         misluktLink,
       ).catch(() => undefined);
@@ -1384,11 +1533,11 @@ export async function haalGithubReleaseOp(invoer: {
             bron: 'uitrol.github.voorcontrole_mislukt',
             soort: 'uitrol.mislukt',
             ernst: 'kritiek',
-            titel: `Випуск ${versie} з GitHub не пройшов перевірку / Release ${versie} uit GitHub geweigerd`,
+            titel: misluktTitel,
             bericht: `Випуск ${repo}@${tag} зупинено перевіркою (${foutLijst}).`,
-            contextLabel: `GitHub · ${repo}`,
+            contextLabel: agentNaam ? `${agentNaam} · GitHub (${repo})` : `GitHub · ${repo}`,
             link: misluktLink,
-            meta: { uitrolSleutel: misluktSleutel, voorstelId: bewaardVoorstelId, versie, repo, tag, foutLijst },
+            meta: { uitrolSleutel: misluktSleutel, voorstelId: bewaardVoorstelId, versie, repo, tag, foutLijst, ...(cleanAgentSlug ? { mcpAgentSlug: cleanAgentSlug, mcpAgentNaam: agentNaam } : {}) },
           },
         ).catch((err) => {
           console.warn('[uitrol-github-ontvangen] slaGebeurtenisOp waarschuwing:', (err as Error).message);
@@ -1451,13 +1600,14 @@ export async function haalGithubReleaseOp(invoer: {
     }
 
     await rename(tmpPad, pakketPad(voorstelId));
+    await sluitAgentOphalenStart(invoer.eigenaarId, ontvangstId, startTagLabel);
     await import('./uitrol-selectief-terugdraaien').then((m) => m.releaseWijzigingVastleggen({
       versie,
       voorstelId,
       commitSha: commit || undefined,
-      herkomstKanaal: 'github',
-      auteur: String(vc.meta.auteur || grant.label || ''),
-      agent: String(vc.meta.agent || ''),
+      herkomstKanaal: invoer.bron === 'mcp' ? 'mcp' : 'github',
+      auteur: String(vc.meta.auteur || agentNaam || grant.label || ''),
+      agent: String(cleanAgentSlug || vc.meta.agent || ''),
       samenvattingUk: beschrijving,
       samenvattingNl: beschrijving,
       status: 'wacht',
@@ -1508,12 +1658,25 @@ export async function haalGithubReleaseOp(invoer: {
     );
     if (!alVerder) {
       const klaarSleutel = `voorstel:${voorstelId}`;
-      const klaarLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(klaarSleutel)}`;
+      const klaarLink = `https://admin.tarasevych.com/updates?uitrol=voorstel:${voorstelId}`;
+      const klaarTitel = agentNaam
+        ? `Агент ${agentNaam} підготував випуск ${versie} — готовий до схвалення / Agent ${agentNaam} heeft release ${versie} voorbereid — klaar voor goedkeuring`
+        : `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`;
+      const klaarBerichtMeld = agentNaam
+        ? delegatieNiveau === 'installeren'
+          ? `Агент ${agentNaam} підготував випуск ${versie} (${repo}@${tag}), перевірку пройдено. Делеговане право встановлення активне — натисніть, щоб підтвердити запуск ключем доступу та спостерігати встановлення наживо. / Agent ${agentNaam} heeft release ${versie} (${repo}@${tag}) voorbereid, voorcontrole geslaagd. Gedelegeerd installatierecht is actief — klik om de start met uw toegangssleutel te bevestigen en de installatie live te volgen.`
+          : `Агент ${agentNaam} підготував випуск ${versie} (${repo}@${tag}). Перевірку пройдено — відкрийте «Оновлення» й схваліть ключем доступу. / Agent ${agentNaam} heeft release ${versie} (${repo}@${tag}) voorbereid. Voorcontrole geslaagd — open «Updates» en keur goed met uw toegangssleutel.`
+        : `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — відкрийте «Оновлення» й схваліть passkey. / ${repo}@${tag} ontvangen (${invoer.bron}). Voorcontrole geslaagd — open «Updates» en keur goed met uw passkey.`;
+      const klaarBerichtEco = agentNaam
+        ? delegatieNiveau === 'installeren'
+          ? `Агент ${agentNaam} підготував випуск ${versie} (${repo}@${tag}). Делеговане право встановлення активне — натисніть, щоб підтвердити запуск ключем доступу та спостерігати встановлення наживо.`
+          : `Агент ${agentNaam} підготував випуск ${versie} (${repo}@${tag}). Перевірку пройдено — очікує схвалення ключем доступу.`
+        : `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — очікує схвалення passkey.`;
       await meld(
         invoer.eigenaarId,
         'uitrol',
-        `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
-        `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — відкрийте «Оновлення» й схваліть passkey. / ${repo}@${tag} ontvangen (${invoer.bron}). Voorcontrole geslaagd — open «Updates» en keur goed met uw passkey.`,
+        klaarTitel,
+        klaarBerichtMeld,
         klaarLink,
       ).catch(() => undefined);
       if (poolUrl('systeem') || poolUrl('app')) {
@@ -1526,11 +1689,20 @@ export async function haalGithubReleaseOp(invoer: {
             bron: 'uitrol.wacht',
             soort: 'uitrol.wacht',
             ernst: 'hoog',
-            titel: `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
-            bericht: `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — очікує схвалення passkey.`,
-            contextLabel: `GitHub · ${repo}`,
+            titel: klaarTitel,
+            bericht: klaarBerichtEco,
+            contextLabel: agentNaam ? `${agentNaam} · GitHub (${repo})` : `GitHub · ${repo}`,
             link: klaarLink,
-            meta: { uitrolSleutel: klaarSleutel, voorstelId, versie, repo, tag, gitBranch: gitMeta.gitBranch, taakId: gitMeta.taakId },
+            meta: {
+              uitrolSleutel: klaarSleutel,
+              voorstelId,
+              versie,
+              repo,
+              tag,
+              gitBranch: gitMeta.gitBranch,
+              taakId: gitMeta.taakId,
+              ...(cleanAgentSlug ? { mcpAgentSlug: cleanAgentSlug, mcpAgentNaam: agentNaam, delegatieNiveau } : {}),
+            },
           },
         ).catch((err) => {
           console.warn('[uitrol-github-ontvangen] slaGebeurtenisOp waarschuwing:', (err as Error).message);
@@ -1637,7 +1809,21 @@ export async function startGithubReleaseAchtergrond(invoer: {
     )).rows[0].id as string;
   }
 
+  const startAgentSlug = invoer.bron === 'mcp' && invoer.agentSlug ? String(invoer.agentSlug).trim().toLowerCase() : '';
+  const startAgentNaam = startAgentSlug ? volledigeAgentNaam(startAgentSlug) : '';
+  if (startAgentNaam) {
+    await meldAgentOphalenStart({
+      eigenaarId: invoer.eigenaarId,
+      ontvangstId,
+      repo,
+      tagLabel: tag || 'latest',
+      agentSlug: startAgentSlug,
+      agentNaam: startAgentNaam,
+    });
+  }
+
   void haalGithubReleaseOp({ ...invoer, repo, tag: tag || undefined, bestaandeOntvangstId: ontvangstId }).catch(async (e) => {
+    await sluitAgentOphalenStart(invoer.eigenaarId, ontvangstId, tag || 'latest');
     const code = e instanceof GithubOntvangstFout ? e.code : 'UITROL_GITHUB_FOUT';
     if (code === 'GITHUB_GEANNULEERD') return;
     await sys().query(
