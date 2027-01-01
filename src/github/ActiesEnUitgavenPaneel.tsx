@@ -404,6 +404,24 @@ export default function ActiesEnUitgavenPaneel({
     }).catch(() => undefined);
   };
 
+  const runs = runsVraag.data?.runs ?? [];
+  const runTakken = useMemo(() => {
+    const verzameling = new Set<string>();
+    for (const r of runs) {
+      if (r.branch) verzameling.add(r.branch);
+    }
+    return Array.from(verzameling);
+  }, [runs]);
+
+  const gefilterdeRuns = useMemo(() => {
+    return runs.filter((r) => {
+      const staat = runStaatSoort(r.status, r.conclusion);
+      if (runStatusFilter !== 'alle' && staat !== runStatusFilter) return false;
+      if (runTakFilter && r.branch !== runTakFilter) return false;
+      return true;
+    });
+  }, [runs, runStatusFilter, runTakFilter]);
+
   if (!repo) {
     return (
       <section className={`gh-card${isMaquette ? ' is-maquette' : ''}`} data-mq-paneel="acties">
@@ -728,28 +746,10 @@ export default function ActiesEnUitgavenPaneel({
   // ПОДАННЯ 2: КОНВЕЄРИ ДІЙ, ЕТАПИ ВИКОНАННЯ ТА ТЕРМІНАЛЬНІ ЖУРНАЛИ (actions)
   // ========================================================================
   const werkstromen = werkstromenVraag.data?.workflows ?? [];
-  const runs = runsVraag.data?.runs ?? [];
   const takken = takkenVraag.data?.branches ?? [];
   const aantalGeslaagd = runs.filter((r) => r.conclusion === 'success').length;
   const aantalBezig = runs.filter((r) => r.status !== 'completed').length;
   const aantalMislukt = runs.filter((r) => r.conclusion === 'failure').length;
-
-  const runTakken = useMemo(() => {
-    const verzameling = new Set<string>();
-    for (const r of runs) {
-      if (r.branch) verzameling.add(r.branch);
-    }
-    return Array.from(verzameling);
-  }, [runs]);
-
-  const gefilterdeRuns = useMemo(() => {
-    return runs.filter((r) => {
-      const staat = runStaatSoort(r.status, r.conclusion);
-      if (runStatusFilter !== 'alle' && staat !== runStatusFilter) return false;
-      if (runTakFilter && r.branch !== runTakFilter) return false;
-      return true;
-    });
-  }, [runs, runStatusFilter, runTakFilter]);
 
   const renderLogboekInhoud = (runId: number) => {
     if (logVraag.fout) return <GhMelding soort="error">{logVraag.fout}</GhMelding>;

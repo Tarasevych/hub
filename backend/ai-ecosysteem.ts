@@ -37,7 +37,7 @@ import {
   type UitbreidingSoort,
 } from '../shared/ai-ecosysteem';
 
-const DIENSTEN = ['ai', 'mcp', 'api', 'hub'] as const;
+const DIENSTEN = ['ai', 'mcp', 'api', 'hub', 'admin'] as const;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function ecosysteemLade(userId: string, body: unknown): Promise<Lade> {

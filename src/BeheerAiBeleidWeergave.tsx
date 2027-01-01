@@ -387,6 +387,11 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alleAgenten, cijfers, q, capTreffers, filter, groepFilter, sorteer, rijen, data?.verbindingen, data?.activiteit]);
 
+  const inWachtrijToegevoegd = useMemo(
+    () => new Set(wachtrij.flatMap((w) => (w.op.op === 'agent_add' ? [w.op.agent] : []))),
+    [wachtrij],
+  );
+
   // Standaard de agent die het laatst iets deed (meestal de AI die u net verbond), niet de eerste in alfabetische volgorde.
   useEffect(() => {
     if (agent || !alleAgenten.length) return;
@@ -545,10 +550,6 @@ export default function AdminAiBeleidView({ lang, sourceOrigin, tabContext, alle
   const bulkWaarNl = bulkGroep ? `${groepNl(bulkGroep)} (${bulkCaps.length})` : `alle mogelijkheden (${bulkCaps.length})`;
   const bulkWaarTekst = tr(lang, bulkWaarUk, bulkWaarNl);
   const verbindingenTekst = (v: Verbinding) => `${v.naam} · ${v.soort === 'oauth' ? 'OAuth' : v.soort === 'token' ? tr(lang, 'токен', 'token') : tr(lang, 'чат сайту', 'chat van de site')}${v.laatst ? ` · ${sindsTekst(lang, v.laatst, nu)}` : ''}`;
-  const inWachtrijToegevoegd = useMemo(
-    () => new Set(wachtrij.flatMap((w) => (w.op.op === 'agent_add' ? [w.op.agent] : []))),
-    [wachtrij],
-  );
   const presets = PRESET_AGENTEN.filter((p) => !b.agents[p.id] && !inWachtrijToegevoegd.has(p.id));
 
   const voegToe = (id: string, naam: string, modus: BeginModus) => {

@@ -55,7 +55,7 @@ import {
   type GeheugenStatus,
 } from '../shared/geheugen-stroom';
 
-const DIENSTEN = ['ai', 'mcp', 'hub', 'api', 'mail', 'cloud', 'github', 'huis'] as const;
+const DIENSTEN = ['ai', 'mcp', 'hub', 'admin', 'api', 'mail', 'cloud', 'github', 'huis'] as const;
 const sys = () => getPool('systeem');
 
 const geheugenAad = (userId: string, ruimte: string, sleutel: string) =>

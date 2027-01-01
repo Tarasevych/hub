@@ -104,7 +104,7 @@ export const CHATGPT_GEAVANCEERD_URL = 'https://chatgpt.com/#settings/Connectors
 export const COPILOT_STUDIO_URL = 'https://copilotstudio.microsoft.com';
 
 const PLAK = (naam: string): Tweetalig => [`Вставте адресу конектора (вона скопійована кнопкою вище) у ${naam}.`, `Plak het connectoradres (de knop hierboven kopieert het) in ${naam}.`];
-const DOZVIL: Tweetalig = ['Клієнт відкриє цей сайт у вікні «Дозволити»: ви вже ввійшли — перевірте дозволи й натисніть «Дозволити». Жодного client id чи токена вводити не треба: сайт реєструє клієнта сам.', 'De client opent deze site in het venster «Toestaan»: u bent al aangemeld — controleer de rechten en klik «Toestaan». Geen client-id of token nodig: de site registreert de client zelf.'];
+const DOZVIL: Tweetalig = ['Клієнт відкриє цей сайт у вікні «Дозволити»: ви вже ввійшли — перевірте дозволи й натисніть «Дозволити». Жодного client id чи маркера доступу вводити не треба: сайт реєструє клієнта сам.', 'De client opent deze site in het venster «Toestaan»: u bent al aangemeld — controleer de rechten en klik «Toestaan». Geen client-id of toegangssleutel nodig: de site registreert de client zelf.'];
 const KLAAR: Tweetalig = ['Готово: підключення з’явиться вгорі цієї сторінки зі станом і датою; відкликати можна будь-коли.', 'Klaar: de koppeling verschijnt bovenaan deze pagina met stand en datum; intrekken kan altijd.'];
 
 /** KOPPELAAR-CURSOR-001: welke vlaggen het recept kent. Zonder opties (of met de vlag uit) blijft elk recept zoals in de vorige uitgave. */
@@ -251,7 +251,7 @@ export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
         ['Якщо у вашій версії Grok є поле «Custom MCP server / Add connector» — вставте адресу вище; клієнт сам пройде вхід OAuth.', 'Heeft uw versie van Grok een veld «Custom MCP server / Add connector» — plak dan het adres hierboven; de client doorloopt zelf de OAuth-aanmelding.'],
         DOZVIL, KLAAR,
       ],
-      grens: ['Чесно: у споживчому Grok (grok.com, застосунок X) станом на жовтень 2026 немає поля для власного MCP-сервера з OAuth — тут нема кнопки «відкрити Grok», бо вона нічого б не підключила. Якщо клієнт на моделі Grok приймає лише заголовок Authorization, випустіть токен у розділі «Токени» нижче.', 'Eerlijk: consumenten-Grok (grok.com, de X-app) heeft in oktober 2026 geen veld voor een eigen MCP-server met OAuth — er staat hier geen knop «Grok openen», want die zou niets koppelen. Neemt een client op een Grok-model alleen een Authorization-kop aan, geef dan hieronder bij «Tokens» een token uit.'],
+      grens: ['Чесно: у споживчому Grok (grok.com, застосунок X) станом на жовтень 2026 немає поля для власного MCP-сервера з OAuth — тут нема кнопки «відкрити Grok», бо вона нічого б не підключила. Якщо клієнт на моделі Grok приймає лише заголовок Authorization, створіть ключ доступу в розділі «Ключі доступу» нижче.', 'Eerlijk: consumenten-Grok (grok.com, de X-app) heeft in oktober 2026 geen veld voor een eigen MCP-server met OAuth — er staat hier geen knop «Grok openen», want die zou niets koppelen. Neemt een client op een Grok-model alleen een Authorization-kop aan, maak dan hieronder bij «Toegangssleutels» een toegangssleutel aan.'],
     };
     case 'antigravity': return {
       slug, serverNaam: SERVER_NAAM,
@@ -290,12 +290,12 @@ export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
     case 'autoclaw': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду мосту AutoClaw', 'Opdracht voor AutoClaw-brug kopiëren'], kopieer: `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${url}`, uitleg: ['Настільний застосунок або термінал AutoClaw (Z.ai / GLM-5.3-flashX-Legal): одна команда вмикає двосторонній міст та правничу перевірку джерел.', 'Desktop-app of terminal van AutoClaw (Z.ai / GLM-5.3-flashX-Legal): één opdracht activeert de tweerichtingsbrug en juridische broncontrole.'] },
-        { soort: 'config', label: ['Скопіювати mcp.json для AutoClaw', 'mcp.json voor AutoClaw kopiëren'], kopieer: mcpJsonConfig(slug), uitleg: ['Налаштування MCP у AutoClaw Desktop: підключення за власною адресою /autoclaw із автовиявленням OAuth (RFC 9728).', 'MCP-instellingen in AutoClaw Desktop: koppeling op het eigen adres /autoclaw met automatische OAuth-ontdekking (RFC 9728).'] },
+        { soort: 'opdracht', label: ['Скопіювати команду мосту AutoClaw', 'Opdracht voor AutoClaw-brug kopiëren'], kopieer: `node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url ${url}`, uitleg: ['Термінал у корені сховища Mijn Ruimte (або встановленого модуля mijn-ruimte): одна команда налаштовує двосторонній міст AutoClaw (Z.ai / GLM-5.3-flashX-Legal) та правничу перевірку джерел.', 'Terminal in de wortel van de Mijn Ruimte-opslagplaats (of de geïnstalleerde module mijn-ruimte): één opdracht stelt de tweerichtingsbrug van AutoClaw (Z.ai / GLM-5.3-flashX-Legal) en juridische broncontrole in.'] },
+        { soort: 'config', label: ['Скопіювати mcp.json для AutoClaw', 'mcp.json voor AutoClaw kopiëren'], kopieer: mcpJsonConfig(slug), uitleg: ['Налаштування MCP у настільному застосунку AutoClaw: підключення за власною адресою /autoclaw із автовиявленням OAuth 2.1 (RFC 9728).', 'MCP-instellingen in de AutoClaw-bureaubladtoepassing: koppeling op het eigen adres /autoclaw met automatische OAuth 2.1-ontdekking (RFC 9728).'] },
       ],
       stappen: [
-        [`У настільному застосунку AutoClaw (https://autoclaw.z.ai/) відкрийте налаштування MCP або виконайте скопійовану команду з адресою ${url}.`, `Open in de AutoClaw-desktopapp (https://autoclaw.z.ai/) de MCP-instellingen of voer de gekopieerde opdracht met het adres ${url} uit.`],
-        ['Оберіть модель GLM-5.3-flashX-Legal (для правничої практики й дослівної перевірки договорів) або основну модель GLM для багатоагентної координації.', 'Kies het model GLM-5.3-flashX-Legal (voor de juridische praktijk en letterlijke contractcontrole) of het algemene GLM-model voor multi-agent-coördinatie.'],
+        [`У настільному застосунку AutoClaw (https://autoclaw.z.ai/) відкрийте налаштування MCP або виконайте скопійовану команду з адресою ${url}.`, `Open in de AutoClaw-bureaubladtoepassing (https://autoclaw.z.ai/) de MCP-instellingen of voer de gekopieerde opdracht met het adres ${url} uit.`],
+        ['Оберіть модель GLM-5.3-flashX-Legal (для правничої практики й дослівної перевірки договорів) або основну модель GLM для багатоагентної координації.', 'Kies het model GLM-5.3-flashX-Legal (voor de juridische praktijk en letterlijke contractcontrole) of het algemene GLM-model voor samenwerking tussen meerdere agenten.'],
         DOZVIL, KLAAR,
       ],
     };
@@ -317,7 +317,7 @@ export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
       ],
       stappen: [
         [`У панелі Cline відкрийте MCP Servers → Configure → Configure MCP Servers → додайте блок у cline_mcp_settings.json (адреса ${url}).`, `Open in het Cline-paneel MCP Servers → Configure → Configure MCP Servers → voeg het blok toe in cline_mcp_settings.json (adres ${url}).`],
-        ['Збережіть файл і підтвердьте підключення через OAuth або вкажіть резервний токен у заголовку Authorization, якщо розширення працює в автономному середовищі.', 'Bewaar het bestand en bevestig via OAuth of gebruik een reservetoken in de Authorization-kop als de extensie zonder browser draait.'],
+        ['Збережіть файл і підтвердьте підключення через OAuth 2.1 або вкажіть резервний ключ доступу в заголовку Authorization, якщо розширення працює в автономному середовищі.', 'Bewaar het bestand en bevestig via OAuth 2.1 of gebruik een reservetoegangssleutel in de Authorization-kop als de extensie zonder bladeraar draait.'],
         DOZVIL, KLAAR,
       ],
     };

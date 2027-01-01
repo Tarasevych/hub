@@ -9,6 +9,7 @@ import {
   Clock,
   ExternalLink,
   Fingerprint,
+  Info,
   Pause,
   Play,
   RefreshCw,
@@ -629,12 +630,12 @@ export default function AgentDetailCentraal({
                   <strong>{tr('Що підтримує цей клієнт ШІ', 'Wat deze AI-klant ondersteunt')}</strong>
                   <p className='acs-agent-uitleg'>{uk ? dossier.basis.klantProfiel.watKanUk : dossier.basis.klantProfiel.watKanNl}</p>
                 </div>
-                <div className='acs-melding acs-melding-warn' style={{ gridColumn: '1 / -1' }}>
-                  <ShieldAlert size={16} aria-hidden='true' />
-                  <div>
-                    <strong>{tr('Обмеження виробника та ручні кроки:', 'Beperkingen van de aanbieder:')} </strong>
-                    <span>{uk ? dossier.basis.klantProfiel.beperkingUk : dossier.basis.klantProfiel.beperkingNl}</span>
-                  </div>
+                <div className='acs-rij' data-agent-koppelingskenmerken={slug} style={{ gridColumn: '1 / -1' }}>
+                  <strong className='acs-rij-titel'>
+                    <Info size={16} aria-hidden='true' />
+                    <span>{tr('Особливості підключення клієнта та керування правами', 'Koppelingskenmerken en rechtenbeheer')}</span>
+                  </strong>
+                  <p className='acs-agent-uitleg'>{uk ? dossier.basis.klantProfiel.beperkingUk : dossier.basis.klantProfiel.beperkingNl}</p>
                 </div>
               </div>
             ) : null}

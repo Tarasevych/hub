@@ -3,7 +3,7 @@
  * Client-aanroepen voor de ecosysteem-werkstromenbouwer.
  */
 import { api } from '../platform/client';
-import { ecosystemTabContext } from '../tab-context';
+import { ecosysteemSessieLichaam } from './sessie-context';
 import type { EcosysteemRuimte } from '../../shared/ecosysteem-uri';
 import type {
   WerkstroomDefinitie,
@@ -11,11 +11,7 @@ import type {
   WerkstroomSimulatieUitkomst,
 } from '../../shared/werkstromen-model';
 
-const sessieBasis = () => ({
-  service: 'ai',
-  tabContext: ecosystemTabContext(),
-  sourceOrigin: typeof location !== 'undefined' ? location.origin : '',
-});
+const sessieBasis = () => ecosysteemSessieLichaam('ai');
 
 export interface WerkstromenOverzichtAntwoord {
   ok: boolean;

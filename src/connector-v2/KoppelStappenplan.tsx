@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, KeyRound, LogIn, ShieldCheck, ShieldQuestion, TriangleAlert, UserRound, Wrench } from 'lucide-react';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
+import { huidigeHostDienst } from '../ai-ecosysteem/sessie-context';
 import { Venster, vensterBeheer } from '../platform/vensters';
 import { bevestigToegang } from '../platform/stap-op';
 import { startPrimaryRedirectLogin } from '../aanmeld-omleiding';
@@ -43,7 +44,7 @@ export type V2ConsentInfo = {
   };
 };
 type Stap = 'bevestigen' | 'beveiliging' | 'account' | 'ruimte' | 'rechten';
-const body = () => ({ service: 'mcp', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+const body = () => ({ service: huidigeHostDienst('mcp'), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 
 export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: string; info: V2ConsentInfo; onKlaar: () => void }) {
   const uk = tr('uk', 'nl') === 'uk';
@@ -102,13 +103,13 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
 
   const bevestigNu = async () => {
     setMelding('');
-    const uit = await bevestigToegang({ service: 'mcp', tabContext: ecosystemTabContext(), post: (u, d) => api.post(u, d), sterk: true });
+    const uit = await bevestigToegang({ service: huidigeHostDienst('mcp'), tabContext: ecosystemTabContext(), post: (u, d) => api.post(u, d), sterk: true });
     if (uit.ok) { setBevestigd(true); volgende(); } else setMelding(tr('Підтвердження не завершено.', 'Bevestiging niet afgerond.'));
   };
   const anderAccount = () => {
     if (pauze.actief) return;
     setMelding('');
-    void startPrimaryRedirectLogin({ service: 'mcp', tabContext: ecosystemTabContext(), sourceOrigin: location.origin, locale: uk ? 'uk' : 'nl', intent: 'replace-tab' }).catch((e: unknown) => {
+    void startPrimaryRedirectLogin({ service: huidigeHostDienst('mcp'), tabContext: ecosystemTabContext(), sourceOrigin: location.origin, locale: uk ? 'uk' : 'nl', intent: 'replace-tab' }).catch((e: unknown) => {
       const p = pauze.vangPauze(e);
       if (!p.isPauze) setMelding(aanmeldStartFoutTekst(e, uk ? 'uk' : 'nl'));
     });

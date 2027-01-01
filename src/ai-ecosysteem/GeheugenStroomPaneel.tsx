@@ -26,9 +26,15 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api } from '../platform/client';
-import { ecosystemTabContext } from '../tab-context';
+import { CANONICAL_AUTH_CHANGE } from '../canoniek-gebeurtenissen';
+import { RUIMTE_WISSEL_GEBEURTENIS } from '../tech/ruimtes/ruimte-signaal';
 import { foutCode } from '../agenten/fouten';
 import { canonicalNavigationUrl, routeLang } from '../canoniek-navigatie';
+import {
+  ecosysteemSessieLichaam,
+  isEcosysteemSessieOnbevestigd,
+  leesbareEcosysteemSessieFout,
+} from './sessie-context';
 import {
   GEHEUGEN_ACTIE_META,
   GEHEUGEN_DIENST_LABELS,
@@ -86,9 +92,11 @@ type Props = {
   actieveWerkruimteId?: string;
 };
 
-const ctx = () => ({ service: 'ai', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+const ctx = () => ecosysteemSessieLichaam('ai');
 
 function geheugenFoutTekst(e: unknown, tr: Tr): string {
+  const sessieFout = leesbareEcosysteemSessieFout(e, tr);
+  if (sessieFout) return sessieFout;
   const { code } = foutCode(e);
   if (code === GEHEUGEN_FOUTEN.geheimGeweigerd) {
     return tr(
@@ -164,6 +172,11 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
   }, [actieveWerkruimteId]);
 
   const laadOverzicht = useCallback(async (customVraag?: string) => {
+    if (isEcosysteemSessieOnbevestigd('ai')) {
+      setLaden(false);
+      setFout('');
+      return;
+    }
     setLaden(true);
     setFout('');
     try {
@@ -186,6 +199,19 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
 
   useEffect(() => {
     void laadOverzicht();
+  }, [laadOverzicht]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const herlaad = () => {
+      void laadOverzicht();
+    };
+    window.addEventListener(CANONICAL_AUTH_CHANGE, herlaad);
+    window.addEventListener(RUIMTE_WISSEL_GEBEURTENIS, herlaad);
+    return () => {
+      window.removeEventListener(CANONICAL_AUTH_CHANGE, herlaad);
+      window.removeEventListener(RUIMTE_WISSEL_GEBEURTENIS, herlaad);
+    };
   }, [laadOverzicht]);
 
   const knopenMap = useMemo(() => {

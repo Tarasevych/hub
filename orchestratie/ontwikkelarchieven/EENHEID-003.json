@@ -3,8 +3,8 @@
   "taakId": "EENHEID-003",
   "datum": "2027-01-01",
   "taal": "uk",
-  "titel": "EENHEID-003 · П’ятикроковий провідник готовності агента, повна двомовна локалізація інструментів оновлення MCP та довідник навичок і модулів, компактні канонічні імена <= 36 символів для Google Antigravity Desktop, авторство Google Antigravity та живий супровід усіх етапів встановлення",
-  "opdracht": "Поверх живої встановленої версії 20270101-144500 (98babfbfee6682e5b7d7222f77c7a2fc64b27eb9) втілити цільові інженерні блоки без жодної зміни виконуваних скриптів root у deploy/ чи залежностей package.json: (А) замінити суху картку перевірки дозволів у вкладці 3. Стан (AgentDetailCentraal.tsx) на двомовний п’ятикроковий Провідник готовності агента з прямими кнопками дії в один дотик для всіх 5 ланок доступу та активних перешкод diagnose.blokkades і додати компактну смугу активних перешкод у вкладці 6. Дозволи (ConnectorsTab.tsx); (Б) перекласти заголовки й описи всіх 5 інструментів UITROL_TOOLS у backend/uitrol-goedkeuring.ts на чисту двомовну форму uk/nl без англійських рядків, забезпечити локалізовані українські чи нідерландські назви й описи інструментів у вкладці 5. Інструменти (dossier.zichtbareTools) і додати розгортаний двомовний довідник про різницю між навичками (SKILL.md) та модулями розширення (plugin) у VaardighedenBeheer.tsx; (В) передавати особу активного агента крізь callSite для TOEGESTANE_ROUTES, прив’язувати дозвіл agentGrant, канонічне ім’я Google Antigravity та офіційну марку із єдиного реєстру src/merk до оновлень із GitHub і спливних сповіщеннях, розширити voorstelStatus блоком живого супроводу liveBegeleiding (жива версія, завантаження з GitHub, поточний етап, відсоток і останні 25 очищених рядків журналу встановлення), а також видавати на кінцевій точці /antigravity компактні канонічні імена інструментів <= 34 символи (antigravityKorteNaam) і зовнішніх інструментів <= 36 символів (externeToolNaam(..., 36)) зі повною зворотною сумісністю з 64-символьними назвами.",
+  "titel": "EENHEID-003 · П’ятикроковий провідник готовності агента, двомовність інструментів оновлення MCP і довідник навичок та модулів, компактні імена <= 36 символів для Google Antigravity Desktop, іменний живий супровід встановлення та усунення трьох живих вад інтерфейсу й сеансів",
+  "opdracht": "Поверх живої встановленої версії 20270101-144500 (98babfbfee6682e5b7d7222f77c7a2fc64b27eb9) без жодної зміни виконуваних скриптів root у deploy/ чи залежностей package.json виконати консолідований випуск 20270101-172500: (А) замінити суху картку перевірки дозволів у вкладці 3. Стан (AgentDetailCentraal.tsx) на двомовний п’ятикроковий Провідник готовності агента з прямими кнопками дії в один дотик для всіх 5 ланок доступу та активних перешкод diagnose.blokkades і додати компактну смугу активних перешкод у вкладці 6. Дозволи (ConnectorsTab.tsx); (Б) перекласти заголовки й описи всіх 5 інструментів UITROL_TOOLS у backend/uitrol-goedkeuring.ts на чисту двомовну форму uk/nl без англійських рядків, забезпечити локалізовані українські чи нідерландські назви й описи інструментів у вкладці 5. Інструменти (dossier.zichtbareTools) і додати розгортаний двомовний довідник про різницю між навичками (SKILL.md) та модулями розширення (plugin) у VaardighedenBeheer.tsx; (В) передавати особу активного агента крізь callSite для TOEGESTANE_ROUTES, прив’язувати дозвіл agentGrant, канонічне ім’я Google Antigravity та офіційну марку із єдиного реєстру src/merk до оновлень із GitHub і спливних сповіщень, розширити voorstelStatus блоком живого супроводу liveBegeleiding і видавати на кінцевій точці /antigravity компактні канонічні імена інструментів <= 34 символи (antigravityKorteNaam) та зовнішніх інструментів <= 36 символів (externeToolNaam(..., 36)) зі повною зворотною сумісністю; (Г) усунути три виявлені власником живі вади: збій порядку хуків React #310 після ранніх return у BeheerAiBeleidWeergave.tsx (та ще 3 компонентах src/**/*.tsx), відмову сеансу OWNER_API_SESSION_REQUIRED у панелях пам’яті на mcp.tarasevych.com/agenten#geheugen через жорстко зашиту службу 'ai', а також застаріле оманливе попередження про обмеження виробника на картці #agent/antigravity.",
   "herkomst": {
     "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
     "agent": "antigravity",
@@ -13,8 +13,8 @@
     "tak": "fix/eenheid-003-20270101-151500",
     "basisCommit": "98babfbfee6682e5b7d7222f77c7a2fc64b27eb9",
     "basisVersie": "20270101-144500",
-    "geinstalleerdeBasis": "98babfbfee6682e5b7d7222f77c7a2fc64b27eb9",
-    "geinstalleerdeVersie": "20270101-144500",
+    "geinstalleerdeBasis": "61c52a01b56b6eb6359b103c057fb45858226e20",
+    "geinstalleerdeVersie": "20270101-165000",
     "regelsVersie": "2.0.1",
     "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
   },
@@ -32,75 +32,75 @@
       "resultaat": "Перекладено назви й описи всіх 5 інструментів UITROL_TOOLS з англійської на чисту двомовну форму Українська / Nederlands за Абсолютним мовним законом; додано передавання поточної мови інтерфейсу у запит досьє та функцію lokaliseerZichtbareToolVoorDossier (без порушення дротяного контракту EXTERN_ONBETROUWBAAR у v2Lijst); додано розгортаний двомовний пояснювальний блок про різницю між SKILL.md, модулем розширення plugin (assets/logo.svg, навички, правила, MCP) та єдиним модулем mijn-ruimte з 16 канонічними навичками і розподільником /mr та starten_context."
     },
     {
-      "stap": "4) Втілення Блоку В: авторство ШІ-агента під час оновлень, офіційний знак із src/merk та живий супровід liveBegeleiding (backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, src/uitrol/*).",
-      "resultaat": "Виправлено передавання особи активного агента з контексту MCP крізь callSite для TOEGESTANE_ROUTES без послаблення NAMENS_ROUTES; забезпечено пошук дозволу agentGrant за agent та технічними OAuth-підключеннями, формування voorbereiderLabel з іменем Google Antigravity, збереження mcpAgentSlug / mcpAgentNaam / delegatieNiveau у pakket_meta, іменні двомовні сповіщення за MELDINGEN-REGISTER-001, відображення офіційної марки з єдиного реєстру src/merk на картках випусків і в черзі схвалення та блок liveBegeleiding з останніми 25 очищеними рядками журналу встановлення у voorstelStatus."
+      "stap": "4) Втілення Блоку В та компактних імен <= 36 символів для Google Antigravity Desktop (backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, backend/uitrol-goedkeuring.ts, src/uitrol/*, shared/connector-v2/namen.ts, shared/mcp-klant-model.ts).",
+      "resultaat": "Виправлено передавання особи активного агента з контексту MCP крізь callSite для TOEGESTANE_ROUTES без послаблення NAMENS_ROUTES; забезпечено прив’язку дозволу agentGrant, формування voorbereiderLabel з іменем Google Antigravity, збереження mcpAgentSlug / mcpAgentNaam / delegatieNiveau у pakket_meta, іменні двомовні сповіщення за MELDINGEN-REGISTER-001, відображення офіційної марки з єдиного реєстру src/merk, блок liveBegeleiding з останніми 25 очищеними рядками журналу встановлення у voorstelStatus та компактні канонічні імена antigravityKorteNaam (<= 34 символи) і externeToolNaam(..., 36) (<= 36 символів) зі 100% зворотною сумісністю з 64-символьними назвами."
     },
     {
-      "stap": "5) Впровадження компактних канонічних імен <= 36 символів для Google Antigravity Desktop (shared/connector-v2/namen.ts, shared/mcp-klant-model.ts, backend/connector-v2.ts, backend/connectors-hulpmiddelen.ts, backend/mcp-start-context.ts).",
-      "resultaat": "Додано детерміновану безколізійну функцію antigravityKorteNaam(o) (<= 34 символи для всіх 281 активних опцій V2_OPTIES) та компактну межу externeToolNaam(id, naam, 36) (<= 36 символів для зовнішніх серверів MCP), щоб сума з ServerName mijn-ruimte_mijn-ruimte_ (24 символи) ніколи не перевищувала 60-символьну стелю Google Antigravity Desktop, зі збереженням 100% зворотної сумісності в ontleed і tools/call для як нових коротких, так і старих 64-символьних назв."
+      "stap": "5) Усунення трьох живих вад перед встановленням (BeheerAiBeleidWeergave.tsx + AST-перевірка 702 .tsx, src/ai-ecosysteem/sessie-context.ts + DIENSTEN, shared/agenten-systeem-model.ts + AgentDetailCentraal.tsx + verbind-recepten.ts).",
+      "resultaat": "Перенесено виклик useMemo (inWachtrijToegevoegd) вище всіх ранніх return у BeheerAiBeleidWeergave.tsx та усунено виклики хуків після ранніх return у MeldingInstellingenVenster.tsx, ActiesEnUitgavenPaneel.tsx і MailGroepLezerInhoud.tsx (0 порушень по всіх 702 файлах src/**/*.tsx); впроваджено єдиний модуль src/ai-ecosysteem/sessie-context.ts (huidigeHostDienst, ecosysteemSessieLichaam, префіксна перевірка anon:*, двомовне пояснення замість сирого OWNER_API_SESSION_REQUIRED) у всіх 5 файлах src/ai-ecosysteem/* та розширено серверні переліки DIENSTEN для піддоменів ai, mcp, hub, admin; оновлено профіль AGENT_KLANT_PROFIELEN.antigravity, замінено жовту тривогу про обмеження виробника в AgentDetailCentraal.tsx на спокійний інформаційний блок і очищено рецепти в verbind-recepten.ts за Абсолютним мовним законом."
     },
     {
-      "stap": "6) Повний цикл модульних та інтеграційних випробувань на прихованій PostgreSQL 18.6, оновлення каталогу пошуку, перевірка типів і виробниче складання.",
-      "resultaat": "Пройдено 20/20 перевірок нового набору eenheid-003-gereedheid-taal-begeleiding.test.ts (включно з живою PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY і 0 залишкових процесів postgres.exe), 18 пов’язаних регресійних наборів на PostgreSQL 18.6, каталог пошуку (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок, typecheck:server, tsc --noEmit та повне виробниче складання npm run build."
+      "stap": "6) Повний цикл модульних та інтеграційних випробувань на прихованій PostgreSQL 18.6, оновлення каталогу пошуку, перевірка типів і виробниче складання випуску 20270101-172500.",
+      "resultaat": "Пройдено 26/26 перевірок цільового набору eenheid-003-gereedheid-taal-begeleiding.test.ts та 25 пов’язаних регресійних наборів (1229/1229 перевірок, разом 1255/1255) на прихованій PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY і 0 залишкових процесів postgres.exe, каталог пошуку (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок, typecheck:server та повне виробниче складання npm run build."
     }
   ],
   "keuzes": [
     {
-      "besluit": "Передавати в callSite для TOEGESTANE_ROUTES об’єкт { namensId: '', agent: wie.agent }, залишаючи namensId порожнім і не додаючи його до запису WeakMap gedelegeerd.",
-      "reden": "Дозволяє маршруту POST /api/owner/uitrol/github/ophalen точно читати gedelegeerdeSessie(event)?.agent для прив’язки авторства й дозволу агента, але ніколи не вмикає підвищені права NAMENS_ROUTES без справжньої сесії власника, підтвердженої ключем доступу."
+      "besluit": "Перенести всі хуки React вище умовних return у BeheerAiBeleidWeergave.tsx та ще трьох компонентах і закріпити автоматичний AST-сторож по всіх 702 файлах src/**/*.tsx у наборі eenheid-003.",
+      "reden": "Гарантує стабільну кількість хуків між першим відмальовуванням (data === null) та завантаженим станом політики й назавжди унеможливлює аварію React #310 на сторінці admin.tarasevych.com/ai та в інших розділах."
+    },
+    {
+      "besluit": "Визначати активну службу піддомену для всіх панелей ai-ecosysteem і керування агентами через єдину функцію huidigeHostDienst() із префіксною перевіркою неавтентифікованого стану (anon / anon:*) та підпискою на CANONICAL_AUTH_CHANGE і RUIMTE_WISSEL_GEBEURTENIS.",
+      "reden": "Серверна перевірка ownerRequireSession вимагає точного збігу body.service із поточним піддоменом (mcp на mcp.tarasevych.com, ai на ai.tarasevych.com, hub на hub.tarasevych.com, admin на admin.tarasevych.com), а префіксна перевірка не запускає запити /api/owner/* до підтвердженого сеансу."
     },
     {
       "besluit": "Видавати в tools/list на /antigravity компактні імена antigravityKorteNaam (<= 34 символи) та externeToolNaam(..., 36) (<= 36 символів), водночас приймаючи в ontleed і tools/call і коротку, і повну 64-символьну форму.",
       "reden": "Google Antigravity Desktop обмежує внутрішній ідентифікатор (ServerName + '_' + ToolName) 60 символами (при ServerName = mijn-ruimte_mijn-ruimte залишається 36 символів на ToolName); компактна форма зберігає всі 281 внутрішній та всі зовнішні інструменти в локальному сховищі схем клієнта без зламу жодних наявних сценаріїв чи інших 14 агентів."
     },
     {
-      "besluit": "Локалізувати зовнішні інструменти extern_* для людського інтерфейсу вкладки 5. Інструменти окремою функцією lokaliseerZichtbareToolVoorDossier у leesAgentVolledigDossier, залишаючи маркування EXTERN_ONBETROUWBAAR у v2Lijst на дроті MCP незмінним.",
-      "reden": "Користувач на сайті бачить чисті зрозумілі назви й описи вибраною мовою (uk або nl) без сирого англійського тексту, тоді як модель ШІ в tools/list і надалі отримує суворе захисне попередження про недовірені дані зовнішнього сервера."
-    },
-    {
-      "besluit": "Оформити випуск за винятком zonderVlag { reden: 'herstel' } без жодної зміни файлів у deploy/, package.json чи міграцій бази даних.",
-      "reden": "Зміни усувають живі прогалини готовності агентів, англомовних описів інструментів оновлення, відсікання довгих імен у клієнті Antigravity та безособового супроводу вже активних контурів /agenten і /updates поверх схеми бази даних 20270101-144500 із нульовим рівнем червоних прапорців SEC-PAKKET-001."
+      "besluit": "Передавати в callSite для TOEGESTANE_ROUTES об’єкт { namensId: '', agent: wie.agent }, залишаючи namensId порожнім, і оформити випуск за винятком zonderVlag { reden: 'herstel' } без жодної зміни файлів у deploy/ чи package.json.",
+      "reden": "Дозволяє маршруту POST /api/owner/uitrol/github/ophalen точно прив’язувати авторство й дозвіл агента без увімкнення підвищених прав NAMENS_ROUTES і забезпечує нульовий рівень червоних прапорців SEC-PAKKET-001."
     }
   ],
   "wijzigingen": [
     {
       "soort": "gewijzigd",
-      "pad": "shared/connector-v2/namen.ts, shared/mcp-klant-model.ts, backend/connector-v2.ts, backend/connectors-hulpmiddelen.ts, backend/mcp-start-context.ts",
-      "omschrijving": "Компактні канонічні імена <= 34 символи (antigravityKorteNaam) для всіх 281 активних опцій V2_OPTIES і компактні зовнішні імена <= 36 символів (externeToolNaam(..., 36)) для кінцевої точки /antigravity з безпомилковим розпізнаванням короткої, _gebruiker та повної 64-символьної форми."
-    },
-    {
-      "soort": "gewijzigd",
-      "pad": "src/agenten/centraal/AgentDetailCentraal.tsx, src/connector-v2/ConnectorsTab.tsx",
-      "omschrijving": "П’ятикроковий двомовний Провідник готовності агента у вкладці 3. Стан із прямими діями в один дотик для всіх 5 ланок та всіх видів перешкод diagnose.blokkades зі збереженням data-agent-zichtbaar-echt і data-agent-diagnose, передавання мови у запит досьє та компактна смуга активних перешкод із кнопками усунення у вкладці 6. Дозволи."
-    },
-    {
-      "soort": "gewijzigd",
-      "pad": "backend/uitrol-goedkeuring.ts, backend/agenten-systeem.ts, src/agenten/VaardighedenBeheer.tsx",
-      "omschrijving": "Повна двомовна (uk/nl) локалізація всіх 5 інструментів UITROL_TOOLS за Абсолютним мовним законом, локалізація dossier.zichtbareTools відповідно до вибраної мови інтерфейсу та розгортаний довідник про різницю між навичками (SKILL.md), модулями розширення (plugin) і єдиним модулем mijn-ruimte."
-    },
-    {
-      "soort": "gewijzigd",
-      "pad": "backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, src/uitrol/typen.ts, src/uitrol/Goedkeuring.tsx, src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx, src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts, shared/zoek-ui-knoppen.generated.ts",
-      "omschrijving": "Передавання особи агента крізь callSite, прив’язка дозволу agentGrant, імені Google Antigravity та офіційного знака з єдиного реєстру src/merk до пропозицій оновлення й сповіщень, розширення voorstelStatus блоком живого супроводу liveBegeleiding із 25 очищеними рядками журналу та оновлення каталогу пошуку інтерфейсу."
+      "pad": "src/BeheerAiBeleidWeergave.tsx, src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx, src/github/ActiesEnUitgavenPaneel.tsx, src/mail/MailGroepLezerInhoud.tsx",
+      "omschrijving": "Усунення викликів хуків React після ранніх умовних return (зокрема помилки React #310 на admin.tarasevych.com/ai під час переходу data: null -> data.staat === 'geldig') із повною чистотою всіх 702 файлів src/**/*.tsx."
     },
     {
       "soort": "toegevoegd",
-      "pad": "tests/eenheid/eenheid-003-gereedheid-taal-begeleiding.test.ts, tests/eenheid/eenheid-001-context-en-externe-mcp.test.ts, tests/eenheid/connector-browser-gelijk-20261022.test.ts, orchestratie/taken/EENHEID-003.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/onderwerpen/meldingen.json",
-      "omschrijving": "20-пунктний набір модульних та інтеграційних випробувань EENHEID-003 на PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY, оновлені регресійні перевірки компактних імен Antigravity, запис завдання та оновлення тематичних досьє функцій."
+      "pad": "src/ai-ecosysteem/sessie-context.ts, src/ai-ecosysteem/GeheugenTakenPaneel.tsx, src/ai-ecosysteem/GeheugenStroomPaneel.tsx, src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx, src/ai-ecosysteem/AiEcosysteemPaneel.tsx, src/ai-ecosysteem/werkstromen-client.ts, src/agenten-gegevens.ts, src/connector-v2/KoppelStappenplan.tsx, src/telegram-centrum/TelegramCentrumPagina.tsx, backend/ai-ecosysteem.ts, backend/ai-werkruimte.ts, backend/geheugen-stroom.ts, backend/geheugen-agent-bots.ts, backend/mcp-klant-routes.ts, backend/mcp-console.ts",
+      "omschrijving": "Єдине розпізнавання активної служби піддомену (mcp, ai, hub, admin), префіксний захист неавтентифікованого стану (anon / anon:*), зрозуміле двомовне пояснення замість сирого OWNER_API_SESSION_REQUIRED та узгоджені переліки дозволених служб DIENSTEN на сервері."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/agenten-systeem-model.ts, src/agenten/centraal/AgentDetailCentraal.tsx, src/connector-v2/ConnectorsTab.tsx, src/agenten/VaardighedenBeheer.tsx, src/agenten/verbind-recepten.ts, .agents/skills/mijn-ruimte/scripts/mijn-ruimte",
+      "omschrijving": "Оновлений профіль можливостей і особливостей підключення Google Antigravity, спокійний інформаційний блок замість оманливої тривоги про обмеження виробника, п’ятикроковий Провідник готовності агента у вкладці 3. Стан, смуга перешкод у вкладці 6. Дозволи, довідник Навички й модулі розширення та мовна чистота рецептів підключення."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/connector-v2/namen.ts, shared/mcp-klant-model.ts, backend/connector-v2.ts, backend/connectors-hulpmiddelen.ts, backend/mcp-start-context.ts, backend/uitrol-goedkeuring.ts, backend/agenten-systeem.ts, backend/site-aanroep.ts, backend/uitrol-github-ontvangen.ts, src/uitrol/typen.ts, src/uitrol/Goedkeuring.tsx, src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx, src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Компактні канонічні імена <= 36 символів для кінцевої точки /antigravity, повна двомовна локалізація всіх 5 інструментів UITROL_TOOLS і dossier.zichtbareTools, передавання особи агента крізь callSite, прив’язка agentGrant та офіційної марки Google Antigravity із src/merk і блок живого супроводу liveBegeleiding у voorstelStatus."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-003-gereedheid-taal-begeleiding.test.ts, tests/eenheid/eenheid-001-context-en-externe-mcp.test.ts, tests/eenheid/connector-browser-gelijk-20261022.test.ts, tests/eenheid/hulp/taalcontrole.ts, orchestratie/taken/EENHEID-003.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/onderwerpen/meldingen.json",
+      "omschrijving": "26-пунктний набір модульних, AST-, Fiber- та PostgreSQL 18.6 інтеграційних випробувань EENHEID-003, оновлені регресійні перевірки компактних імен Antigravity та досьє розвитку."
     }
   ],
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs eenheid-003-gereedheid-taal-begeleiding.test.ts (прихована PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 та FORCE ROW LEVEL SECURITY)",
-      "resultaat": "20/20 перевірок пройдено (після завершення — 0 процесів postgres.exe): усі 281 активний інструмент V2 і зовнішні інструменти на /antigravity мають унікальні імена <= 36 символів (разом із ServerName <= 60) і розпізнаються 1:1 із 64-символьними іменами, передавання agentSlug крізь callSite без послаблення NAMENS_ROUTES, 100% двомовна локалізація всіх 5 UITROL_TOOLS та zichtbareTools з 0 зауважень taalFouten() і taalwetOvertreding(), 5-кроковий провідник готовності, смуга перешкод і довідник навичок та модулів, розпізнавання офіційної марки Google Antigravity через src/merk, прив’язка agentGrant та іменних сповіщень у PostgreSQL 18.6 і блок liveBegeleiding із 25 очищеними рядками журналу у voorstelStatus."
+      "resultaat": "26/26 перевірок пройдено (після завершення — 0 процесів postgres.exe): AST-сторож порядку хуків по всіх 702 файлах src/**/*.tsx (0 порушень), багатофазне відмальовування BeheerAiBeleidWeergave у React createRoot без помилки React #310, живі маршрути пам’яті й задач із mcp.tarasevych.com (service=mcp), ai.tarasevych.com (service=ai) та admin.tarasevych.com (service=admin) на PostgreSQL 18.6, оновлений профіль Antigravity та інформаційний блок у AgentDetailCentraal, усі 281 компактне ім’я <= 34 символи й зовнішні <= 36 символів на /antigravity, двомовність UITROL_TOOLS і zichtbareTools, 5-кроковий провідник готовності та живий супровід liveBegeleiding."
     },
     {
-      "opdracht": "Регресійні набори на прихованій PostgreSQL 18.6: eenheid-001 (20/20), eenheid-002 (34/34), connector-v2 (50/50), connector-v2-massa (10/10), connector-browser-gelijk-20261022 (15/15), connector-beide-kanten-20261020 (44/44), connector-levende-rechten-20261020 (42/42), connector-instructies-20261025 (321/321), hulpmiddelen-tweetalig-20261020 (25/25), ai-ruimte (18/18), ai-beleid (41/41), koppelaars-ag-zc-20261203 (101/101), uitrol-recent-v3 (24/24), merk-een-register-20261116 (12/12), meldingen-ecosysteem (29/29), site-001-snelheid (64/64), orch-kern-20261031 (78/78), orch-levende-basis-20261203 (14/14)",
-      "resultaat": "Усі 18 регресійних наборів (942/942 перевірки) завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
+      "opdracht": "25 регресійних наборів на прихованій PostgreSQL 18.6: eenheid-001 (20/20), eenheid-002 (34/34), connector-v2 (50/50), connector-v2-massa (10/10), connector-browser-gelijk-20261022 (15/15), connector-beide-kanten-20261020 (44/44), connector-levende-rechten-20261020 (42/42), connector-instructies-20261025 (321/321), hulpmiddelen-tweetalig-20261020 (25/25), ai-ruimte (18/18), ai-beleid (41/41), koppelaars-ag-zc-20261203 (101/101), koppelaar-cursor-20261203 (59/59), agenten-001-centraal-systeem (44/44), agent-verbinden-20261020 (94/94), ai-onafhankelijke-agenten (13/13), geheugen-stroom (24/24), geheugen-taken-en-13-agenten (22/22), geheugen-agent-bots (13/13), ecosysteem-werkstromen (82/82), uitrol-recent-v3 (24/24), merk-een-register-20261116 (12/12), meldingen-ecosysteem (29/29), orch-kern-20261031 (78/78), orch-levende-basis-20261203 (14/14)",
+      "resultaat": "Усі 25 регресійних наборів (1229/1229 перевірок; разом із EENHEID-003 — 1255/1255) завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
     },
     {
-      "opdracht": "node scripts/zoek-ui-catalogus.mjs --controle && node scripts/meldingen-register-controle.mjs && node scripts/vaardigheden/valideer.mjs && npm run typecheck:server && npx tsc --noEmit && npm run build",
-      "resultaat": "Каталог пошуку інтерфейсу (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок, серверний і клієнтський TypeScript та повне виробниче складання з усіма сторожами якості пройдені з кодом 0; 0 змін у deploy/, package.json, package-lock.json і .github/workflows/; 0 символів CRLF."
+      "opdracht": "node scripts/zoek-ui-catalogus.mjs --controle && node scripts/meldingen-register-controle.mjs && node scripts/vaardigheden/valideer.mjs && npm run typecheck:server && npm run build",
+      "resultaat": "Каталог пошуку інтерфейсу (3448 елементів), реєстр сповіщень (762 коди, 0 overig), валідатор навичок (15 навичок, 281 ключ V2), серверна перевірка типів TypeScript та повне виробниче складання з усіма 15 сторожами якості пройдені з кодом 0; 0 змін у deploy/, package.json, package-lock.json і .github/workflows/; 0 символів CRLF."
     }
   ],
   "bronnen": [
@@ -109,6 +109,13 @@
     ".agents/skills/reyestr-lohotypiv/SKILL.md",
     ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
     ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    "src/BeheerAiBeleidWeergave.tsx",
+    "src/ai-ecosysteem/sessie-context.ts",
+    "src/ai-ecosysteem/GeheugenTakenPaneel.tsx",
+    "src/ai-ecosysteem/GeheugenStroomPaneel.tsx",
+    "src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx",
+    "src/ai-ecosysteem/AiEcosysteemPaneel.tsx",
+    "shared/agenten-systeem-model.ts",
     "shared/connector-v2/namen.ts",
     "shared/mcp-klant-model.ts",
     "shared/ai-toegang-diagnose.ts",
@@ -119,8 +126,6 @@
     "backend/uitrol-github-ontvangen.ts",
     "backend/uitrol-goedkeuring.ts",
     "backend/connector-v2.ts",
-    "backend/connectors-hulpmiddelen.ts",
-    "backend/mcp-start-context.ts",
     "backend/agenten-systeem.ts",
     "src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx",
     "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts"

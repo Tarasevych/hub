@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "EENHEID-003/20270101-190051-antigravity",
+  "taakId": "EENHEID-003",
+  "tijd": "2027-01-01T19:00:51.913Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунено три живі вади перед встановленням EENHEID-003: перенесено хуки вище ранніх return у BeheerAiBeleidWeergave.tsx та ще трьох компонентах із AST-сторожем по всіх 702 файлах src/**/*.tsx (помилка React #310 на admin.tarasevych.com/ai), впроваджено єдине визначення служби піддомену huidigeHostDienst (mcp, ai, hub, admin) і префіксну перевірку anon:* у всіх панелях src/ai-ecosysteem/* із розширенням DIENSTEN на сервері (відмова OWNER_API_SESSION_REQUIRED на mcp.tarasevych.com/agenten#geheugen), а також оновлено профіль AGENT_KLANT_PROFIELEN.antigravity і замінено оманливу тривогу про обмеження виробника в AgentDetailCentraal.tsx на інформаційний опис."
+  },
+  "waarom": {
+    "uk": "На живому сайті 20270101-144500 виклик useMemo після трьох ранніх return спричиняв падіння React #310 на admin.tarasevych.com/ai, жорстке значення service: 'ai' у клієнтських панелях пам’яті відхилялося перевіркою ownerService на піддомені mcp.tarasevych.com, а картка #agent/antigravity показувала застаріле попередження про обмеження виробника."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-003/20270101-173700-antigravity"
+  ],
+  "tak": "fix/eenheid-003-20270101-151500",
+  "pr": null,
+  "commits": [
+    "61c52a01b56b6eb6359b103c057fb45858226e20",
+    "005087ff6a7a2c5fac7acf747d73cb67de2f3cf5"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

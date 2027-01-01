@@ -58,7 +58,7 @@ import {
 
 export const TABEL_BOTS = 'app.geheugen_agent_bots';
 export const TABEL_BEZORGING = 'app.geheugen_telegram_bezorging';
-const DIENSTEN = ['ai', 'mcp', 'hub', 'api', 'mail', 'cloud', 'github', 'huis'] as const;
+const DIENSTEN = ['ai', 'mcp', 'hub', 'admin', 'api', 'mail', 'cloud', 'github', 'huis'] as const;
 const sys = () => getPool('systeem');
 
 const serverSleutelNaam = (): string =>

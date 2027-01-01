@@ -546,7 +546,7 @@ export function mcpConsoleRoutes(requireSession: RequireSession, deps: McpConsol
     return json({ ok: r.ok, code: r.code, gestart: !!r.gestart, resultaat: r.resultaat ?? null }, r.ok ? 200 : r.code === "UIT" ? 403 : 502);
   };
 
-  const BORD_DIENSTEN = ["mcp", "hub", "ai"] as const;
+  const BORD_DIENSTEN = ["mcp", "hub", "ai", "admin"] as const;
   /**
    * DE POORT VAN HET BORD, op één plek voor alle bordroutes (lezen, zoeken, toevoegen, wijzigen, verplaatsen, verwijderen).
    * Zij geeft de lade terug, of het antwoord dat het scherm nodig heeft om te zeggen waarom er niets is (dienst uit, nog

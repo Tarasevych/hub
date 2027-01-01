@@ -8,8 +8,14 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ArrowRightLeft, Blocks, Copy, Cpu, FolderLock, Globe, Layers, Server, ShieldAlert, Terminal, Workflow } from 'lucide-react';
 import ProductEmptyState from '../ProductLegeToestand';
 import { api } from '../platform/client';
-import { ecosystemTabContext } from '../tab-context';
+import { CANONICAL_AUTH_CHANGE } from '../canoniek-gebeurtenissen';
+import { RUIMTE_WISSEL_GEBEURTENIS } from '../tech/ruimtes/ruimte-signaal';
 import { foutCode, foutTekst, isRechtFout, RECHT_UITLEG } from '../agenten/fouten';
+import {
+  ecosysteemSessieLichaam,
+  isEcosysteemSessieOnbevestigd,
+  leesbareEcosysteemSessieFout,
+} from './sessie-context';
 import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import { RUIMTE_NAAM, type AiRuimte } from '../../shared/ai-ruimte';
 import {
@@ -44,7 +50,7 @@ interface OverzichtAntwoord {
   uitbreidingen: AiRuimteUitbreiding[];
 }
 
-const sessieLichaam = () => ({ service: 'ai', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+const sessieLichaam = () => ecosysteemSessieLichaam('ai');
 
 const BRON_LABELS: ReadonlyArray<{ sleutel: keyof AgentBronnen; uk: string; nl: string; alleenPrive?: boolean }> = [
   { sleutel: 'bestanden', uk: 'Файли', nl: 'Bestanden' },
@@ -284,6 +290,11 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
   const [zhPakket, setZhPakket] = useState<ZelfHostPakket>(() => bouwZelfHostPakket());
 
   const leesOverzicht = useCallback(async () => {
+    if (isEcosysteemSessieOnbevestigd('ai')) {
+      setLaden('klaar');
+      setFout({ code: '', tekst: '', recht: false });
+      return;
+    }
     try {
       const res = await api.post('/api/owner/ai/ecosysteem/overzicht', sessieLichaam());
       const d = res.data as OverzichtAntwoord;
@@ -294,14 +305,29 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
         overdrachten: Array.isArray(d?.overdrachten) ? d.overdrachten : [],
         uitbreidingen: Array.isArray(d?.uitbreidingen) ? d.uitbreidingen : [],
       });
+      setFout({ code: '', tekst: '', recht: false });
       setLaden('klaar');
     } catch (e) {
-      setFout({ code: foutCode(e).code || 'HTTP_0', tekst: foutTekst(e, tr), recht: isRechtFout(e) });
+      const vriendelijk = leesbareEcosysteemSessieFout(e, tr) ?? foutTekst(e, tr);
+      setFout({ code: foutCode(e).code || 'HTTP_0', tekst: vriendelijk, recht: isRechtFout(e) });
       setLaden('fout');
     }
   }, [tr]);
 
   useEffect(() => { void leesOverzicht(); }, [leesOverzicht]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const herlaad = () => {
+      void leesOverzicht();
+    };
+    window.addEventListener(CANONICAL_AUTH_CHANGE, herlaad);
+    window.addEventListener(RUIMTE_WISSEL_GEBEURTENIS, herlaad);
+    return () => {
+      window.removeEventListener(CANONICAL_AUTH_CHANGE, herlaad);
+      window.removeEventListener(RUIMTE_WISSEL_GEBEURTENIS, herlaad);
+    };
+  }, [leesOverzicht]);
 
   const kopieerTekst = async (tekst: string, labelUk: string, labelNl: string) => {
     try {

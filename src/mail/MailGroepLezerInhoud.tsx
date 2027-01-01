@@ -555,24 +555,6 @@ export default function MailGroepLezerInhoud({
     actieveActieBerichten.length > 0 &&
     actieveActieBerichten.every((b) => (b.labelIds || []).includes('IMPORTANT'));
 
-  if (!groep) return null;
-
-  const kleur = groep.kleur || '#2563eb';
-  const inMandje = antwoordMandje.groepIds.includes(groep.id);
-  const mandjeBerichtSet = new Set(antwoordMandje.berichtIds);
-  const inMapAantal = mapBerichtIds
-    ? basisAlleBerichten.filter((b) => mapBerichtIds.has(b.id)).length
-    : 0;
-
-  const alleClustersGesloten =
-    clusters.length > 0 && clusters.every((c) => Boolean(geslotenClusters[c.sleutel]));
-
-  const heeftClusters = clusters.some((c) => c.soort !== 'plat');
-  const openBerichtenAantal = zichtbareBerichten.filter((b) => Boolean(openBerichten[b.id])).length;
-  const allesIngeklapt = heeftClusters
-    ? alleClustersGesloten && openBerichtenAantal === 0
-    : openBerichtenAantal === 0;
-
   const markeerKaartGelezenStil = (ids: readonly string[]) => {
     const cleanIds = [...new Set(ids.map((x) => String(x || '').trim()).filter(Boolean))];
     if (!cleanIds.length) return;
@@ -591,7 +573,7 @@ export default function MailGroepLezerInhoud({
     opMarkeerGelezen?.(cleanIds);
   };
 
-  {
+  if (groep) {
     const m = new Map<string, readonly MailOndubbeldBericht[]>();
     for (const b of zichtbareBerichten) m.set(b.id, gesprekVoorKaart(b));
     openBerichtenLiveRef.current = {
@@ -599,6 +581,8 @@ export default function MailGroepLezerInhoud({
       kaartNaarBerichten: m,
       fn: markeerKaartGelezenStil,
     };
+  } else {
+    openBerichtenLiveRef.current = null;
   }
 
   useEffect(() => {
@@ -606,7 +590,7 @@ export default function MailGroepLezerInhoud({
       window.clearTimeout(autoGelezenTimerRef.current);
       autoGelezenTimerRef.current = null;
     }
-    if (!openBerichtenKey || typeof window === 'undefined') return;
+    if (!groep || !openBerichtenKey || typeof window === 'undefined') return;
     autoGelezenTimerRef.current = window.setTimeout(() => {
       autoGelezenTimerRef.current = null;
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
@@ -627,7 +611,25 @@ export default function MailGroepLezerInhoud({
         autoGelezenTimerRef.current = null;
       }
     };
-  }, [staat.groepId, openBerichtenKey]);
+  }, [groep, staat.groepId, openBerichtenKey]);
+
+  if (!groep) return null;
+
+  const kleur = groep.kleur || '#2563eb';
+  const inMandje = antwoordMandje.groepIds.includes(groep.id);
+  const mandjeBerichtSet = new Set(antwoordMandje.berichtIds);
+  const inMapAantal = mapBerichtIds
+    ? basisAlleBerichten.filter((b) => mapBerichtIds.has(b.id)).length
+    : 0;
+
+  const alleClustersGesloten =
+    clusters.length > 0 && clusters.every((c) => Boolean(geslotenClusters[c.sleutel]));
+
+  const heeftClusters = clusters.some((c) => c.soort !== 'plat');
+  const openBerichtenAantal = zichtbareBerichten.filter((b) => Boolean(openBerichten[b.id])).length;
+  const allesIngeklapt = heeftClusters
+    ? alleClustersGesloten && openBerichtenAantal === 0
+    : openBerichtenAantal === 0;
 
   const wisselAlleInklappen = () => {
     if (!allesIngeklapt) {

@@ -331,6 +331,8 @@ export default function MeldingInstellingenVenster({
     });
   }, [zoek, techTypen]);
 
+  const uiterlijk = usePortaalUiterlijk(open);
+
   if (!open) return null;
 
   const alleZijbalkTypen = techTypen
@@ -481,7 +483,6 @@ export default function MeldingInstellingenVenster({
     });
   };
 
-  const uiterlijk = usePortaalUiterlijk(open);
   const uiterlijkKlassen = uiterlijk.omlijstKlassen.join(' ');
   const uiterlijkStijl = uiterlijk.inlineTokens as CSSProperties;
 

@@ -42,6 +42,7 @@ import { useVlag } from '../functievlag-lezen';
 import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
+import { huidigeHostDienst } from '../ai-ecosysteem/sessie-context';
 import './telegram-centrum.css';
 
 type Tr = (uk: string, nl: string) => string;
@@ -56,7 +57,7 @@ export interface TelegramCentrumPaginaProps {
 }
 
 const isAnonScope = (scope?: string) => Boolean(scope && (scope === 'anon' || scope.startsWith('anon:')));
-const apiCtx = () => ({ service: 'ai', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+const apiCtx = () => ({ service: huidigeHostDienst('ai'), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 
 function statusLabel(status: TgItemStatus, tr: Tr): string {
   switch (status) {

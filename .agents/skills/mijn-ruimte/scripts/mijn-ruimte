@@ -454,7 +454,7 @@ async function voerUit() {
             browser: tools.filter((t) => browserRe.test(t.name)).length,
             pc: tools.filter((t) => pcRe.test(t.name)).length,
             server: tools.filter((t) => t.name.endsWith('_beheer')).length,
-            prive: tools.filter((t) => t.name.endsWith('_gebruiker')).length,
+            prive: tools.filter((t) => t.name.endsWith('_gebruiker') || t.name.endsWith('_prive')).length,
           },
         };
       } else {

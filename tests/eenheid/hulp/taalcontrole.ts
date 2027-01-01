@@ -13,6 +13,7 @@ export const TOEGESTAAN = new Set([
   // protocollen, formaten en afkortingen
   'MCP', 'IMAP', 'SMTP', 'OAuth', 'CPU', 'URL', 'JSON', 'CSV', 'PDF', 'SSH', 'README', 'API', 'HTML', 'ICS', 'CalDAV', 'OPA', 'SIEM', 'HTTPS', 'https',
   'DNS', 'JavaScript', 'LCP', 'CLS', 'BYOS', 'UTF-8', 'UTF', 'SHA', 'true', 'false', 'base64', 'utf8', 'etag', 'SHA-256', 'sha256', 'ISO', 'REST', 'PaaS', 'INBOX', 'JSONB',
+  'HTTP', 'PKCE', 'Streamable', 'serverUrl', 'httpUrl', 'loopback',
   // toetsen (browser_press_key) en bestanden/variabelen die de uitleg bij naam noemt
   'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'UITROL-VERSIE', 'BRON-COMMIT', 'GEEN_BRON_COMMIT',
   'NODE_ENV', 'production', 'PORT', 'OPENAI_API_KEY', 'package', 'json', 'deploy', 'REGELS-UITROLPAKKET', 'nextPageToken', 'rollout_history', 'calendar-draft',

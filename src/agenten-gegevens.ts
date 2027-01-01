@@ -5,6 +5,7 @@ import { weergaveAccountNu } from './gedeelde-voorkeuren';
 import { ecosystemTabContext } from './tab-context';
 import { emitCanonicalNotice } from './canoniek-meldingen';
 import { huidigeRuimte, RUIMTE_WISSEL_GEBEURTENIS } from './tech/ruimtes/ruimte-signaal';
+import { huidigeHostDienst } from './ai-ecosysteem/sessie-context';
 
 export type Agent = {
   id: string; name: string; platform: string | null; status: 'connected' | 'disconnected';
@@ -21,9 +22,12 @@ export type Pending = { id: string; agentId: string; agentName: string; type: st
 export type LastCommand = { id: string; agentId: string; type: string; status: string; preview: string; createdAt: number };
 type Tr = (uk: string, nl: string) => string;
 
-export const standaardAgentenService = (): string =>
-  typeof location !== 'undefined' && /^ai\./i.test(location.hostname) ? 'ai' : 'mcp';
-export const sessionBody = (service = standaardAgentenService()) => ({ service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
+export const standaardAgentenService = (): string => huidigeHostDienst('mcp');
+export const sessionBody = (service = standaardAgentenService()) => ({
+  service,
+  tabContext: ecosystemTabContext(),
+  sourceOrigin: typeof location !== 'undefined' ? location.origin : '',
+});
 
 /** Leesbare naam van een opdrachttype van een agent, in de taal van de site. */
 export const COMMAND_LABELS: Record<string, [string, string]> = {

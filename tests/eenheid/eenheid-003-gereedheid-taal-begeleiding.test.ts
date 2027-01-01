@@ -7,11 +7,15 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { createElement } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
 import { closePool, getPool } from '../../server/platform/pg';
 import { checker } from './hulp/nep-google';
 import { taalFouten } from './hulp/taalcontrole';
@@ -58,6 +62,11 @@ import Goedkeuring from '../../src/uitrol/Goedkeuring';
 import type { Overzicht } from '../../src/uitrol/typen';
 import { AgentInstellingen, type AgentStand } from '../../src/connector-v2/ConnectorsTab';
 import VaardighedenBeheer from '../../src/agenten/VaardighedenBeheer';
+import { AGENT_KLANT_PROFIELEN } from '../../shared/agenten-systeem-model';
+import { geheugenStroomRoutes, maakGeheugenInGeheugenOpslag } from '../../backend/geheugen-stroom';
+import { geheugenTakenRoutes, maakTakenInGeheugenOpslag } from '../../backend/geheugen-taken';
+import { aiEcosysteemRoutes } from '../../backend/ai-ecosysteem';
+import { recept } from '../../src/agenten/verbind-recepten';
 
 const sha256Hex = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
@@ -888,10 +897,637 @@ export async function main(): Promise<number> {
     }
   }
 
-  // ================================================================ 7. Перевірка відсутності CRLF (\r\n) та заборонених літер у змінених файлах EENHEID-003
+  // ================================================================ 7. Виправлення трьох живих вад перед випуском 20270101-172500
+  // 7.A: Вада №1 — AST-перевірка порядку хуків React по всіх src/**/*.tsx + живий багатофазний рендер BeheerAiBeleidWeergave (data: null -> niet-ingesteld -> geldig) без помилки React #310
+  const verzamelTsxBestanden = (dir: string): string[] => {
+    const uit: string[] = [];
+    for (const naam of readdirSync(dir)) {
+      const vol = path.join(dir, naam);
+      const st = statSync(vol);
+      if (st.isDirectory()) uit.push(...verzamelTsxBestanden(vol));
+      else if (naam.endsWith('.tsx')) uit.push(vol);
+    }
+    return uit;
+  };
+  const isReactHookAanroep = (node: ts.CallExpression): string | null => {
+    const expr = node.expression;
+    if (ts.isIdentifier(expr) && /^use[A-Z]/.test(expr.text)) return expr.text;
+    if (ts.isPropertyAccessExpression(expr) && /^use[A-Z]/.test(expr.name.text)) return expr.name.text;
+    return null;
+  };
+  const bevatVroegeReturn = (stmt: ts.Statement): boolean => {
+    if (ts.isReturnStatement(stmt)) return true;
+    if (ts.isBlock(stmt)) return stmt.statements.some(bevatVroegeReturn);
+    if (ts.isIfStatement(stmt)) {
+      return bevatVroegeReturn(stmt.thenStatement) || (stmt.elseStatement ? bevatVroegeReturn(stmt.elseStatement) : false);
+    }
+    return false;
+  };
+  const vindHooksInStatement = (stmt: ts.Statement, sf: ts.SourceFile): Array<{ hook: string; regel: number }> => {
+    const gevonden: Array<{ hook: string; regel: number }> = [];
+    const bezoek = (n: ts.Node) => {
+      if (
+        ts.isFunctionDeclaration(n) ||
+        ts.isFunctionExpression(n) ||
+        ts.isArrowFunction(n) ||
+        ts.isMethodDeclaration(n)
+      ) {
+        return;
+      }
+      if (ts.isCallExpression(n)) {
+        const h = isReactHookAanroep(n);
+        if (h) {
+          const pos = sf.getLineAndCharacterOfPosition(n.getStart(sf));
+          gevonden.push({ hook: h, regel: pos.line + 1 });
+        }
+      }
+      ts.forEachChild(n, bezoek);
+    };
+    bezoek(stmt);
+    return gevonden;
+  };
+  const alleTsxPaden = verzamelTsxBestanden(path.join(root, 'src'));
+  const hookVolgordeFouten: string[] = [];
+  for (const absPad of alleTsxPaden) {
+    const relPad = path.relative(root, absPad).replace(/\\/g, '/');
+    const bronTekst = readFileSync(absPad, 'utf8');
+    const sf = ts.createSourceFile(relPad, bronTekst, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const controleerFunctieLichaam = (fnNode: ts.FunctionLikeDeclarationBase) => {
+      if (!fnNode.body || !ts.isBlock(fnNode.body)) return;
+      let gezienReturn = false;
+      let eersteReturnRegel = 0;
+      for (const stmt of fnNode.body.statements) {
+        if (gezienReturn) {
+          for (const h of vindHooksInStatement(stmt, sf)) {
+            hookVolgordeFouten.push(`${relPad}:${h.regel} (${h.hook} після раннього return на рядку ${eersteReturnRegel})`);
+          }
+        }
+        if (!gezienReturn && bevatVroegeReturn(stmt)) {
+          gezienReturn = true;
+          eersteReturnRegel = sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1;
+        }
+      }
+    };
+    const loopAst = (n: ts.Node) => {
+      if (
+        ts.isFunctionDeclaration(n) ||
+        ts.isFunctionExpression(n) ||
+        ts.isArrowFunction(n) ||
+        ts.isMethodDeclaration(n)
+      ) {
+        controleerFunctieLichaam(n);
+      }
+      ts.forEachChild(n, loopAst);
+    };
+    loopAst(sf);
+  }
+  const verplichteTsxControle = [
+    'src/BeheerAiBeleidWeergave.tsx',
+    'src/agenten/centraal/AgentDetailCentraal.tsx',
+    'src/connector-v2/ConnectorsTab.tsx',
+    'src/connector-v2/RechtenKiezer.tsx',
+    'src/agenten/VaardighedenBeheer.tsx',
+    'src/uitrol/AutomatischBeperktBeheer.tsx',
+    'src/CanoniekMeldingencentrum.tsx',
+    'src/uitrol/Goedkeuring.tsx',
+    'src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx',
+    'src/github/ActiesEnUitgavenPaneel.tsx',
+    'src/mail/MailGroepLezerInhoud.tsx',
+  ];
+  check(
+    `7.1: AST-перевірка всіх ${alleTsxPaden.length} файлів src/**/*.tsx (включно з BeheerAiBeleidWeergave.tsx та всіма зміненими компонентами EENHEID-001..003) підтверджує 0 викликів хуків React після раннього return`,
+    alleTsxPaden.length >= 200 &&
+      verplichteTsxControle.every((rel) => alleTsxPaden.some((p) => path.relative(root, p).replace(/\\/g, '/') === rel)) &&
+      hookVolgordeFouten.length === 0,
+    hookVolgordeFouten.join('; '),
+  );
+
+  // Живий багатофазний рендер BeheerAiBeleidWeergave у справжньому React Fiber (createRoot): data: null -> data: niet-ingesteld -> data: geldig
+  {
+    class TestDomKnoop {
+      nodeType: number;
+      tagName: string;
+      nodeName: string;
+      namespaceURI = 'http://www.w3.org/1999/xhtml';
+      ownerDocument: unknown;
+      parentNode: TestDomKnoop | null = null;
+      childNodes: TestDomKnoop[] = [];
+      attributes = new Map<string, string>();
+      style: Record<string, string> = {};
+      dataset: Record<string, string> = {};
+      listeners = new Map<string, Set<(...args: unknown[]) => void>>();
+      nodeValue = '';
+      textContent = '';
+      className = '';
+      id = '';
+      disabled = false;
+      value = '';
+      checked = false;
+      constructor(nodeType: number, tagName: string, ownerDoc: unknown) {
+        this.nodeType = nodeType;
+        this.tagName = tagName;
+        this.nodeName = tagName;
+        this.ownerDocument = ownerDoc;
+      }
+      get firstChild() { return this.childNodes[0] ?? null; }
+      get lastChild() { return this.childNodes[this.childNodes.length - 1] ?? null; }
+      get options() { return this.childNodes.filter((c) => c.tagName === 'OPTION'); }
+      get nextSibling() {
+        if (!this.parentNode) return null;
+        const idx = this.parentNode.childNodes.indexOf(this);
+        return idx >= 0 ? this.parentNode.childNodes[idx + 1] ?? null : null;
+      }
+      get previousSibling() {
+        if (!this.parentNode) return null;
+        const idx = this.parentNode.childNodes.indexOf(this);
+        return idx > 0 ? this.parentNode.childNodes[idx - 1] ?? null : null;
+      }
+      appendChild(c: TestDomKnoop) {
+        if (c.parentNode) c.parentNode.removeChild(c);
+        c.parentNode = this;
+        this.childNodes.push(c);
+        return c;
+      }
+      insertBefore(c: TestDomKnoop, ref: TestDomKnoop | null) {
+        if (!ref) return this.appendChild(c);
+        if (c.parentNode) c.parentNode.removeChild(c);
+        const idx = this.childNodes.indexOf(ref);
+        c.parentNode = this;
+        if (idx < 0) this.childNodes.push(c);
+        else this.childNodes.splice(idx, 0, c);
+        return c;
+      }
+      removeChild(c: TestDomKnoop) {
+        const idx = this.childNodes.indexOf(c);
+        if (idx >= 0) {
+          this.childNodes.splice(idx, 1);
+          c.parentNode = null;
+        }
+        return c;
+      }
+      contains(other: TestDomKnoop | null): boolean {
+        let cur = other;
+        while (cur) {
+          if (cur === this) return true;
+          cur = cur.parentNode;
+        }
+        return false;
+      }
+      setAttribute(k: string, v: string) {
+        this.attributes.set(k, String(v));
+        if (k === 'class') this.className = String(v);
+        if (k === 'id') this.id = String(v);
+      }
+      getAttribute(k: string) { return this.attributes.get(k) ?? null; }
+      removeAttribute(k: string) { this.attributes.delete(k); }
+      addEventListener(t: string, fn: (...args: unknown[]) => void) {
+        if (!this.listeners.has(t)) this.listeners.set(t, new Set());
+        this.listeners.get(t)!.add(fn);
+      }
+      removeEventListener(t: string, fn: (...args: unknown[]) => void) { this.listeners.get(t)?.delete(fn); }
+      dispatchEvent() { return true; }
+      scrollIntoView() {}
+      focus() {}
+      blur() {}
+    }
+
+    const g = globalThis as Record<string, unknown>;
+    const oudeGlobals = {
+      window: g.window,
+      document: g.document,
+      location: g.location,
+      sessionStorage: g.sessionStorage,
+      localStorage: g.localStorage,
+    };
+    const maakOpslag = () => {
+      const m = new Map<string, string>();
+      return {
+        get length() { return m.size; },
+        clear: () => m.clear(),
+        getItem: (k: string) => m.get(k) ?? null,
+        key: (i: number) => Array.from(m.keys())[i] ?? null,
+        removeItem: (k: string) => { m.delete(k); },
+        setItem: (k: string, v: string) => { m.set(k, String(v)); },
+      };
+    };
+    const docObj: Record<string, unknown> = {
+      nodeType: 9,
+      hidden: false,
+      cookie: '',
+      title: '',
+      activeElement: null,
+      documentElement: { lang: 'uk', dataset: {}, style: { setProperty: () => undefined }, classList: { contains: () => false, add: () => undefined, remove: () => undefined } },
+      head: { appendChild: () => undefined },
+      body: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      createElement: (tag: string) => new TestDomKnoop(1, String(tag).toUpperCase(), docObj),
+      createElementNS: (_ns: string, tag: string) => new TestDomKnoop(1, String(tag).toUpperCase(), docObj),
+      createTextNode: (tekst: string) => {
+        const t = new TestDomKnoop(3, '#text', docObj);
+        t.nodeValue = String(tekst);
+        t.textContent = String(tekst);
+        return t;
+      },
+      createComment: (tekst: string) => {
+        const c = new TestDomKnoop(8, '#comment', docObj);
+        c.nodeValue = String(tekst);
+        return c;
+      },
+    };
+    docObj.body = new TestDomKnoop(1, 'BODY', docObj);
+    const adminLoc = new URL('https://admin.tarasevych.com/ai');
+    g.location = {
+      href: adminLoc.href,
+      origin: adminLoc.origin,
+      host: adminLoc.host,
+      hostname: adminLoc.hostname,
+      pathname: adminLoc.pathname,
+      search: adminLoc.search,
+      hash: adminLoc.hash,
+      protocol: adminLoc.protocol,
+      assign: () => undefined,
+      replace: () => undefined,
+      reload: () => undefined,
+    };
+    g.sessionStorage = maakOpslag();
+    g.localStorage = maakOpslag();
+    g.document = docObj;
+    const winListeners = new Map<string, Set<(...args: unknown[]) => void>>();
+    const winObj: Record<string, unknown> = Object.assign(Object.create(null), {
+      window: null as unknown,
+      document: docObj,
+      location: g.location,
+      sessionStorage: g.sessionStorage,
+      localStorage: g.localStorage,
+      navigator: { userAgent: 'node-test' },
+      innerWidth: 1440,
+      innerHeight: 900,
+      Event: globalThis.Event,
+      CustomEvent: globalThis.CustomEvent,
+      addEventListener: (t: string, fn: (...args: unknown[]) => void) => {
+        if (!winListeners.has(t)) winListeners.set(t, new Set());
+        winListeners.get(t)!.add(fn);
+      },
+      removeEventListener: (t: string, fn: (...args: unknown[]) => void) => {
+        winListeners.get(t)?.delete(fn);
+      },
+      dispatchEvent: (ev: Event) => {
+        for (const fn of [...(winListeners.get(ev.type) ?? [])]) fn(ev);
+        return true;
+      },
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+      requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
+    });
+    winObj.window = winObj;
+    winObj.HTMLIFrameElement = class HTMLIFrameElement {};
+    winObj.HTMLElement = TestDomKnoop;
+    winObj.Node = TestDomKnoop;
+    docObj.defaultView = winObj;
+    g.window = winObj;
+    vm.runInNewContext(readFileSync(path.join(root, 'public/canonical-service.js'), 'utf8'), {
+      window: winObj,
+      location: g.location,
+      document: docObj,
+      addEventListener: () => undefined,
+      Date,
+      Math,
+      Number,
+      String,
+      Object,
+      Array,
+      JSON,
+      URLSearchParams,
+      URL,
+    });
+
+    const { api: clientApi } = await import('../../src/platform/client');
+    const origPost = clientApi.post.bind(clientApi);
+    let losEersteVerzoekOp: ((v: unknown) => void) | null = null;
+    let verzoekTeller = 0;
+    const geldigOverzicht = {
+      staat: 'geldig',
+      serverNow: Date.now(),
+      tz: 'Europe/Brussels',
+      hash: 'a'.repeat(64),
+      beleid: {
+        v: 1,
+        seq: 3,
+        prevHash: null,
+        issuedAt: Date.now(),
+        ownerKeys: [],
+        approvalSignature: 'risky',
+        agents: {
+          antigravity: {
+            name: 'Google Antigravity',
+            enabled: true,
+            defaultMode: { kind: 'ask' },
+            capabilities: { 'site.read': { kind: 'always' } },
+          },
+        },
+      },
+      mogelijkheden: [
+        { id: 'site.read', group: 'Сервер', groupNl: 'Server', label: 'Читання простору', tools: [] },
+      ],
+      verbindingen: [],
+      sleutels: [],
+      activiteit: {},
+      versies: [{ seq: 3, hash: 'a'.repeat(64), op: '2027-01-01T12:00:00Z', ondertekend: { soort: 'passkey', label: 'Ключ' } }],
+      agenten: null,
+    };
+    (clientApi as unknown as { post: (u: string, b?: unknown) => Promise<{ data: unknown }> }).post = async (u: string) => {
+      if (u === '/api/owner/ai-beleid/overzicht') {
+        verzoekTeller += 1;
+        if (verzoekTeller === 1) {
+          return await new Promise<{ data: unknown }>((resolve) => {
+            losEersteVerzoekOp = (d) => resolve({ data: d });
+          });
+        }
+        return { data: geldigOverzicht };
+      }
+      return { data: {} };
+    };
+
+    let renderFout: unknown = null;
+    const origConsoleError = console.error;
+    const consoleFouten: string[] = [];
+    console.error = (...args: unknown[]) => {
+      const s = args.map((x) => String(x)).join(' ');
+      if (/Rendered more hooks|Rendered fewer hooks|Minified React error #310|Minified React error #300/i.test(s)) {
+        consoleFouten.push(s);
+      }
+    };
+    try {
+      const { default: AdminAiPolicyView } = await import('../../src/BeheerAiBeleidWeergave');
+      const hostKnoop = new TestDomKnoop(1, 'DIV', docObj);
+      const r = createRoot(hostKnoop as unknown as Element, {
+        onUncaughtError: (err) => { renderFout = err; },
+        onCaughtError: (err) => { renderFout = err; },
+      });
+      // Фаза 1: data === null (перший рендер під час очікування відповіді)
+      flushSync(() => {
+        r.render(createElement(AdminAiPolicyView, { lang: 'uk', sourceOrigin: 'https://admin.tarasevych.com', tabContext: 'tab-test-1', dienst: 'admin' }));
+      });
+      await new Promise((res) => setTimeout(res, 15));
+      // Фаза 2: перехід data === null -> data.staat === 'geldig' (де раніше падав React #310!)
+      if (losEersteVerzoekOp) {
+        (losEersteVerzoekOp as (v: unknown) => void)(geldigOverzicht);
+      }
+      await new Promise((res) => setTimeout(res, 30));
+      // Фаза 3: повторне оновлення через подію vernieuw
+      winObj.dispatchEvent(new CustomEvent('tsv:ai-beleid-nav', { detail: { actie: 'vernieuw' } }));
+      await new Promise((res) => setTimeout(res, 30));
+      const verzamelTekst = (k: TestDomKnoop): string =>
+        (k.nodeType === 3 ? k.nodeValue : k.childNodes.length === 0 ? k.textContent : '') +
+        k.childNodes.map(verzamelTekst).join('');
+      const gerenderdeTekst = verzamelTekst(hostKnoop);
+      flushSync(() => { r.unmount(); });
+      await new Promise((res) => setTimeout(res, 25));
+
+      check(
+        '7.2: живий багатофазний перехід BeheerAiBeleidWeergave (data: null -> data.staat === "geldig" -> vernieuw) у React createRoot відмальовується без помилки React #310',
+        renderFout === null &&
+          consoleFouten.length === 0 &&
+          verzoekTeller >= 2 &&
+          gerenderdeTekst.includes('Доступ ШІ за вашим підписом') &&
+          gerenderdeTekst.includes('Google Antigravity'),
+        renderFout ? String((renderFout as Error)?.stack || renderFout) : consoleFouten.join('; ') || gerenderdeTekst.slice(0, 160),
+      );
+    } finally {
+      console.error = origConsoleError;
+      (clientApi as unknown as { post: typeof origPost }).post = origPost;
+      for (const [k, v] of Object.entries(oudeGlobals)) {
+        if (k === 'window' && v === undefined) {
+          g.window = { event: undefined };
+        } else if (v === undefined) {
+          delete g[k];
+        } else {
+          g[k] = v;
+        }
+      }
+    }
+  }
+
+  // 7.B: Вада №2 — відсутність хардкоду service: 'ai' у src/ai-ecosysteem/*, розпізнавання служби піддомену mcp/ai/hub/admin, захист 'anon:' та жива перевірка маршрутів пам'яті
+  const ecoClientBestanden = [
+    'src/ai-ecosysteem/GeheugenTakenPaneel.tsx',
+    'src/ai-ecosysteem/GeheugenStroomPaneel.tsx',
+    'src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx',
+    'src/ai-ecosysteem/AiEcosysteemPaneel.tsx',
+    'src/ai-ecosysteem/werkstromen-client.ts',
+  ];
+  const ecoHardcodeFouten = ecoClientBestanden.filter((rel) =>
+    /\bservice\s*:\s*['"]ai['"]/.test(readFileSync(path.join(root, rel), 'utf8')),
+  );
+  const sessieCtxMod = await import('../../src/ai-ecosysteem/sessie-context');
+  {
+    const g = globalThis as Record<string, unknown>;
+    const oudeLoc = g.location;
+    const oudeWin = g.window;
+    const oudeSs = g.sessionStorage;
+    try {
+      g.window = { event: undefined };
+      g.location = { hostname: 'mcp.tarasevych.com', origin: 'https://mcp.tarasevych.com', search: '' };
+      const dienstMcp = sessieCtxMod.huidigeHostDienst('ai');
+      const lichaamMcp = sessieCtxMod.ecosysteemSessieLichaam('ai');
+      g.location = { hostname: 'ai.tarasevych.com', origin: 'https://ai.tarasevych.com', search: '' };
+      const dienstAi = sessieCtxMod.huidigeHostDienst('ai');
+      g.location = { hostname: 'hub.tarasevych.com', origin: 'https://hub.tarasevych.com', search: '' };
+      const dienstHub = sessieCtxMod.huidigeHostDienst('ai');
+      g.location = { hostname: 'admin.tarasevych.com', origin: 'https://admin.tarasevych.com', search: '' };
+      const dienstAdmin = sessieCtxMod.huidigeHostDienst('ai');
+      g.location = { hostname: 'localhost', origin: 'http://localhost:5173', search: '?service=mcp' };
+      const dienstLocalMcp = sessieCtxMod.huidigeHostDienst('ai');
+
+      const leesbareUk = sessieCtxMod.leesbareEcosysteemSessieFout(
+        { response: { status: 403, data: { error: 'OWNER_API_SESSION_REQUIRED' } } },
+        (uk) => uk,
+      );
+      const leesbareNl = sessieCtxMod.leesbareEcosysteemSessieFout(
+        { response: { status: 403, data: { error: 'OWNER_API_SESSION_REQUIRED' } } },
+        (_uk, nl) => nl,
+      );
+
+      check(
+        '7.3: усі 5 клієнтських файлів src/ai-ecosysteem/* використовують динамічну службу піддомену (mcp/ai/hub/admin), префіксну перевірку anon:* і зрозуміле двомовне пояснення замість OWNER_API_SESSION_REQUIRED',
+        ecoHardcodeFouten.length === 0 &&
+          dienstMcp === 'mcp' &&
+          lichaamMcp.service === 'mcp' &&
+          lichaamMcp.sourceOrigin === 'https://mcp.tarasevych.com' &&
+          dienstAi === 'ai' &&
+          dienstHub === 'hub' &&
+          dienstAdmin === 'admin' &&
+          dienstLocalMcp === 'mcp' &&
+          sessieCtxMod.isAnoniemScope('anon') === true &&
+          sessieCtxMod.isAnoniemScope('anon:technisch') === true &&
+          sessieCtxMod.isAnoniemScope('u-12345678') === false &&
+          Boolean(leesbareUk && !leesbareUk.includes('OWNER_API_SESSION_REQUIRED')) &&
+          Boolean(leesbareNl && !leesbareNl.includes('OWNER_API_SESSION_REQUIRED')),
+        ecoHardcodeFouten.join(', ') || `${dienstMcp}/${dienstAi}/${dienstHub}/${dienstAdmin}`,
+      );
+    } finally {
+      if (oudeLoc === undefined) delete g.location; else g.location = oudeLoc;
+      g.window = oudeWin ?? { event: undefined };
+      if (oudeSs === undefined) delete g.sessionStorage; else g.sessionStorage = oudeSs;
+    }
+  }
+
+  {
+    const testUser = { id: 'u-geheugen-mcp', status: 'approved', role: 'owner', entitlements: ['api-platform'] };
+    // Строгий імітатор ownerRequireSession із перевіркою збігу body.service === hostService (як у backend/index.ts:ownerService)
+    const strikteRequireSession = async (event: Record<string, unknown>, body: unknown) => {
+      const host = String((event.headers as Record<string, string> | undefined)?.host ?? '').toLowerCase();
+      const hostService = host.startsWith('mcp.')
+        ? 'mcp'
+        : host.startsWith('ai.')
+          ? 'ai'
+          : host.startsWith('hub.')
+            ? 'hub'
+            : host.startsWith('admin.')
+              ? 'admin'
+              : '';
+      const bodyService = body && typeof body === 'object' ? String((body as Record<string, unknown>).service ?? '') : '';
+      if (!hostService || bodyService !== hostService) {
+        return { errorCode: 'OWNER_API_SESSION_REQUIRED' as const };
+      }
+      return { service: hostService, user: testUser };
+    };
+    const stroomRoutes = geheugenStroomRoutes({
+      requireSession: strikteRequireSession as never,
+      opslag: maakGeheugenInGeheugenOpslag(),
+      ladeVan: async (userId) => ({ userId, ruimte: 'prive' }),
+      limiet: async () => true,
+    });
+    const takenRoutes = geheugenTakenRoutes({
+      requireSession: strikteRequireSession as never,
+      opslag: maakTakenInGeheugenOpslag(),
+      ladeVan: async (userId) => ({ userId, ruimte: 'prive' }),
+      limiet: async () => true,
+    });
+    const ecoRoutes = aiEcosysteemRoutes({
+      requireSession: strikteRequireSession as never,
+      opslag: {
+        overzicht: async () => ({ werkruimtes: [], contextItems: [], overdrachten: [], uitbreidingen: [] }),
+        opslaanWerkruimte: async () => { throw new Error('ongebruikt'); },
+        verwijderenWerkruimte: async () => false,
+        opslaanContext: async () => { throw new Error('ongebruikt'); },
+        verwijderenContext: async () => false,
+        aanmakenOverdracht: async () => { throw new Error('ongebruikt'); },
+        bijwerkenOverdracht: async () => null,
+        opslaanUitbreiding: async () => { throw new Error('ongebruikt'); },
+        verwijderenUitbreiding: async () => false,
+      },
+      ladeVan: async (userId) => ({ userId, ruimte: 'prive' }),
+      limiet: async () => true,
+    });
+
+    const roepRoute = async (handler: unknown, host: string, service: string) =>
+      (await (handler as (ctx: unknown) => Promise<{ statusCode: number; body: string }>)({
+        event: { headers: { host, origin: `https://${host}` } },
+        body: { service, sourceOrigin: `https://${host}` },
+      }));
+
+    const mcpStroomOk = await roepRoute(stroomRoutes['POST /api/owner/ai/geheugen/overzicht'][0], 'mcp.tarasevych.com', 'mcp');
+    const mcpTakenOk = await roepRoute(takenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'mcp.tarasevych.com', 'mcp');
+    const mcpEcoOk = await roepRoute(ecoRoutes['POST /api/owner/ai/ecosysteem/overzicht'][0], 'mcp.tarasevych.com', 'mcp');
+    const aiStroomOk = await roepRoute(stroomRoutes['POST /api/owner/ai/geheugen/overzicht'][0], 'ai.tarasevych.com', 'ai');
+    const aiTakenOk = await roepRoute(takenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'ai.tarasevych.com', 'ai');
+    const adminStroomOk = await roepRoute(stroomRoutes['POST /api/owner/ai/geheugen/overzicht'][0], 'admin.tarasevych.com', 'admin');
+    const adminTakenOk = await roepRoute(takenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'admin.tarasevych.com', 'admin');
+    const oudMismatch = await roepRoute(takenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'mcp.tarasevych.com', 'ai');
+
+    check(
+      '7.4: маршрути /api/owner/ai/geheugen/overzicht, /api/owner/ai/geheugen/taken/overzicht та /api/owner/ai/ecosysteem/overzicht повертають 200 OK для mcp.tarasevych.com (service="mcp"), ai.tarasevych.com (service="ai") та admin.tarasevych.com (service="admin")',
+      mcpStroomOk.statusCode === 200 &&
+        mcpTakenOk.statusCode === 200 &&
+        mcpEcoOk.statusCode === 200 &&
+        aiStroomOk.statusCode === 200 &&
+        aiTakenOk.statusCode === 200 &&
+        adminStroomOk.statusCode === 200 &&
+        adminTakenOk.statusCode === 200 &&
+        oudMismatch.statusCode === 403,
+      `mcp=${mcpStroomOk.statusCode}/${mcpTakenOk.statusCode}/${mcpEcoOk.statusCode}, ai=${aiStroomOk.statusCode}/${aiTakenOk.statusCode}, admin=${adminStroomOk.statusCode}/${adminTakenOk.statusCode}`,
+    );
+
+    if (process.env.DATABASE_URL) {
+      const sys = getPool('systeem');
+      const pgMemOwner = randomUUID();
+      try {
+        await sys.query(
+          `INSERT INTO app.records (tbl, id, data)
+           VALUES ('users', $1, $2::jsonb)`,
+          [pgMemOwner, JSON.stringify({ id: pgMemOwner, ownerId: pgMemOwner, email: `mem-mcp-${pgMemOwner.slice(0, 8)}@tarasevych.com`, role: 'owner', status: 'approved', entitlements: ['api-platform'] })],
+        );
+        const pgRequireSession = async (event: Record<string, unknown>, body: unknown) => {
+          const host = String((event.headers as Record<string, string> | undefined)?.host ?? '').toLowerCase();
+          const hostService = host.startsWith('mcp.') ? 'mcp' : host.startsWith('ai.') ? 'ai' : '';
+          const bodyService = body && typeof body === 'object' ? String((body as Record<string, unknown>).service ?? '') : '';
+          if (!hostService || bodyService !== hostService) return { errorCode: 'OWNER_API_SESSION_REQUIRED' as const };
+          return { service: hostService, user: { id: pgMemOwner, status: 'approved', role: 'owner', entitlements: ['api-platform'] } };
+        };
+        const pgStroomRoutes = geheugenStroomRoutes({ requireSession: pgRequireSession as never, limiet: async () => true });
+        const pgTakenRoutes = geheugenTakenRoutes({ requireSession: pgRequireSession as never, limiet: async () => true });
+        const pgMcpStroom = await roepRoute(pgStroomRoutes['POST /api/owner/ai/geheugen/overzicht'][0], 'mcp.tarasevych.com', 'mcp');
+        const pgMcpTaken = await roepRoute(pgTakenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'mcp.tarasevych.com', 'mcp');
+        const pgAiStroom = await roepRoute(pgStroomRoutes['POST /api/owner/ai/geheugen/overzicht'][0], 'ai.tarasevych.com', 'ai');
+        const pgAiTaken = await roepRoute(pgTakenRoutes['POST /api/owner/ai/geheugen/taken/overzicht'][0], 'ai.tarasevych.com', 'ai');
+        check(
+          '7.4b (PostgreSQL): живі маршрути pgStroomOpslag та pgTakenOpslag повертають 200 OK і масиви вузлів/задач як із mcp.tarasevych.com (service="mcp"), так і з ai.tarasevych.com (service="ai")',
+          pgMcpStroom.statusCode === 200 &&
+            pgMcpTaken.statusCode === 200 &&
+            pgAiStroom.statusCode === 200 &&
+            pgAiTaken.statusCode === 200 &&
+            Array.isArray(JSON.parse(pgMcpStroom.body).knopen) &&
+            Array.isArray(JSON.parse(pgMcpTaken.body).taken),
+          `pgMcp=${pgMcpStroom.statusCode}/${pgMcpTaken.statusCode}, pgAi=${pgAiStroom.statusCode}/${pgAiTaken.statusCode}`,
+        );
+      } finally {
+        await sys.query(`DELETE FROM app.records WHERE tbl = 'users' AND id = $1`, [pgMemOwner]).catch(() => undefined);
+      }
+    }
+  }
+
+  // 7.C: Вада №3 — оновлений профіль AGENT_KLANT_PROFIELEN.antigravity, інформаційний блок у AgentDetailCentraal.tsx та чистота verbind-recepten.ts
+  const agProfiel = AGENT_KLANT_PROFIELEN.antigravity;
+  const agProfielTaalFouten = [
+    ...taalFouten('antigravity.watKan', agProfiel.watKanUk, agProfiel.watKanNl),
+    ...taalFouten('antigravity.beperking', agProfiel.beperkingUk, agProfiel.beperkingNl),
+  ];
+  const acRecept = recept('autoclaw');
+  const acTaalwetFouten = [
+    ...acRecept.knoppen.flatMap((k) => [...k.label, ...(k.uitleg ?? [])]),
+    ...acRecept.stappen.flatMap((s) => [...s]),
+  ].filter((s) => Boolean(taalwetOvertreding(s)));
+  check(
+    '7.5: AGENT_KLANT_PROFIELEN.antigravity містить актуальний опис OAuth 2.1 із PKCE, модуля mijn-ruimte, компактних назв і 5-рівневого керування правами на сайті, а AgentDetailCentraal виводить інформаційний заголовок замість тривоги про обмеження виробника',
+    agProfiel.watKanUk.includes('OAuth 2.1 із PKCE') &&
+      agProfiel.watKanUk.includes('компактними назвами інструментів') &&
+      agProfiel.watKanUk.includes('mijn_ruimte_start_context') &&
+      agProfiel.beperkingUk.includes('регулюється не виробником клієнта, а вашими налаштуваннями на сайті') &&
+      agProfiel.beperkingNl.includes('wordt niet door de maker beperkt, maar door uw instellingen op de site geregeld') &&
+      !agProfiel.beperkingUk.includes('доступні лише за активного технічного профілю власника') &&
+      agProfielTaalFouten.length === 0 &&
+      !taalwetOvertreding(agProfiel.watKanUk) &&
+      !taalwetOvertreding(agProfiel.beperkingUk) &&
+      detailBron.includes('Особливості підключення клієнта та керування правами') &&
+      detailBron.includes('Koppelingskenmerken en rechtenbeheer') &&
+      detailBron.includes('data-agent-koppelingskenmerken={slug}') &&
+      !detailBron.includes('Обмеження виробника та ручні кроки:') &&
+      acTaalwetFouten.length === 0,
+    agProfielTaalFouten.join('; ') || acTaalwetFouten.join('; '),
+  );
+
+  // ================================================================ 8. Перевірка відсутності CRLF (\r\n) та заборонених літер у змінених файлах EENHEID-003
   const gewijzigdePaden = [
     'shared/connector-v2/namen.ts',
     'shared/mcp-klant-model.ts',
+    'shared/agenten-systeem-model.ts',
     'backend/site-aanroep.ts',
     'backend/uitrol-github-ontvangen.ts',
     'backend/uitrol-goedkeuring.ts',
@@ -899,6 +1535,26 @@ export async function main(): Promise<number> {
     'backend/connectors-hulpmiddelen.ts',
     'backend/mcp-start-context.ts',
     'backend/agenten-systeem.ts',
+    'backend/ai-ecosysteem.ts',
+    'backend/ai-werkruimte.ts',
+    'backend/geheugen-stroom.ts',
+    'backend/geheugen-agent-bots.ts',
+    'backend/mcp-klant-routes.ts',
+    'backend/mcp-console.ts',
+    'src/BeheerAiBeleidWeergave.tsx',
+    'src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx',
+    'src/github/ActiesEnUitgavenPaneel.tsx',
+    'src/mail/MailGroepLezerInhoud.tsx',
+    'src/ai-ecosysteem/sessie-context.ts',
+    'src/ai-ecosysteem/GeheugenTakenPaneel.tsx',
+    'src/ai-ecosysteem/GeheugenStroomPaneel.tsx',
+    'src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx',
+    'src/ai-ecosysteem/AiEcosysteemPaneel.tsx',
+    'src/ai-ecosysteem/werkstromen-client.ts',
+    'src/agenten-gegevens.ts',
+    'src/agenten/verbind-recepten.ts',
+    'src/connector-v2/KoppelStappenplan.tsx',
+    'src/telegram-centrum/TelegramCentrumPagina.tsx',
     'src/uitrol/typen.ts',
     'src/uitrol/Goedkeuring.tsx',
     'src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx',
@@ -906,6 +1562,8 @@ export async function main(): Promise<number> {
     'src/agenten/centraal/AgentDetailCentraal.tsx',
     'src/connector-v2/ConnectorsTab.tsx',
     'src/agenten/VaardighedenBeheer.tsx',
+    '.agents/skills/mijn-ruimte/scripts/mijn-ruimte',
+    'tests/eenheid/hulp/taalcontrole.ts',
     'tests/eenheid/connector-browser-gelijk-20261022.test.ts',
     'tests/eenheid/eenheid-001-context-en-externe-mcp.test.ts',
     'tests/eenheid/eenheid-003-gereedheid-taal-begeleiding.test.ts',
@@ -920,7 +1578,7 @@ export async function main(): Promise<number> {
     }
   }
   check(
-    `7.1: усі ${gewijzigdePaden.length} змінених/створених файлів EENHEID-003 мають винятково LF (\\n) і 0 заборонених літер (${[...crlfBestanden, ...russischeLettersBestanden].join(', ') || 'OK'})`,
+    `8.1: усі ${gewijzigdePaden.length} змінених/створених файлів EENHEID-003 мають винятково LF (\\n) і 0 заборонених літер (${[...crlfBestanden, ...russischeLettersBestanden].join(', ') || 'OK'})`,
     crlfBestanden.length === 0 && russischeLettersBestanden.length === 0,
   );
 
