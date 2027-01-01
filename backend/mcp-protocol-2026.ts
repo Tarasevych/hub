@@ -11,7 +11,8 @@ import { randomUUID } from 'node:crypto';
 import { getPool } from '../server/platform/pg';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import { V2_AGENTEN, agentUrl, isAgentSlug, v2Agent, type AgentSlug } from '../shared/connector-v2/agenten';
-import type { Kant } from '../shared/connector-v2/catalogus';
+import { v2Optie, type Kant } from '../shared/connector-v2/catalogus';
+import { optieToegestaanDoorDiensten } from '../shared/connector-v2/mogelijkheden-register';
 import {
   MCP_ALLE_VERSIES,
   MCP_EXTENSIES,
@@ -25,6 +26,8 @@ import {
   voltooiMcpArgument,
   type Taal,
 } from '../shared/mcp-protocol-2026-model';
+import { agentRuntimePoort } from './agenten-systeem';
+import { beslissing } from './ai-beleid';
 import { isMcpEenheidContextAan } from './mcp-eenheid-vlag';
 import { taalVanGebruiker } from './connectors-hulpmiddelen';
 import { knipTekst, tekstVeilig } from '../shared/tekst-veilig';
@@ -35,7 +38,9 @@ export type McpProtocolContext = {
   clientName: string;
   ruimte: AiRuimte;
   agent?: AgentSlug;
+  grantId?: string | null;
   kanten?: readonly Kant[];
+  rechtenSleutels?: readonly string[];
   sleutelsAantal?: number;
   /**
    * SEC-002 (slot m, MR-1/MRG-06): mag deze verbinding de bronnen met accountgegevens zien (mr://identiteit/profiel, mr://status/overzicht)?
@@ -433,12 +438,71 @@ export async function leesResourceVoor(
   return { ok: false, message: `Недійсні параметри: ресурс не знайдено «${knipTekst(tekstVeilig(schoonUri), 120)}» · Ongeldige parameters: bron niet gevonden "${knipTekst(tekstVeilig(schoonUri), 120)}"` };
 }
 
+async function bepaalStartContextPromptToegang(ctx: McpProtocolContext): Promise<
+  | { toegestaan: true; ruimte: AiRuimte; rechten: { kanten: readonly Kant[]; sleutels: readonly string[] } }
+  | { toegestaan: false; reden: string }
+> {
+  if (!ctx.agent) return { toegestaan: false, reden: 'alleen-v2' };
+  const eenheidAan = await isMcpEenheidContextAan(ctx.userId).catch(() => false);
+  if (!eenheidAan) return { toegestaan: false, reden: 'vlag-uit' };
+
+  let rechten: { kanten: readonly Kant[]; sleutels: readonly string[] } | null = null;
+  if (ctx.rechtenSleutels) {
+    rechten = {
+      kanten: ctx.kanten ?? ['gebruiker'],
+      sleutels: ctx.rechtenSleutels,
+    };
+  } else {
+    const { losActieveRechtenVoorAgentOp } = await import('./mcp-start-context');
+    rechten = await losActieveRechtenVoorAgentOp(ctx.userId, ctx.agent, ctx.ruimte, ctx.grantId ?? null);
+  }
+  if (!rechten) return { toegestaan: false, reden: 'recht-uit' };
+
+  const magBeheer =
+    ctx.ruimte === 'technisch' &&
+    rechten.kanten.includes('beheer') &&
+    rechten.sleutels.includes('mijn_ruimte_start_context:beheer');
+  const magGebruiker =
+    rechten.kanten.includes('gebruiker') &&
+    rechten.sleutels.includes('mijn_ruimte_start_context:gebruiker');
+
+  if (!magBeheer && !magGebruiker) {
+    return { toegestaan: false, reden: 'recht-uit' };
+  }
+  const effRuimte: AiRuimte = magBeheer ? 'technisch' : 'prive';
+  const vereisteSleutel = magBeheer ? 'mijn_ruimte_start_context:beheer' : 'mijn_ruimte_start_context:gebruiker';
+
+  const poort = await agentRuntimePoort(ctx.userId, ctx.agent, effRuimte).catch(() => null);
+  if (poort?.geblokkeerd) {
+    return { toegestaan: false, reden: poort.geblokkeerd.code };
+  }
+  const opt = v2Optie(vereisteSleutel);
+  if (opt && poort && !optieToegestaanDoorDiensten(opt, poort.toegestaneDiensten)) {
+    return { toegestaan: false, reden: 'dienst-uit' };
+  }
+  const beleid = await beslissing(
+    {
+      client: ctx.clientName,
+      ...(ctx.grantId ? { grantId: ctx.grantId } : {}),
+      agent: ctx.agent,
+      ruimte: effRuimte,
+      v2: true,
+    },
+    'mijn_ruimte_start_context',
+  ).catch(() => ({ mode: 'off' as const }));
+  if (beleid.mode !== 'always') {
+    return { toegestaan: false, reden: 'beleid-uit' };
+  }
+
+  return { toegestaan: true, ruimte: effRuimte, rechten };
+}
+
 export async function lijstPromptsVoor(ctx: McpProtocolContext, taal?: Taal) {
-  const [t, eenheidAan] = await Promise.all([
+  const [t, startToegang] = await Promise.all([
     taalVoorContext(ctx, taal),
-    isMcpEenheidContextAan(ctx.userId).catch(() => false),
+    bepaalStartContextPromptToegang(ctx),
   ]);
-  const bron = eenheidAan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
+  const bron = startToegang.toegestaan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
   return bron.map((p) => ({
     name: p.name,
     title: p.title[t],
@@ -457,10 +521,24 @@ export async function leesPromptVoor(
   rawArgs: Record<string, unknown> | undefined,
   taal?: Taal,
 ): Promise<{ ok: true; description: string; messages: Array<{ role: 'user'; content: { type: 'text'; text: string } }> } | { ok: false; message: string }> {
-  const eenheidAan = await isMcpEenheidContextAan(ctx.userId).catch(() => false);
-  const bron = eenheidAan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
-  const prompt = bron.find((p) => p.name === String(naam ?? '').trim());
-  if (!prompt) return { ok: false, message: `Недійсні параметри: невідомий шаблон запиту «${String(naam ?? '').slice(0, 80)}» · Ongeldige parameters: onbekende prompt "${String(naam ?? '').slice(0, 80)}"` };
+  const schoonNaam = String(naam ?? '').trim();
+  const startToegang = schoonNaam === 'mijn_ruimte_start_context'
+    ? await bepaalStartContextPromptToegang(ctx)
+    : { toegestaan: false as const, reden: 'niet-gevraagd' };
+  if (schoonNaam === 'mijn_ruimte_start_context' && !startToegang.toegestaan) {
+    if (startToegang.reden !== 'vlag-uit') {
+      await ctx.meldWeigering?.('prompt://mijn_ruimte_start_context');
+    }
+    return {
+      ok: false,
+      message: startToegang.reden === 'vlag-uit'
+        ? `Недійсні параметри: невідомий шаблон запиту «${schoonNaam}» · Ongeldige parameters: onbekende prompt "${schoonNaam}"`
+        : `Доступ до шаблону запиту «mijn_ruimte_start_context» відхилено (${startToegang.reden}) · Toegang tot prompt "mijn_ruimte_start_context" geweigerd (${startToegang.reden})`,
+    };
+  }
+  const bron = startToegang.toegestaan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
+  const prompt = bron.find((p) => p.name === schoonNaam);
+  if (!prompt) return { ok: false, message: `Недійсні параметри: невідомий шаблон запиту «${schoonNaam.slice(0, 80)}» · Ongeldige parameters: onbekende prompt "${schoonNaam.slice(0, 80)}"` };
   const t: Taal = await taalVoorContext(ctx, taal);
   const args: Record<string, string> = {};
   for (const [k, v] of Object.entries(rawArgs ?? {})) {
@@ -472,12 +550,14 @@ export async function leesPromptVoor(
     }
   }
   let tekstInhoud = prompt.bouwTekst(args, t);
-  if (prompt.name === 'mijn_ruimte_start_context') {
+  if (prompt.name === 'mijn_ruimte_start_context' && startToegang.toegestaan) {
     const { bouwStartContextPakket } = await import('./mcp-start-context');
     const pakket = await bouwStartContextPakket({
       userId: ctx.userId,
-      ruimte: ctx.ruimte,
+      ruimte: startToegang.ruimte,
       agent: ctx.agent ?? null,
+      grantId: ctx.grantId ?? null,
+      rechten: startToegang.rechten,
       opdracht: args.opdracht ?? '',
       limiet: args.limiet ? Number(args.limiet) : undefined,
       taal: t,

@@ -215,6 +215,7 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   geheugen_stroom_zoeken: 'site.read', geheugen_stroom_bewaren: 'board.write', geheugen_stroom_verbinden: 'board.write',
   geheugen_agent_bots_overzicht: 'site.read', geheugen_agent_bots_bezorgen: 'board.write',
   geheugen_taak_lezen: 'site.read', geheugen_taak_opslaan: 'board.write', geheugen_taak_overdracht: 'board.write',
+  mijn_ruimte_start_context: 'site.read', externe_mcp_overzicht: 'site.read',
   // сервер
   mcp_board_list: 'board.read',
   mcp_board_add: 'board.write',

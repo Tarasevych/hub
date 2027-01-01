@@ -35,7 +35,7 @@ import * as externMcp from './mcp-klant';
 import { ontleedExterneToolNaam } from '../shared/mcp-klant-model';
 import { isMcpEenheidContextAan, MCP_EENHEID_TOOL_NAMEN } from './mcp-eenheid-vlag';
 import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
-import { aiPoortNu } from './ai-ruimte-poort';
+import { aiDienstStand, aiPoortNu } from './ai-ruimte-poort';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import { taalVanGebruiker, vertaal, type ToolDef } from './connectors-hulpmiddelen';
 import { ECO_V2_NAMEN, isMcpVolledigEcosysteemAan } from './connector-v2-ecosysteem';
@@ -308,11 +308,32 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
     if (!heeftGebruiker && !heeftBeheer) {
       return weiger(who, naam, args, 'recht-uit', `PERMISSION_OFF: the user did not grant external MCP access ("externe_mcp_overzicht") to this connection. They can change it at ${agentPaginaUrl(who.agent)} and reconnect. Do not try another way.`);
     }
-    const verbinding = await externMcp.store.viaSleutelAlle(who.userId, ext.sleutel).catch(() => null);
-    if (!verbinding) {
+    const [verbPrive, verbTech] = await Promise.all([
+      externMcp.store.viaSleutel(who.userId, ext.sleutel, 'prive').catch(() => null),
+      externMcp.store.viaSleutel(who.userId, ext.sleutel, 'technisch').catch(() => null),
+    ]);
+    if (!verbPrive && !verbTech) {
       return weiger(who, naam, args, 'onbekend', `EXTERNAL_MCP_NOT_FOUND: "${naam.slice(0, 80)}" is not connected for this account. Use tools/list.`);
     }
-    const kant: Kant = verbinding.ruimte === 'technisch' ? 'beheer' : (heeftGebruiker ? 'gebruiker' : 'beheer');
+    let verbinding = verbPrive ?? verbTech!;
+    let kant: Kant;
+    if (verbPrive && heeftGebruiker && (actieveRuimteNu !== 'technisch' || !verbTech || !heeftBeheer)) {
+      verbinding = verbPrive;
+      kant = 'gebruiker';
+    } else if (verbTech && heeftBeheer) {
+      verbinding = verbTech;
+      kant = 'beheer';
+    } else if (verbPrive && heeftBeheer && actieveRuimteNu === 'technisch') {
+      const stand = await aiDienstStand(who.userId).catch(() => null);
+      if (stand?.aan && stand.lade === 'prive') {
+        verbinding = verbPrive;
+        kant = 'beheer';
+      } else {
+        kant = 'gebruiker';
+      }
+    } else {
+      kant = verbinding.ruimte === 'technisch' ? 'beheer' : 'gebruiker';
+    }
     const vereisteSleutel = `externe_mcp_overzicht:${kant}`;
     if (!rechten.kanten.includes(kant) || !rechten.sleutels.includes(vereisteSleutel)) {
       return weiger(who, naam, args, 'recht-uit', `PERMISSION_OFF: the user did not grant "${vereisteSleutel}" to this connection for space "${verbinding.ruimte}". They can change it at ${agentPaginaUrl(who.agent)} and reconnect. Do not try another way.`);
@@ -526,12 +547,15 @@ async function bericht(who: Koppeling, rechten: v2st.V2Keuze, msg: any, ruimte: 
       return rpcResult(id, omhulModernResultaat(uit as Record<string, unknown>, metaCheck.modern));
     }
     default: {
+      const protocolRuimte: AiRuimte = ruimte === 'technisch' && rechten.kanten.includes('beheer') ? 'technisch' : 'prive';
       const extra = await behandelMcpProtocolMethode({
         userId: who.userId,
         clientName: who.clientName,
-        ruimte,
+        ruimte: protocolRuimte,
         agent: who.agent,
+        grantId: who.tokenId || who.grantId || null,
         kanten: rechten.kanten,
+        rechtenSleutels: rechten.sleutels,
         sleutelsAantal: rechten.sleutels.length,
         // SEC-002 (slot m, MR-1/MRG-06): profielbronnen alleen met het recht v2_whoami (zoals tools/call van tonen_mijn_account) en zonder
         // sitebrede stop van deze verbinding.

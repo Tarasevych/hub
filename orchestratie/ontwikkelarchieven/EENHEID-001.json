@@ -32,8 +32,8 @@
       "resultaat": "Додано опції mijn_ruimte_start_context і externe_mcp_overzicht для всіх 15 агентів (імена <= 64 символи), реалізовано точну перевірку прав конкретного маркера grantId під час збирання стартового контексту, проксіювання extern_<ключ>_<інструмент> (<= 64 символи, включно з дефісними та наддовгими назвами) через mcp.tarasevych.com/<agent> із чергою підтвердження для запису та нерозголошенням ключів owner_vault_v1."
     },
     {
-      "stap": "4) Модульні та живі інтеграційні випробування на PostgreSQL 18.6, перевірка типів і повне виробниче складання з усіма 14 сторожами якості.",
-      "resultaat": "Пройдено 18/18 перевірок нового набору eenheid-001-context-en-externe-mcp.test.ts (подвійний накат 0395, VLAG-001 вимкнено/увімкнено, реальний локальний HTTP JSON-RPC сервер MCP з шифруванням ключа в owner_vault_v1, чергою approveToolCall, agentRuntimePoort і SSRF-захистом), регресійні набори (hulpmiddelen-tweetalig 25/25, connector-v2 50/50, connector-v2-massa, mcp-klant-stabiliteit 12/12, mcp-2026-07-28 41/41, mcp-r1-beveiliging, ruimtes-gescheiden, vaardigheden-20261115, vaardigheden-ecosysteem 21/21, agenten-001 44/44, cimd-001-chatgpt 112/112, herstel-001 21/21, orch-cli, orch-kern, orch-levende-basis 14/14), typecheck:server, tsc --noEmit та npm run build."
+      "stap": "4) Незалежна ревізія безпеки й крайових станів, модульні та живі інтеграційні випробування на PostgreSQL 18.6, перевірка типів і повне виробниче складання з усіма 14 сторожами якості.",
+      "resultaat": "Усунено 7 знахідок ревізії (ізоляція просторів у prompts/get під час активного технічного профілю та перевірка прав mijn_ruimte_start_context, реєстрація нових інструментів у TOOL_CAPABILITY підписаної політики ШІ й відмова вимкненим агентам на extern_*, безколізійне гешування імен extern_* при однаковому 48-символьному префіксі, пошук у межах простору viaSleutel у v2Roep без viaSleutelAlle, а також канонічний bewaren_werkcontext_* і fail-closed захист приватності у gesprekken-sync.mjs та дедуплікація власного модуля в slimme-router.mjs). Пройдено 20/20 перевірок набору eenheid-001-context-en-externe-mcp.test.ts і 17 регресійних наборів (ai-beleid, agent-namens, hulpmiddelen-tweetalig, connector-v2, connector-v2-massa, mcp-klant-stabiliteit, mcp-2026-07-28, mcp-r1-beveiliging, ruimtes-gescheiden, vaardigheden-20261115, vaardigheden-ecosysteem, agenten-001, cimd-001-chatgpt, herstel-001, orch-cli, orch-kern, orch-levende-basis), typecheck:server та npm run build."
     }
   ],
   "keuzes": [
@@ -62,8 +62,8 @@
     },
     {
       "soort": "gewijzigd",
-      "pad": "shared/vlaggen.ts, shared/ai-ruimte.ts, shared/mcp-klant-model.ts, shared/connector-v2/catalogus.ts, shared/connector-v2/mogelijkheden-register.ts, shared/mcp-protocol-2026-model.ts",
-      "omschrijving": "Двомовний опис прапорця mcp-eenheid-context-v1 у VLAG_UITLEG і VLAG_REGELS, гарантія межі <= 64 символи в externeToolNaam, реєстрація опцій mijn_ruimte_start_context і externe_mcp_overzicht у каталозі connector-v2 та MOGELIJKHEDEN_REGISTER і шаблон запиту MIJN_RUIMTE_START_CONTEXT_PROMPT."
+      "pad": "shared/vlaggen.ts, shared/ai-ruimte.ts, shared/ai-beleid/catalogus.ts, shared/ai-beleid/model.ts, shared/mcp-klant-model.ts, shared/connector-v2/catalogus.ts, shared/connector-v2/mogelijkheden-register.ts, shared/mcp-protocol-2026-model.ts",
+      "omschrijving": "Двомовний опис прапорця mcp-eenheid-context-v1 у VLAG_UITLEG і VLAG_REGELS, реєстрація нових інструментів у TOOL_CAPABILITY підписаної політики ШІ та відмова вимкненим агентам на позакаталогових інструментах, безколізійна межа <= 64 символи в externeToolNaam, реєстрація опцій mijn_ruimte_start_context і externe_mcp_overzicht у каталозі connector-v2 та MOGELIJKHEDEN_REGISTER і шаблон запиту MIJN_RUIMTE_START_CONTEXT_PROMPT."
     },
     {
       "soort": "gewijzigd",
@@ -84,15 +84,15 @@
   "controles": [
     {
       "opdracht": "node scripts/eenheidstests.mjs eenheid-001-context-en-externe-mcp.test.ts (жива PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY + реальний локальний HTTP JSON-RPC сервер MCP)",
-      "resultaat": "18/18 перевірок пройдено: подвійний накат 0395_mcp_eenheid_context_v1.sql (aan=false, standaard=false); межа <= 64 символи для всіх 15 агентів і наддовгих зовнішніх імен; 0 зауважень taalcontrole.ts; індексація всіх 40 модулів Antigravity і 16 навичок простору в slimme-router.mjs без витоку секретів; повна ізоляція при вимкненому прапорці; наскрізний виклик mijn_ruimte_start_context і MCP Prompt у prive і technisch; виклик дефісних і >48-символьних зовнішніх інструментів з розшифруванням owner_vault_v1 у пам’яті, чергою approveToolCall для запису, блокуванням AGENT_PAUSED, захистом SSRF на 127.0.0.1 та повною відсутністю витоку маркера в app.audit."
+      "resultaat": "20/20 перевірок пройдено: подвійний накат 0395_mcp_eenheid_context_v1.sql (aan=false, standaard=false); безколізійна межа <= 64 символи для всіх 15 агентів і наддовгих зовнішніх імен зі спільним 48-символьним префіксом; сумісність із підписаною політикою ШІ (site.read) та відмова вимкненим агентам на extern_*; 0 зауважень taalcontrole.ts; індексація всіх 40 модулів Antigravity і 16 навичок простору в slimme-router.mjs без дублювання власного модуля й без витоку секретів; повна ізоляція при вимкненому прапорці; наскрізний виклик mijn_ruimte_start_context і MCP Prompt у prive і technisch із суворою забороною ескалації prompts/get при активному технічному профілі та миттєвим блокуванням при вимкненні технічного профілю посеред сесії; виклик дефісних і >48-символьних зовнішніх інструментів з розшифруванням owner_vault_v1 у пам’яті, чергою approveToolCall для запису, блокуванням AGENT_PAUSED, захистом SSRF на 127.0.0.1 та повною відсутністю витоку маркера в app.audit."
     },
     {
-      "opdracht": "Регресійні набори на живій PostgreSQL 18.6: hulpmiddelen-tweetalig-20261020 (25/25), connector-v2 (50/50), connector-v2-massa, mcp-klant-stabiliteit-20261112 (12/12), mcp-2026-07-28-werkplaats (41/41), mcp-r1-beveiliging-20261112, ruimtes-gescheiden-20261101, vaardigheden-20261115, vaardigheden-ecosysteem (21/21), agenten-001-centraal-systeem (44/44), cimd-001-chatgpt-20261230 (112/112), herstel-001-crm-subdomein-en-route (21/21), orch-cli-20261031, orch-kern-20261031, orch-levende-basis-20261203 (14/14)",
-      "resultaat": "Усі 15 регресійних наборів завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
+      "opdracht": "Регресійні набори на живій PostgreSQL 18.6: ai-beleid, agent-namens, hulpmiddelen-tweetalig-20261020 (25/25), connector-v2 (50/50), connector-v2-massa, mcp-klant-stabiliteit-20261112 (12/12), mcp-2026-07-28-werkplaats (41/41), mcp-r1-beveiliging-20261112, ruimtes-gescheiden-20261101, vaardigheden-20261115, vaardigheden-ecosysteem (21/21), agenten-001-centraal-systeem (44/44), cimd-001-chatgpt-20261230 (112/112), herstel-001-crm-subdomein-en-route (21/21), orch-cli-20261031, orch-kern-20261031, orch-levende-basis-20261203 (14/14)",
+      "resultaat": "Усі 17 регресійних наборів завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
     },
     {
-      "opdracht": "node scripts/vaardigheden/valideer.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/meldingen-register-controle.mjs && npm run typecheck:server && npx tsc --noEmit && npm run build && node scripts/orch.mjs behoud --tegen 772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7 && node scripts/orch.mjs controleer",
-      "resultaat": "Перевірка 15 канонічних навичок (281 ключ V2), врядування 98 прапорців, реєстру сповіщень (762 коди, 0 overig), типів сервера й клієнта, повного складання з усіма 14 сторожами якості, збереження спадковості behoud і замка правил 2.0.1 пройдена з кодом 0."
+      "opdracht": "node scripts/vaardigheden/valideer.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/meldingen-register-controle.mjs && npm run typecheck:server && npm run build && node scripts/orch.mjs behoud --tegen 772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7 && node scripts/orch.mjs controleer",
+      "resultaat": "Перевірка 15 канонічних навичок (281 ключ V2), врядування 98 прапорців, реєстру сповіщень (762 коди, 0 overig), типів сервера (tsconfig.server.json), повного складання з усіма 14 сторожами якості, збереження спадковості behoud і замка правил 2.0.1 пройдена з кодом 0."
     }
   ],
   "bronnen": [
@@ -110,6 +110,8 @@
     "backend/connectors-hulpmiddelen.ts",
     "backend/mcp-protocol-2026.ts",
     "shared/connector-v2/catalogus.ts",
+    "shared/ai-beleid/catalogus.ts",
+    "shared/ai-beleid/model.ts",
     "shared/mcp-klant-model.ts"
   ],
   "beperkingen": [

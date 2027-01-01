@@ -20,7 +20,7 @@ import { releaseInfo } from './uitgave-info';
 import * as v2st from './connector-v2-opslag';
 import { erfenisUit, oudeGrantsVoor } from './connector-v2-erfenis';
 import * as externMcp from './mcp-klant';
-import { isMcpEenheidContextAan, MCP_EENHEID_CONTEXT_VLAG } from './mcp-eenheid-vlag';
+import { isMcpEenheidContextAan, MCP_EENHEID_CONTEXT_VLAG, MCP_EENHEID_TOOL_NAMEN } from './mcp-eenheid-vlag';
 import { isMcpVolledigEcosysteemAan, ECO_V2_NAMEN } from './connector-v2-ecosysteem';
 import { isAgentSlug, type AgentSlug } from '../shared/connector-v2/agenten';
 import { V2_OPTIES, v2Optie, type Kant, type V2Optie } from '../shared/connector-v2/catalogus';
@@ -72,7 +72,7 @@ function berekenTekstScore(
   return score;
 }
 
-async function losActieveRechtenVoorAgentOp(
+export async function losActieveRechtenVoorAgentOp(
   userId: string,
   agent: AgentSlug | null,
   ruimte: AiRuimte,
@@ -91,13 +91,29 @@ async function losActieveRechtenVoorAgentOp(
       }
     }
     const eigen = await v2st.actieveKoppelingen(userId, agent);
-    const gekozen = (grantId ? eigen.find((x) => x.id === grantId) : undefined) ?? eigen[0];
-    if (gekozen) {
-      const kanten = gekozen.kanten.filter((k) => k !== 'beheer' || ruimte === 'technisch');
-      return {
-        kanten,
-        sleutels: gekozen.sleutels.filter((s) => kanten.some((k) => s.endsWith(`:${k}`))),
-      };
+    if (grantId) {
+      const exactEigen = eigen.find((x) => x.id === grantId);
+      if (exactEigen) {
+        const kanten = exactEigen.kanten.filter((k) => k !== 'beheer' || ruimte === 'technisch');
+        return {
+          kanten,
+          sleutels: exactEigen.sleutels.filter((s) => kanten.some((k) => s.endsWith(`:${k}`))),
+        };
+      }
+    } else if (eigen.length > 0) {
+      const kantenSet = new Set<Kant>();
+      const sleutelsSet = new Set<string>();
+      for (const kop of eigen) {
+        for (const k of kop.kanten) {
+          if (k !== 'beheer' || ruimte === 'technisch') kantenSet.add(k);
+        }
+        for (const s of kop.sleutels) {
+          if ((s.endsWith(':beheer') && ruimte === 'technisch') || !s.endsWith(':beheer')) {
+            sleutelsSet.add(s);
+          }
+        }
+      }
+      return { kanten: [...kantenSet], sleutels: [...sleutelsSet] };
     }
     const oud = await oudeGrantsVoor(userId, agent).catch(() => []);
     if (oud.length > 0) {
@@ -161,6 +177,10 @@ export interface StartContextInvoer {
   ruimte: AiRuimte;
   agent?: AgentSlug | null;
   grantId?: string | null;
+  rechten?: {
+    readonly kanten: readonly Kant[];
+    readonly sleutels: readonly string[];
+  } | null;
   opdracht?: string;
   limiet?: number;
   inclusiefInhoud?: boolean;
@@ -187,19 +207,35 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
   const takenOpslag = invoer.opslag?.taken ?? pgTakenOpslag;
   const vaardOpslag = invoer.opslag?.vaardigheden ?? pgVaardighedenOpslag;
 
+  const explicieteRechten = invoer.rechten !== undefined
+    ? (invoer.rechten
+      ? (() => {
+        const kanten = invoer.rechten.kanten.filter((k) => k !== 'beheer' || ruimte === 'technisch');
+        return {
+          kanten,
+          sleutels: invoer.rechten.sleutels.filter((s) => kanten.some((k) => s.endsWith(`:${k}`))),
+        };
+      })()
+      : null)
+    : undefined;
+
   const [
     taal,
     rechten,
     agentPoort,
     ecoV2Aan,
+    eenheidAan,
     beheerUit,
     externLade,
     orchKort,
   ] = await Promise.all([
     invoer.taal ? Promise.resolve(invoer.taal) : taalVanGebruiker(userId).catch(() => 'uk' as ToolTaal),
-    losActieveRechtenVoorAgentOp(userId, agent, ruimte, invoer.grantId ?? huidigeNamens()?.grantId ?? null),
+    explicieteRechten !== undefined
+      ? Promise.resolve(explicieteRechten)
+      : losActieveRechtenVoorAgentOp(userId, agent, ruimte, invoer.grantId ?? huidigeNamens()?.grantId ?? null),
     agent ? agentRuntimePoort(userId, agent, ruimte).catch(() => null) : Promise.resolve(null),
     isMcpVolledigEcosysteemAan(userId).catch(() => false),
+    isMcpEenheidContextAan(userId).catch(() => false),
     leesBeheerUit().catch(() => [] as string[]),
     bepaalExterneLade(userId, ruimte),
     ruimte === 'technisch' ? leesTechnischOrchKort() : Promise.resolve(null),
@@ -312,7 +348,8 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
     ...vaardStand.eigen,
     ...vaardStand.ingebouwd.filter((v) => !eigenSlugs.has(v.id)),
   ];
-  const zichtbareSleutels = rechten ? rechten.sleutels : null;
+  // Fail-closed: коли вказано конкретного агента й для нього немає активних дозволів, набір видимих інструментів порожній
+  const zichtbareSleutels = rechten ? rechten.sleutels : (agent ? [] : null);
   const zichtbaarSet = zichtbareSleutels ? new Set(zichtbareSleutels) : null;
 
   const aanbevolen = opdracht
@@ -378,6 +415,7 @@ export async function bouwStartContextPakket(invoer: StartContextInvoer) {
     if (o.status !== 'actief') return false;
     if (o.kant === 'beheer' && ruimte !== 'technisch') return false;
     if (o.intern && ECO_V2_NAMEN.has(o.intern) && !ecoV2Aan) return false;
+    if (o.intern && MCP_EENHEID_TOOL_NAMEN.has(o.intern) && !eenheidAan) return false;
     if (!optieToegestaanDoorDiensten(o, toegestaneDiensten)) return false;
     if (zichtbaarSet && !zichtbaarSet.has(o.key)) return false;
     return true;

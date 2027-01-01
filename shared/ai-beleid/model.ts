@@ -195,22 +195,22 @@ export function evaluate(
 
   const stripped = stripToolPrefix(toolOrCapability);
   const capability = isKnownCapability(toolOrCapability) ? toolOrCapability : capabilityForTool(stripped);
-  if (!capability) {
-    return {
-      effect: 'ask', code: 'unmapped_tool', policySeq,
-      reason: `Інструмент «${stripped}» ще не внесений до каталогу дозволів, тому потрібне рішення власника.`,
-    };
-  }
-  if (isOwnerOnly(capability)) {
+  if (capability && isOwnerOnly(capability)) {
     return { effect: 'deny', code: 'owner_only', capability, policySeq, reason: 'Змінювати дозволи може лише власник зі своїм цифровим підписом.' };
   }
 
   const agent = policy.agents[agentId];
   if (!agent) {
-    return { effect: 'deny', code: 'agent_unknown', capability, policySeq, reason: 'Цього агента немає в списку власника. Власник має спершу додати його.' };
+    return { effect: 'deny', code: 'agent_unknown', ...(capability ? { capability } : {}), policySeq, reason: 'Цього агента немає в списку власника. Власник має спершу додати його.' };
   }
   if (!agent.enabled) {
-    return { effect: 'deny', code: 'agent_disabled', capability, policySeq, reason: `Агента «${agent.name}» вимкнено власником.` };
+    return { effect: 'deny', code: 'agent_disabled', ...(capability ? { capability } : {}), policySeq, reason: `Агента «${agent.name}» вимкнено власником.` };
+  }
+  if (!capability) {
+    return {
+      effect: 'ask', code: 'unmapped_tool', policySeq,
+      reason: `Інструмент «${stripped}» ще не внесений до каталогу дозволів, тому потрібне рішення власника.`,
+    };
   }
 
   const label = capabilityInfo(capability)?.label ?? capability;

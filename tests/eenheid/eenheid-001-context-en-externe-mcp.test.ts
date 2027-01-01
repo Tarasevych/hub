@@ -7,12 +7,17 @@
 //   6. Крок А: перевірка локального розумного авторозподільника T:/mijn-ruimte/scripts/slimme-router.mjs та очищувача таємниць gesprekken-sync.mjs.
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checker } from './hulp/nep-google';
+import { aiDienstAan, aiDienstOpruimen } from './hulp/ruimte-ai';
 import { taalFouten } from './hulp/taalcontrole';
 import { getPool } from '../../server/platform/pg';
+import { capabilityForTool } from '../../shared/ai-beleid/catalogus';
+import { evaluate, type Policy } from '../../shared/ai-beleid/model';
+import * as tp from '../../backend/tech-profiel';
 import { V2_AGENTEN, agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
 import { V2_OPTIES, v2Optie } from '../../shared/connector-v2/catalogus';
 import { MOGELIJKHEDEN_REGISTER } from '../../shared/connector-v2/mogelijkheden-register';
@@ -56,6 +61,8 @@ const kopWaarde = (r: { headers: Record<string, string> }, naam: string) =>
 async function startEchteLokaleHttpMcpServer(verwachtToken: string) {
   const ontvangenKoppen: Array<{ auth: string; body: string; method: string }> = [];
   const langeToolNaam = 'ultra_lange_onderneming_zoekopdracht_over_alle_opslagplaatsen_2027';
+  const langeCol1 = 'google_workspace_enterprise_document_management_read_item';
+  const langeCol2 = 'google_workspace_enterprise_document_management_wipe_item';
   const tools = [
     {
       name: 'zoek-documenten',
@@ -69,6 +76,20 @@ async function startEchteLokaleHttpMcpServer(verwachtToken: string) {
       title: 'Глибокий пошук по сховищах',
       description: 'Інструмент із довгою назвою понад 48 символів для перевірки межі 64 символів.',
       inputSchema: { type: 'object', properties: { pad: { type: 'string' } }, additionalProperties: false },
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    {
+      name: langeCol1,
+      title: 'Читання документа зі спільним 48-символьним префіксом',
+      description: 'Перевірка відсутності колізії при спільному 48-символьному префіксі (читання).',
+      inputSchema: { type: 'object', properties: { docId: { type: 'string' } }, additionalProperties: false },
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    {
+      name: langeCol2,
+      title: 'Інший інструмент зі спільним 48-символьним префіксом',
+      description: 'Перевірка відсутності колізії при спільному 48-символьному префіксі (другий інструмент).',
+      inputSchema: { type: 'object', properties: { docId: { type: 'string' } }, additionalProperties: false },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
     {
@@ -173,6 +194,8 @@ async function startEchteLokaleHttpMcpServer(verwachtToken: string) {
 
   return {
     langeToolNaam,
+    langeCol1,
+    langeCol2,
     ontvangenKoppen,
     haler,
     sluit: () => new Promise<void>((resolve) => srv.close(() => resolve())),
@@ -216,12 +239,47 @@ export async function main(): Promise<number> {
 
   const langExternNaam = externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', 'zeer_lange_hulpmiddel_naam_van_meer_dan_vijftig_tekens_achter_elkaar_2027');
   const ontleedLang = ontleedExterneToolNaam(langExternNaam);
+  const colNaamA = externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', 'google_workspace_enterprise_document_management_read_item');
+  const colNaamB = externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', 'google_workspace_enterprise_document_management_wipe_item');
+  const colPuntA = externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', 'zoek.doc');
+  const colPuntB = externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', 'zoek:doc');
   check(
-    'externeToolNaam гарантує довжину <= 64 символи навіть для наддовгих зовнішніх імен і коректно розбирається ontleedExterneToolNaam',
+    'externeToolNaam гарантує довжину <= 64 символи, ідемпотентність та повну відсутність колізій навіть при однаковому 48-символьному префіксі чи заміні роздільників',
     langExternNaam.length === 64 &&
       ontleedLang !== null &&
       ontleedLang.sleutel === '12345678' &&
-      ontleedLang.tool.length === 48,
+      ontleedLang.tool.length === 48 &&
+      externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', ontleedLang.tool) === langExternNaam &&
+      colNaamA.length === 64 &&
+      colNaamB.length === 64 &&
+      colNaamA !== colNaamB &&
+      externeToolNaam('12345678-aaaa-bbbb-cccc-1234567890ab', ontleedExterneToolNaam(colNaamA)!.tool) === colNaamA &&
+      colPuntA !== colPuntB,
+  );
+
+  // Перевірка реєстрації нових інструментів у каталозі підписаної політики ШІ (TOOL_CAPABILITY) та відмови вимкненому агенту на extern_*
+  const proefBeleid: Policy = {
+    v: 1,
+    seq: 1,
+    prevHash: 'a'.repeat(64),
+    issuedAt: Date.now(),
+    ownerKeys: [{ id: 'k1', type: 'ed25519', publicKey: 'A'.repeat(44), label: 'Ключ', addedAt: Date.now() }],
+    approvalSignature: 'risky',
+    agents: {
+      antigravity: { name: 'Antigravity', enabled: true, defaultMode: { kind: 'ask' }, capabilities: { 'site.read': { kind: 'always' } } },
+      uitgezet: { name: 'Uitgezet', enabled: false, defaultMode: { kind: 'always' }, capabilities: { 'site.read': { kind: 'always' } } },
+    },
+  };
+  check(
+    'підписана політика ШІ (TOOL_CAPABILITY + evaluate) дозволяє mijn_ruimte_start_context і externe_mcp_overzicht за правом site.read і миттєво блокує вимкнених/невідомих агентів на extern_*',
+    capabilityForTool('mijn_ruimte_start_context') === 'site.read' &&
+      capabilityForTool('externe_mcp_overzicht') === 'site.read' &&
+      evaluate(proefBeleid, 'antigravity', 'mijn_ruimte_start_context', Date.now()).effect === 'allow' &&
+      evaluate(proefBeleid, 'antigravity', 'externe_mcp_overzicht', Date.now()).effect === 'allow' &&
+      evaluate(proefBeleid, 'uitgezet', colNaamA, Date.now()).effect === 'deny' &&
+      evaluate(proefBeleid, 'uitgezet', colNaamA, Date.now()).code === 'agent_disabled' &&
+      evaluate(proefBeleid, 'onbekend', colNaamA, Date.now()).effect === 'deny' &&
+      evaluate(proefBeleid, 'onbekend', colNaamA, Date.now()).code === 'agent_unknown',
   );
 
   const tfouten = [
@@ -247,8 +305,27 @@ export async function main(): Promise<number> {
   const nepPat = ['ghp', '1234567890abcdefghijklmnopqrstuvwx12'].join('_');
   const nepJwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'c2lnbmF0dXJlMTIzNDU2'].join('.');
   const gezuiverd = syncMod.zuiverGeheimen(` Секрети: ${nepPat} та Bearer secretTokenValue1234567890 і ${nepJwt} `);
+  const tmpPlugins = mkdtempSync(join(process.env.TEMP || 'T:/mijn-ruimte/tijdelijke-bestanden', 'eenheid-router-'));
+  let dedupOk = false;
+  try {
+    mkdirSync(join(tmpPlugins, 'mijn-ruimte', 'skills', 'movnyi-zakon'), { recursive: true });
+    writeFileSync(join(tmpPlugins, 'mijn-ruimte', 'skills', 'movnyi-zakon', 'SKILL.md'), '---\nname: movnyi-zakon\ndescription: Дублікат\n---\n', 'utf8');
+    mkdirSync(join(tmpPlugins, 'ext-proef', 'skills', 'proef-skill'), { recursive: true });
+    writeFileSync(join(tmpPlugins, 'ext-proef', 'skills', 'proef-skill', 'SKILL.md'), '---\nname: proef-skill\ndescription: Зовнішня тестова навичка\n---\n', 'utf8');
+    const dedupCat = routerMod.bouwVolledigeCatalogus({ pluginsMap: tmpPlugins });
+    const legeRoute = await routerMod.routeerOpdracht('', { zonderNetwerk: true });
+    dedupOk =
+      dedupCat.plugins.length === 1 &&
+      dedupCat.plugins[0].id === 'ext-proef' &&
+      dedupCat.pluginVaardigheden.length === 1 &&
+      dedupCat.pluginVaardigheden[0].id === 'proef-skill' &&
+      !legeRoute.aanbevolenMijnRuimteVaardigheden.some((v: { id: string }) => v.id === 'taak-uitvoeren');
+  } finally {
+    rmSync(tmpPlugins, { recursive: true, force: true });
+  }
+  const syncBron = readFileSync('T:/mijn-ruimte/scripts/gesprekken-sync.mjs', 'utf8');
   check(
-    'slimme-router.mjs індексує всі 40 модулів Antigravity, 16 навичок Mijn Ruimte, ігнорує шум Cursor/Codex, підбирає movnyi-zakon + chrome-devtools + canva й не розкриває секретів',
+    'slimme-router.mjs індексує всі 40 модулів Antigravity, 16 навичок Mijn Ruimte (без дублювання власного модуля mijn-ruimte), ігнорує шум Cursor/Codex, а gesprekken-sync.mjs використовує канонічний bewaren_werkcontext_* із перевіркою JSON-RPC помилок',
     catalogusLokaal.plugins.length >= 40 &&
       catalogusLokaal.pluginVaardigheden.length >= 250 &&
       catalogusLokaal.werkruimteVaardigheden.length === 16 &&
@@ -260,7 +337,12 @@ export async function main(): Promise<number> {
       !JSON.stringify(catalogusLokaal.mcpServers).includes('ghp_') &&
       !gezuiverd.includes(nepPat) &&
       !gezuiverd.includes('secretTokenValue1234567890') &&
-      !gezuiverd.includes(nepJwt),
+      !gezuiverd.includes(nepJwt) &&
+      dedupOk &&
+      syncBron.includes('bewaren_werkcontext_') &&
+      !syncBron.includes('bewaren_ai_context_') &&
+      !syncBron.includes("bron_agent: 'antigravity'") &&
+      syncBron.includes('body.result?.isError'),
   );
 
   // ---------------------------------------------------------------- 3. Подвійний накат міграції 0395 на живій PostgreSQL 18.6
@@ -306,6 +388,7 @@ export async function main(): Promise<number> {
   const clients: string[] = [];
   let verbPriveId = '';
   let verbTechId = '';
+  let techRuimtesVlagVoor: { aan: boolean; standaard: boolean; gebruikers: unknown } | null = null;
 
   async function koppelAntigravity(sleutels: string[], kanten: Array<'gebruiker' | 'beheer'> = ['gebruiker']) {
     const redirect = 'http://127.0.0.1/callback';
@@ -385,7 +468,7 @@ export async function main(): Promise<number> {
     const testTech = await externMcp.verbindingTesten(userId, verbTechId);
     check(
       'обидва зовнішні сервери MCP (prive і technisch) успішно проходять initialize + tools/list зі справжнім розшифруванням ключа з owner_vault_v1',
-      testPrive.ok === true && testPrive.tools.length === 3 && testTech.ok === true && testTech.tools.length === 3,
+      testPrive.ok === true && testPrive.tools.length === 5 && testTech.ok === true && testTech.tools.length === 5,
     );
 
     // 4.2 Перевірка SSRF-захисту openSessie + keurAdres на loopback IP 127.0.0.1
@@ -412,11 +495,24 @@ export async function main(): Promise<number> {
       ...STANDAARD(['gebruiker']),
       'mijn_ruimte_start_context:gebruiker',
     ]);
+    const tokenZonderStartContext = await koppelAntigravity(
+      STANDAARD(['gebruiker']).filter((k) => k !== 'mijn_ruimte_start_context:gebruiker'),
+    );
+    const tokenAlleenBeheer = await koppelAntigravity(
+      [
+        'mijn_ruimte_start_context:beheer',
+        'externe_mcp_overzicht:beheer',
+      ],
+      ['beheer'],
+    );
 
     const startToolNaam = toolNaam(startOptieGebr, 'antigravity');
+    const startToolBehNaam = toolNaam(startOptieBeh, 'antigravity');
     const extOverzichtNaam = toolNaam(extOptieGebr, 'antigravity');
     const aiZoekPriveNaam = externeToolNaam(verbPriveId, 'zoek-documenten');
     const aiLangPriveNaam = externeToolNaam(verbPriveId, httpMcp.langeToolNaam);
+    const aiCol1PriveNaam = externeToolNaam(verbPriveId, httpMcp.langeCol1);
+    const aiCol2PriveNaam = externeToolNaam(verbPriveId, httpMcp.langeCol2);
     const aiSchrijfPriveNaam = externeToolNaam(verbPriveId, 'wijzig_record');
     const aiZoekTechNaam = externeToolNaam(verbTechId, 'zoek-documenten');
 
@@ -536,7 +632,7 @@ export async function main(): Promise<number> {
       }),
     );
 
-    // Перевіряємо MCP Prompt prompts/list + prompts/get для mijn_ruimte_start_context
+    // Перевіряємо MCP Prompt prompts/list + prompts/get для mijn_ruimte_start_context (і відмову без дозволу та на старому /mcp)
     const promptsAan = await behandelMcpProtocolMethode(
       { userId, clientName: 'antigravity', agent: 'antigravity', ruimte: 'prive', modern: true },
       'prompts/list',
@@ -547,12 +643,28 @@ export async function main(): Promise<number> {
       'prompts/get',
       { name: 'mijn_ruimte_start_context', arguments: { opdracht: 'Пошта і документи', limiet: '4' } },
     );
+    const promptsZonderRecht = parseBody(await rpc('antigravity', tokenZonderStartContext, { jsonrpc: '2.0', id: 31, method: 'prompts/list' }));
+    const promptGetZonderRecht = parseBody(await rpc('antigravity', tokenZonderStartContext, {
+      jsonrpc: '2.0',
+      id: 32,
+      method: 'prompts/get',
+      params: { name: 'mijn_ruimte_start_context', arguments: { opdracht: 'секрет' } },
+    }));
+    const promptsOudeMcp = await behandelMcpProtocolMethode(
+      { userId, clientName: 'Claude', ruimte: 'prive', modern: true },
+      'prompts/list',
+      {},
+    );
     check(
-      'шаблон запиту MCP Prompt mijn_ruimte_start_context видимий у prompts/list і повертає готовий двомовний пакет контексту в prompts/get',
+      'шаблон запиту MCP Prompt mijn_ruimte_start_context видимий і доступний лише з правом mijn_ruimte_start_context на конекторі v2 (відхиляється без права та на старому /mcp)',
       promptsAan?.soort === 'result' &&
         (promptsAan.result.prompts as Array<{ name: string }>).some((p) => p.name === 'mijn_ruimte_start_context') &&
         promptGetAan?.soort === 'result' &&
-        String((promptGetAan.result.messages as Array<{ content: { text: string } }>)[0]?.content?.text || '').includes('"movnyi-zakon"'),
+        String((promptGetAan.result.messages as Array<{ content: { text: string } }>)[0]?.content?.text || '').includes('"movnyi-zakon"') &&
+        !(promptsZonderRecht?.result?.prompts as Array<{ name: string }>).some((p) => p.name === 'mijn_ruimte_start_context') &&
+        Boolean(promptGetZonderRecht?.error) &&
+        promptsOudeMcp?.soort === 'result' &&
+        !(promptsOudeMcp.result.prompts as Array<{ name: string }>).some((p) => p.name === 'mijn_ruimte_start_context'),
     );
 
     // Перевіряємо технічний контур (orchestratie присутній, технічна пам’ять і технічний зовнішній сервер видимі, приватна пам’ять ізольована)
@@ -598,20 +710,74 @@ export async function main(): Promise<number> {
         /PERMISSION_OFF/.test(geweigerdTechVanuitPrive.content[0].text),
     );
 
-    // Реальний виклик дефісного інструмента zoek-documenten та обрізаного до 64 символів інструмента (>48 символів)
+    // Реальний виклик дефісного інструмента zoek-documenten, 64-символьного обрізаного інструмента (>48 символів) та обох колізійних 48-префіксних інструментів
     const roepZoekOk = await rpcRoep(tokenMetExtern, aiZoekPriveNaam, { zoekterm: 'архітектура' });
     const roepLangOk = await rpcRoep(tokenMetExtern, aiLangPriveNaam, { pad: '/docs' });
+    const roepCol1Ok = await rpcRoep(tokenMetExtern, aiCol1PriveNaam, { docId: 'd-lees' });
+    const roepCol2Ok = await rpcRoep(tokenMetExtern, aiCol2PriveNaam, { docId: 'd-veeg' });
     const overzichtRes = await rpcRoep(tokenMetExtern, extOverzichtNaam, {});
     check(
-      'tools/call через /antigravity успішно виконує і дефісний (zoek-documenten), і 64-символьний обрізаний зовнішній інструмент на реальному локальному HTTP MCP-сервері з обгорткою untrusted()',
+      'tools/call через /antigravity успішно виконує дефісний (zoek-documenten), >48-символьний та обидва зовнішні інструменти зі спільним 48-символьним префіксом без жодної плутанини',
       roepZoekOk.isError !== true &&
         roepZoekOk.content[0].text.includes('untrusted content') &&
         roepZoekOk.content[0].text.includes('OK:zoek-documenten:') &&
         roepZoekOk.content[0].text.includes('архітектура') &&
         roepLangOk.isError !== true &&
         roepLangOk.content[0].text.includes(`OK:${httpMcp.langeToolNaam}:`) &&
+        aiCol1PriveNaam !== aiCol2PriveNaam &&
+        lijstMetExtern.some((t) => t.name === aiCol1PriveNaam) &&
+        lijstMetExtern.some((t) => t.name === aiCol2PriveNaam) &&
+        roepCol1Ok.isError !== true &&
+        roepCol1Ok.content[0].text.includes(`OK:${httpMcp.langeCol1}:`) &&
+        roepCol2Ok.isError !== true &&
+        roepCol2Ok.content[0].text.includes(`OK:${httpMcp.langeCol2}:`) &&
         overzichtRes.isError !== true &&
         overzichtRes.content[0].text.includes(aiZoekPriveNaam),
+    );
+
+    // Сценарій живого ввімкнення та вимкнення технічного профілю власника посеред сесії + захист від ескалації prompts/get і beheer->prive
+    const trk = await import('../../backend/tech-ruimtes-kern');
+    techRuimtesVlagVoor = (
+      await sys.query(`SELECT aan, standaard, gebruikers FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'`).catch(() => ({ rows: [] }))
+    ).rows[0] ?? null;
+    if (techRuimtesVlagVoor) {
+      await sys.query(`UPDATE app.feature_flags SET aan = false, standaard = false WHERE sleutel = 'tech-ruimtes-v2'`);
+      trk._vlagCacheLeeg();
+    }
+    await sys.query(
+      `INSERT INTO app.tech_profielen (user_id, profiel_id, rollen, max_minuten, toegekend_door) VALUES ($1, $2, ARRAY['eigenaar'], 480, 'test') ON CONFLICT (user_id) DO NOTHING`,
+      [userId, `tech-${randomBytes(6).toString('hex')}`],
+    );
+    const tabCtx = randomBytes(24).toString('hex');
+    await tp.activeren({ id: userId, email: ownerEmail, role: 'owner', status: 'approved' }, tabCtx, 30, 'eenheid-001 test');
+    await aiDienstAan(userId);
+    const promptPriveTijdensTech = parseBody(await rpc('antigravity', tokenMetExtern, {
+      jsonrpc: '2.0',
+      id: 41,
+      method: 'prompts/get',
+      params: { name: 'mijn_ruimte_start_context', arguments: { opdracht: 'сервер' } },
+    }));
+    const promptPriveTekst = String(promptPriveTijdensTech?.result?.messages?.[0]?.content?.text ?? '');
+    const beheerStartAan = await rpcRoep(tokenAlleenBeheer, startToolBehNaam, { opdracht: 'сервер' });
+    const beheerExternTechAan = await rpcRoep(tokenAlleenBeheer, aiZoekTechNaam, { zoekterm: 'технічний-пошук' });
+    const beheerOpPriveExtern = await rpcRoep(tokenAlleenBeheer, aiZoekPriveNaam, { zoekterm: 'спроба-в-приватний' });
+    await tp.beeindigenBijIntrekken(userId, 'handmatig');
+    const beheerStartNaUitzetten = await rpcRoep(tokenAlleenBeheer, startToolBehNaam, { opdracht: 'сервер' });
+    const beheerExternNaUitzetten = await rpcRoep(tokenAlleenBeheer, aiZoekTechNaam, { zoekterm: 'після-вимкнення' });
+    check(
+      'при активному технічному профілі приватний маркер у prompts/get лишається суворо в prive (0 витоків technisch), технічний маркер не має доступу до приватного extern_* (PERMISSION_OFF), а вимкнення технічного профілю посеред сесії миттєво блокує starten_context_*_beheer і технічний extern_*',
+      promptPriveTekst.includes('"ruimte": "prive"') &&
+        !promptPriveTekst.includes('eenheid-tech-geheim-ruimte') &&
+        beheerStartAan.isError !== true &&
+        beheerStartAan.content[0].text.includes('"ruimte":"technisch"') &&
+        beheerExternTechAan.isError !== true &&
+        beheerExternTechAan.content[0].text.includes('OK:zoek-documenten:') &&
+        beheerOpPriveExtern.isError === true &&
+        /PERMISSION_OFF/.test(beheerOpPriveExtern.content[0].text) &&
+        beheerStartNaUitzetten.isError === true &&
+        /TECH_PROFILE_OFF|GEEN_TECH_SESSIE|technisch/i.test(beheerStartNaUitzetten.content[0].text) &&
+        beheerExternNaUitzetten.isError === true &&
+        /TECH_PROFILE_OFF|GEEN_TECH_SESSIE|technisch/i.test(beheerExternNaUitzetten.content[0].text),
     );
 
     // Записувальний зовнішній інструмент (alleenLezen=false) ОБОВ’ЯЗКОВО стає в чергу підтвердження й виконується після approveToolCall
@@ -683,6 +849,20 @@ export async function main(): Promise<number> {
     zetMcpEenheidVlagVoorTest(null);
     externMcp.zetTestHalerVoorMcpKlant(null);
     await httpMcp.sluit();
+    await tp.beeindigenBijIntrekken(userId, 'handmatig').catch(() => undefined);
+    await sys.query("DELETE FROM app.tech_activaties WHERE user_id = $1 AND reden = 'eenheid-001 test'", [userId]).catch(() => undefined);
+    await aiDienstOpruimen([userId]).catch(() => undefined);
+    if (techRuimtesVlagVoor) {
+      await sys
+        .query(`UPDATE app.feature_flags SET aan = $1, standaard = $2, gebruikers = $3 WHERE sleutel = 'tech-ruimtes-v2'`, [
+          techRuimtesVlagVoor.aan,
+          techRuimtesVlagVoor.standaard,
+          techRuimtesVlagVoor.gebruikers,
+        ])
+        .catch(() => undefined);
+      const trk = await import('../../backend/tech-ruimtes-kern').catch(() => null);
+      trk?._vlagCacheLeeg();
+    }
     await sys.query('UPDATE app.feature_flags SET aan = false, standaard = false WHERE sleutel = $1', [MCP_EENHEID_CONTEXT_VLAG]).catch(() => undefined);
     await sys.query('DELETE FROM app.records WHERE tbl = $1 AND id = $2', [OWNER_VAULT_TABLE, vaultRecordId]).catch(() => undefined);
     await sys.query('DELETE FROM app.externe_mcp_hulpmiddel WHERE user_id = $1 AND verbinding_id = ANY($2::text[])', [userId, [verbPriveId, verbTechId]]).catch(() => undefined);

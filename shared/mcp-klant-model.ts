@@ -277,12 +277,29 @@ export const EXTERN_PREFIX = 'extern_';
 export const externSleutel = (verbindingId: string): string =>
   String(verbindingId ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toLowerCase();
 
-/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn en zijn altijd <= 64 tekens. */
+function kortExternHash(ruw: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x1505;
+  for (let i = 0; i < ruw.length; i += 1) {
+    const c = ruw.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 = (Math.imul(h2, 33) ^ c) >>> 0;
+  }
+  return `${(h1 >>> 0).toString(16).padStart(4, '0').slice(-4)}${(h2 >>> 0).toString(16).padStart(4, '0').slice(-4)}`;
+}
+
+/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn, blijven <= 64 tekens en botsen niet bij gelijke 48-teken-voorvoegsels. */
 export function externeToolNaam(verbindingId: string, toolNaam: string): string {
   const voorvoegsel = `${EXTERN_PREFIX}${externSleutel(verbindingId)}_`;
-  const maxTool = Math.max(1, 64 - voorvoegsel.length);
-  const schoon = String(toolNaam ?? '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, maxTool);
-  return `${voorvoegsel}${schoon}`;
+  const maxTool = Math.max(10, 64 - voorvoegsel.length);
+  const ruw = String(toolNaam ?? '');
+  const schoon = ruw.replace(/[^A-Za-z0-9_-]/g, '_') || '_';
+  if (schoon === ruw && schoon.length <= maxTool) {
+    return `${voorvoegsel}${schoon}`;
+  }
+  const stam = schoon.slice(0, maxTool - 9);
+  return `${voorvoegsel}${stam}_${kortExternHash(ruw)}`;
 }
 /** Terug: welke verbinding en welk vreemd hulpmiddel bedoelt deze naam. */
 export function ontleedExterneToolNaam(naam: unknown): { sleutel: string; tool: string } | null {

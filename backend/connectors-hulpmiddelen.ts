@@ -1525,7 +1525,9 @@ export async function approveToolCall(userId: string, id: string) {
       ? text('This tool was switched off before it could run.', true)
       : !verbinding
         ? text('That external MCP server is no longer connected.', true)
-        : await metNamens(namensHerstel, () => runExtern(userId, verbinding.id, extern.tool, claimed.args));
+        : !verbinding.actief
+          ? text('The user switched this external MCP server off.', true)
+          : await metNamens(namensHerstel, () => runExtern(userId, verbinding.id, extern.tool, claimed.args));
     await store.transitionToolCall(id, userId, ['approved'], uitkomst.isError ? 'failed' : 'succeeded', uitkomst);
     return store.getToolCall(userId, id);
   }

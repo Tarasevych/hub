@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "EENHEID-001/20270101-103950-antigravity",
+  "taakId": "EENHEID-001",
+  "tijd": "2027-01-01T10:39:50.612Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунено 7 знахідок незалежної ревізії EENHEID-001: ізоляція простору й перевірка прав mijn_ruimte_start_context у prompts/list та prompts/get при активному технічному профілі, реєстрація нових інструментів у TOOL_CAPABILITY підписаної політики ШІ й відмова вимкненим агентам на extern_*, безколізійне гешування наддовгих імен extern_* зі спільним 48-символьним префіксом, пошук у межах простору viaSleutel у v2Roep, а також розширення набору випробувань до 20/20."
+  },
+  "waarom": {
+    "uk": "Повне закриття векторів ескалації простору в prompts/get, несумісності з підписаною політикою ШІ та колізій префіксів зовнішніх серверів MCP перед випуском."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-001/20270101-095756-antigravity"
+  ],
+  "tak": "feature/eenheid-001-20270101-091500",
+  "pr": null,
+  "commits": [
+    "0a99b23da659bdb056ccbf43394251c35bf7ddb3",
+    "d67570e457f9caf57cb67871e59ebb348660c487"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

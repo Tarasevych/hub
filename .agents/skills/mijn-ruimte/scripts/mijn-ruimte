@@ -41,6 +41,14 @@ export const KORT_NAAR_V2 = Object.freeze({
     gebruiker: 'tonen_externe_mcp_antigravity_mcp_tarasevych_com_gebruiker',
     beheer: 'tonen_externe_mcp_antigravity_mcp_tarasevych_com_beheer',
   },
+  ecosysteem_context_list: {
+    gebruiker: 'tonen_werkcontext_antigravity_ai_tarasevych_com_gebruiker',
+    beheer: 'tonen_werkcontext_antigravity_ai_tarasevych_com_beheer',
+  },
+  ecosysteem_context_save: {
+    gebruiker: 'bewaren_werkcontext_antigravity_ai_tarasevych_com_gebruiker',
+    beheer: 'bewaren_werkcontext_antigravity_ai_tarasevych_com_beheer',
+  },
   // Coördinatie (orch_*) en vaardigheden (vaardigheden_*)
   orch_overzicht: { beheer: 'tonen_agent_coordinatie_antigravity_admin_tarasevych_com_beheer' },
   orch_context: { beheer: 'lezen_agent_context_antigravity_admin_tarasevych_com_beheer' },
