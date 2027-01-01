@@ -277,10 +277,12 @@ export const EXTERN_PREFIX = 'extern_';
 export const externSleutel = (verbindingId: string): string =>
   String(verbindingId ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toLowerCase();
 
-/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn. */
+/** `extern_<sleutel>_<naam>`; MCP-namen mogen letters, cijfers, `_` en `-` zijn en zijn altijd <= 64 tekens. */
 export function externeToolNaam(verbindingId: string, toolNaam: string): string {
-  const schoon = String(toolNaam ?? '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60);
-  return `${EXTERN_PREFIX}${externSleutel(verbindingId)}_${schoon}`;
+  const voorvoegsel = `${EXTERN_PREFIX}${externSleutel(verbindingId)}_`;
+  const maxTool = Math.max(1, 64 - voorvoegsel.length);
+  const schoon = String(toolNaam ?? '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, maxTool);
+  return `${voorvoegsel}${schoon}`;
 }
 /** Terug: welke verbinding en welk vreemd hulpmiddel bedoelt deze naam. */
 export function ontleedExterneToolNaam(naam: unknown): { sleutel: string; tool: string } | null {

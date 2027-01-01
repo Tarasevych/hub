@@ -737,6 +737,14 @@ const DEFS: readonly Def[] = [
   { id: 'tg_centrum_sync', essentie: 'sync_tg_taak', weergave: 'synchroniseren telegram-taak', sub: 'ai', kanten: BEIDE, soort: 'schrijven', groep: 'apps', risico: 'midden',
     uk: ['Синхронізувати ідеї й чеклисти з Телеграм', 'Створює або оновлює ідею, задачу чи чеклист із двостороннім зв’язком та імпортом 20 пунктів аудиту.', 'Будь-яка зміна списку ідей чи задач вимагає підтвердження власника на сайті.'],
     nl: ['Ideeën en checklists met Telegram synchroniseren', 'Maakt of werkt een idee, taak of checklist met tweerichtingssync en 20-puntsaudit bij.', 'Elke wijziging aan de lijst vraagt bevestiging van de eigenaar op de site.'] },
+
+  // ---------------------------------------------------------------- EENHEID-001: startcontext + doorvoer van externe MCP-servers
+  { id: 'mijn_ruimte_start_context', essentie: 'starten_context', weergave: 'starten werkcontext', sub: 'ai', kanten: BEIDE, soort: 'lezen', groep: 'apps', risico: 'laag',
+    uk: ['Стартовий контекст і підбір навичок', 'Збирає одним викликом живу версію сервера, активний простір, дотичну міжчатову пам’ять, дозволені знання та підібрані під ваше завдання навички й інструменти.', 'Лише читання поточного простору (приватного або технічного) без доступу до іншого простору й без жодних секретів.'],
+    nl: ['Startcontext en vaardigheidskeuze', 'Verzamelt in één aanroep de actuele serverversie, de actieve ruimte, passend gespreksgeheugen, toegestane kennis en de best passende vaardigheden en hulpmiddelen voor uw opdracht.', 'Alleen lezen binnen de actieve ruimte (privé of technisch) zonder inzage in de andere ruimte en zonder geheimen.'] },
+  { id: 'externe_mcp_overzicht', essentie: 'tonen_externe_mcp', weergave: 'gebruiken externe mcp', sub: 'mcp', kanten: BEIDE, soort: 'lezen', groep: 'apps', risico: 'midden',
+    uk: ['Використовувати зовнішні сервери MCP', 'Відкриває цьому агентові огляд і виклик увімкнених вами інструментів підключених зовнішніх серверів MCP у поточному просторі.', 'Описи та відповіді зовнішніх серверів маркуються як недовірені дані; секретні ключі зі сховища ніколи не розкриваються.'],
+    nl: ['Externe MCP-servers gebruiken', 'Geeft deze agent overzicht en toegang tot de door u ingeschakelde hulpmiddelen van gekoppelde externe MCP-servers in de actieve ruimte.', 'Beschrijvingen en antwoorden van externe servers worden als onbetrouwbare gegevens gemarkeerd; kluissleutels worden nooit blootgegeven.'] },
 ];
 
 /**

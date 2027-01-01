@@ -127,6 +127,9 @@ export const TOEGESTANE_ROUTES = new Set<string>([
   'POST /api/owner/agenten-systeem/samenwerking/overzicht',
   'POST /api/owner/agenten-systeem/samenwerking/starten',
   'POST /api/owner/agenten-systeem/automatisering/uitvoeren',
+  // EENHEID-001: єдиний стартовий мета-інструмент контексту та безпечний огляд зовнішніх серверів MCP у поточному просторі.
+  'POST /api/owner/ai/eenheid/start-context',
+  'POST /api/owner/ai/eenheid/externe-mcp',
 ]);
 
 const echt: Aanroeper = async (userId, service, route, body, namens) => {

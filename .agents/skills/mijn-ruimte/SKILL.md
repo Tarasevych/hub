@@ -11,7 +11,7 @@ description: Двосторонній модуль розширення і з’
 
 Ця навичка надає **Google Antigravity** виділений двосторонній з’єднувач (`https://mcp.tarasevych.com/antigravity`) і міст командного рядка (`<шлях-до-навички>/scripts/mijn-ruimte`) для роботи з платформою **Mijn Ruimte** (`*.tarasevych.com`) через чотири робочі канали:
 
-1. **Сайт, навички та багатоагентна координація (`site` / `orch` / `vaardigheden`)** — читання та запис пошти, календаря, хмарних файлів, дошки завдань, репозиторіїв GitHub, спільного контексту й координації задач (`v2_whoami`, `site_search`, `list_services`, `orch_overzicht`, `orch_context`, `orch_taak_start`, `orch_inleveren_begin`, `orch_inleveren_stuk`, `orch_inleveren_klaar`, `vaardigheden_aanbevelen`, `vaardigheden_opslaan`, `ecosysteem_context_list`, `ecosysteem_context_save`).
+1. **Сайт, навички та багатоагентна координація (`site` / `orch` / `vaardigheden`)** — читання та запис пошти, календаря, хмарних файлів, дошки завдань, репозиторіїв GitHub, єдиного стартового пакету контексту, спільного контексту, підключених зовнішніх серверів MCP і координації задач (`mijn_ruimte_start_context`, `externe_mcp_overzicht`, `v2_whoami`, `site_search`, `list_services`, `orch_overzicht`, `orch_context`, `orch_taak_start`, `orch_inleveren_begin`, `orch_inleveren_stuk`, `orch_inleveren_klaar`, `vaardigheden_aanbevelen`, `vaardigheden_opslaan`, `ecosysteem_context_list`, `ecosysteem_context_save`).
 2. **Розширення оглядача (`browser`)** — керування розширенням Mijn Ruimte для Chrome/Firefox у реальному часі в приватному (`_gebruiker`) і технічному (`_beheer`) слотах вкладок (`browser_list_tabs`, `browser_open`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_screenshot`, `browser_console`, `browser_network`, `browser_audit`, `browser_get_deep_diagnostics`, `browser_script`).
 3. **Локальний комп’ютер і контейнери (`pc` через `agent.mjs`)** — огляд і керування під’єднаним комп’ютером у приватному (`_gebruiker`) або технічному (`_beheer`) просторі (`machine_list`, `machine_info`, `machine_list_dir`, `machine_read_file`, `machine_file_info`, `machine_search_files`, `system_metrics`, `machine_write_file`, `machine_exec`, `docker_list_containers`, `docker_manage_container`).
 4. **Сервер і випуски (`server` у `_beheer`)** — спостереження та адміністрування робочого сервера за активного технічного простору власника (`get_system_health`, `get_live_release`, `list_releases`, `read_release_file`, `uitrol_voorstel_status`, `uitrol_voorstel_begin`, `uitrol_voorstel_stuk`, `uitrol_voorstel_klaar`, `app_deploy_status`, `app_logs`, `get_admin_view`, `audit_read`, `siem_status`).
@@ -37,6 +37,12 @@ node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url https://mcp.ta
 
 # Перевірити метадані RFC 9728, стан сеансу MCP і видимі інструменти за каналами
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Status
+
+# Отримати одним викликом стартовий контекст (живу версію, міжчатову пам’ять, підібрані навички та внутрішні й зовнішні інструменти)
+node .agents/skills/mijn-ruimte/scripts/mijn-ruimte StartContext --opdracht "Опис поточного завдання" [--kant gebruiker|beheer] [--limiet 5]
+
+# Переглянути підключені зовнішні сервери MCP та їхні увімкнені інструменти в поточному просторі
+node .agents/skills/mijn-ruimte/scripts/mijn-ruimte ExterneMcp [--kant gebruiker|beheer]
 
 # Вивести всі надані інструменти (за потреби з фільтром --groep або --kant gebruiker|beheer)
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Lijst [--kant gebruiker|beheer]

@@ -30,7 +30,10 @@ import { TECH_PROFIEL_UIT } from '../shared/ai-ruimte';
 import { breidtUit, isKant, schoon, STANDAARD } from '../shared/connector-v2/rechten';
 import { basisVan, berekenMassa, type MassaInvoer, type MassaUitkomst } from '../shared/connector-v2/massa';
 import { authenticate, authenticateGebondenSleutel, BATCH_FOUT, batchToegestaan, ISSUER, lijstTools, meldBronGeweigerd, profielNietGestopt, PROTOCOL_VERSIONS, revokeUserGrant, roepTool, SCOPE, werkDetails, type Wie } from './mcp-connector';
-import { zetToegang } from './ai-toegang';
+import { leesBeheerUit, zetToegang } from './ai-toegang';
+import * as externMcp from './mcp-klant';
+import { ontleedExterneToolNaam } from '../shared/mcp-klant-model';
+import { isMcpEenheidContextAan, MCP_EENHEID_TOOL_NAMEN } from './mcp-eenheid-vlag';
 import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
 import { aiPoortNu } from './ai-ruimte-poort';
 import type { AiRuimte } from '../shared/ai-ruimte';
@@ -207,7 +210,11 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
   if (agentPoort.geblokkeerd) return [];
   const taal = await taalVanGebruiker(who.userId);
   const toegestaan = new Set(rechten.sleutels);
-  const ecoV2Aan = await isMcpVolledigEcosysteemAan(who.userId);
+  const [ecoV2Aan, eenheidAan] = await Promise.all([
+    isMcpVolledigEcosysteemAan(who.userId),
+    isMcpEenheidContextAan(who.userId),
+  ]);
+  const beheerUit = eenheidAan ? await leesBeheerUit().catch(() => [] as string[]) : [];
   for (const kant of rechten.kanten) {
     // Levende rechten: de beheerkant bestaat alleen zolang de mens eigenaar is EN zijn technische profiel actief is. Valt een van
     // de twee weg, dan verdwijnen de _beheer-namen uit deze lijst — zonder dat de koppeling of de privékant iets verliest.
@@ -221,10 +228,33 @@ export async function v2Lijst(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: Ai
     for (const o of V2_OPTIES) {
       if (o.kant !== kant || o.status !== 'actief' || !toegestaan.has(o.key)) continue;
       if (o.intern && ECO_V2_NAMEN.has(o.intern) && !ecoV2Aan) continue;
+      if (o.intern && MCP_EENHEID_TOOL_NAMEN.has(o.intern) && !eenheidAan) continue;
       if (!optieToegestaanDoorDiensten(o, agentPoort.toegestaneDiensten)) continue;
       if (o.intern === WHOAMI) { uit.push(v2Tool(o, who.agent, taal)); continue; }
       const basis = o.intern ? intern.get(o.intern) : undefined;
       if (basis) uit.push(v2Tool(o, who.agent, taal, basis));
+    }
+    // EENHEID-001: door de eigenaar gekoppelde en aangezette externe MCP-hulpmiddelen (mcp-klant) in deze ruimte meenemen
+    // wanneer deze koppeling het recht externe_mcp_overzicht:<kant> kreeg en de bestuurlijke scope extern.mcp niet uit staat.
+    const externOptie = v2Optie(`externe_mcp_overzicht:${kant}`);
+    if (
+      eenheidAan &&
+      !beheerUit.includes('extern.mcp') &&
+      toegestaan.has(`externe_mcp_overzicht:${kant}`) &&
+      (!externOptie || optieToegestaanDoorDiensten(externOptie, agentPoort.toegestaneDiensten))
+    ) {
+      const al = new Set(uit.map((t) => t.name));
+      const icoon = GROEP_ICONEN.apps;
+      for (const t of intern.values()) {
+        if (!ontleedExterneToolNaam(t.name) || al.has(t.name)) continue;
+        const soort = t.annotations?.readOnlyHint === true ? 'lezen' : t.annotations?.destructiveHint === true ? 'wissen' : 'schrijven';
+        uit.push({
+          ...t,
+          ...(icoon ? { icons: [icoon] } : {}),
+          annotations: verrijkToolAnnotaties('apps', soort, t.annotations as Record<string, unknown> | undefined),
+        } as ToolDef);
+        al.add(t.name);
+      }
     }
     // Zone E: de mens zette «назви як у chrome-devtools-mcp» aan voor dit slot → dezelfde browserhulpmiddelen ook onder die namen
     // (kale naam, één keer; de kant volgt de slotregel in connector-v2-browser.ts). Aanroepen kan altijd, ook zonder deze lijst.
@@ -258,6 +288,60 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
     const noot = !uit.isError && dt.noot ? `${dt.noot}\n` : '';
     return noot || hint ? { ...uit, content: [{ type: 'text' as const, text: `${noot}${tekstUit}${hint}` }, ...uit.content.slice(1)] } : uit;
   }
+  const ext = ontleedExterneToolNaam(naam);
+  if (ext) {
+    if (!(await isMcpEenheidContextAan(who.userId))) {
+      return weiger(who, naam, args, 'onbekend', `UNKNOWN_TOOL: "${naam.slice(0, 80)}" is not a tool of this connector. Use tools/list.`);
+    }
+    const agentPoort = await agentRuntimePoort(who.userId, who.agent, actieveRuimteNu);
+    if (agentPoort.geblokkeerd) {
+      return weiger(
+        who,
+        naam,
+        args,
+        agentPoort.geblokkeerd.code === 'AGENT_GEPAUZEERD' ? 'agent-gepauzeerd' : 'toegang-verlopen',
+        agentPoort.geblokkeerd.bericht,
+      );
+    }
+    const heeftGebruiker = rechten.kanten.includes('gebruiker') && rechten.sleutels.includes('externe_mcp_overzicht:gebruiker');
+    const heeftBeheer = rechten.kanten.includes('beheer') && rechten.sleutels.includes('externe_mcp_overzicht:beheer');
+    if (!heeftGebruiker && !heeftBeheer) {
+      return weiger(who, naam, args, 'recht-uit', `PERMISSION_OFF: the user did not grant external MCP access ("externe_mcp_overzicht") to this connection. They can change it at ${agentPaginaUrl(who.agent)} and reconnect. Do not try another way.`);
+    }
+    const verbinding = await externMcp.store.viaSleutelAlle(who.userId, ext.sleutel).catch(() => null);
+    if (!verbinding) {
+      return weiger(who, naam, args, 'onbekend', `EXTERNAL_MCP_NOT_FOUND: "${naam.slice(0, 80)}" is not connected for this account. Use tools/list.`);
+    }
+    const kant: Kant = verbinding.ruimte === 'technisch' ? 'beheer' : (heeftGebruiker ? 'gebruiker' : 'beheer');
+    const vereisteSleutel = `externe_mcp_overzicht:${kant}`;
+    if (!rechten.kanten.includes(kant) || !rechten.sleutels.includes(vereisteSleutel)) {
+      return weiger(who, naam, args, 'recht-uit', `PERMISSION_OFF: the user did not grant "${vereisteSleutel}" to this connection for space "${verbinding.ruimte}". They can change it at ${agentPaginaUrl(who.agent)} and reconnect. Do not try another way.`);
+    }
+    const externOptie = v2Optie(vereisteSleutel);
+    if (externOptie && !optieToegestaanDoorDiensten(externOptie, agentPoort.toegestaneDiensten)) {
+      return weiger(
+        who,
+        naam,
+        args,
+        'dienst-uit',
+        `SERVICE_NOT_ALLOWED: доступ агента ${v2Agent(who.agent).naam} до служби групи «${externOptie.groep}» вимкнено в налаштуваннях інтеграцій на ${agentPaginaUrl(who.agent)}. Не повторюйте виклик. / De toegang van ${v2Agent(who.agent).naam} tot dienstgroep «${externOptie.groep}» staat uit op ${agentPaginaUrl(who.agent)}. Herhaal de aanroep niet.`,
+      );
+    }
+    if (kant === 'beheer') {
+      if (!(await isEigenaar(who.userId))) {
+        return weiger(who, naam, args, 'geen-eigenaar', 'OWNER_REQUIRED: technical (_beheer) tools are only for the owner of the site.');
+      }
+      if (actieveRuimteNu !== 'technisch') {
+        const diag = await diagnoseVanKoppeling(who, rechten, 'prive').catch(() => null);
+        const oorzaak: ToegangWeigerCode = diag?.blokkades.find((b) => b.laag === 'sessie' || b.laag === 'delegatie' || b.laag === 'dienst')?.code ?? 'GEEN_TECH_SESSIE';
+        void meldGeblokkeerdeAiPoging({ userId: who.userId, slug: who.agent, clientName: who.clientName, code: oorzaak, aanleiding: 'tools/call', hulpmiddel: naam }).catch(() => undefined);
+        return weiger(who, naam, args, 'tech-profiel', `${TECH_PROFIEL_UIT(naam.slice(0, 80))} Cause: ${oorzaak}. Manage at ${agentPaginaUrl(who.agent)}.`);
+      }
+      const vid = who.tokenId || who.grantId;
+      if (vid) void import('./ai-delegatie-kern').then((m) => m.gebruikt(who.userId, String(vid))).catch(() => undefined);
+    }
+    return roepTool(wieVoorKant(who, kant), naam, args, { naam, agent: who.agent });
+  }
   const p = ontleed(naam, who.agent);
   if (!p.ok) {
     if (p.reden === 'ANDERE_AGENT') {
@@ -268,6 +352,9 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
   const o = p.optie;
   if (o.intern && ECO_V2_NAMEN.has(o.intern) && !(await isMcpVolledigEcosysteemAan(who.userId))) {
     return weiger(who, naam, args, 'recht-uit', 'MCP_V2_ECOSYSTEEM_UIT: full ecosystem MCP v2 tools are disabled by feature flag mcp-v2-volledig-ecosysteem-v1.');
+  }
+  if (o.intern && MCP_EENHEID_TOOL_NAMEN.has(o.intern) && !(await isMcpEenheidContextAan(who.userId))) {
+    return weiger(who, naam, args, 'recht-uit', 'MCP_EENHEID_CONTEXT_UIT: startcontext and external MCP bus tools are disabled by feature flag mcp-eenheid-context-v1.');
   }
   const agentPoort = await agentRuntimePoort(who.userId, who.agent, actieveRuimteNu);
   if (agentPoort.geblokkeerd) {

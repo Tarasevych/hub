@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "EENHEID-001/20270101-095756-antigravity",
+  "taakId": "EENHEID-001",
+  "tijd": "2027-01-01T09:57:56.047Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Реалізовано єдиний стартовий мета-інструмент контексту ШІ та шаблон запиту mijn_ruimte_start_context (жива версія сервера, активний простір, міжчатова пам’ять app.ai_gedeelde_context, Стрім пам’яті, наскрізні задачі, дозволені джерела знань, обов’язковий movnyi-zakon і розумно підібрані навички та внутрішні й зовнішні інструменти), а також єдину шину зовнішніх серверів MCP через mcp-klant у потоці mcp.tarasevych.com/<agent> під прапорцем mcp-eenheid-context-v1 із розширенням мосту навички mijn-ruimte (StartContext, ExterneMcp) та повним набором живих інтеграційних випробувань на PostgreSQL 18.6."
+  },
+  "waarom": {
+    "uk": "Об’єднання навичок, міжчатової пам’яті та підключених власником зовнішніх серверів MCP у єдине вікно контексту для всіх ШІ-клієнтів без переповнення вікна контексту, без вимкнення жодного з 40 модулів розширення й зі суворою ізоляцією просторів prive і technisch."
+  },
+  "tak": "feature/eenheid-001-20270101-091500",
+  "pr": null,
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

@@ -939,6 +939,24 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de dienst uit de navigatie en sluit de beheerroutes voor gezinsverbinding zonder bewaarde quota, apparaten en journaalregels te wissen.',
     ],
   },
+  'mcp-eenheid-context-v1': {
+    naam: [
+      'Єдиний стартовий контекст ШІ та шина зовнішніх серверів MCP',
+      'Gezamenlijke AI-startcontext en doorvoer van externe MCP-servers',
+    ],
+    wat: [
+      'Додає до з’єднувачів mcp.tarasevych.com/<agent> єдиний стартовий інструмент і шаблон запиту контексту (жива версія сайту, міжчатова пам’ять, дозволені знання, розумний підбір навичок та інструментів), а також безпечне проксіювання увімкнених вами зовнішніх серверів MCP у межах обраного простору.',
+      'Voegt aan de connectoren mcp.tarasevych.com/<agent> één startcontext-hulpmiddel en prompt toe (actuele siteversie, gespreksgeheugen, toegestane kennis, passende vaardigheden en hulpmiddelen), plus veilige doorvoer van uw ingeschakelde externe MCP-servers binnen de gekozen ruimte.',
+    ],
+    wanneer: [
+      'Типово вимкнено. Увімкніть спершу для себе, перевірте виклик стартового контексту та роботу підключених зовнішніх серверів MCP у приватному й технічному просторах, а потім відкрийте постійно.',
+      'Standaard uit. Zet eerst voor uzelf aan, controleer de startcontext en de doorvoer van gekoppelde externe MCP-servers in de privé- en technische ruimte, en zet daarna algemeen aan.',
+    ],
+    gevolg: [
+      'Вимкнення приховує стартовий інструмент контексту та проксі зовнішніх серверів MCP зі списку інструментів з’єднувача v2 без видалення збереженої пам’яті, навичок чи зовнішніх підключень.',
+      'Uitschakelen verbergt het startcontext-hulpmiddel en de doorvoer van externe MCP-servers uit de hulpmiddelenlijst van connector v2 zonder bewaard geheugen, vaardigheden of externe koppelingen te wissen.',
+    ],
+  },
 };
 
 
@@ -1657,6 +1675,12 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Родинний зв’язок Connect', 'Gezinsverbinding Connect'],
     groep: 'schil',
     status: 'experimenteel',
+  },
+  'mcp-eenheid-context-v1': {
+    functie: ['MCP-сервер і ресурси', 'MCP-server en bronnen'],
+    groep: 'integraties-api',
+    status: 'experimenteel',
+    vereist: ['mcp-bronnen-live-v1'],
   },
 };
 

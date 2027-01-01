@@ -46,6 +46,7 @@ export const ALLEEN_UITDRUKKELIJK: ReadonlySet<string> = new Set<string>([
   ...DEV_GEBRUIKER_NAMEN,
   ...DEV_MG_TOOLS,
   'uitrol_github_ophalen',
+  'mijn_ruimte_start_context',
   ...ECOSYSTEEM_SCHRIJF_TOOL_NAMEN,
   ...GITHUB_WERKRUIMTE_SCHRIJF_TOOL_NAMEN,
   ...AGENTEN_SYSTEEM_TOOL_NAMEN,
@@ -64,6 +65,10 @@ export function sleutelsUitScopes(kanten: readonly Kant[], scopes: readonly stri
   const uit: string[] = [];
   for (const o of V2_OPTIES) {
     if (o.status !== 'actief' || !kanten.includes(o.kant)) continue;
+    if (o.intern === 'externe_mcp_overzicht') {
+      if (s.has('extern.mcp')) uit.push(o.key);
+      continue;
+    }
     if (o.intern && ALLEEN_UITDRUKKELIJK.has(o.intern)) continue;
     const scope = o.intern ? scopeVoorTool(o.intern) : undefined;
     if (!scope || s.has(scope)) uit.push(o.key);

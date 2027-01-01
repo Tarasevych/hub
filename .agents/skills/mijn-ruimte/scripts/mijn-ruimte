@@ -29,6 +29,18 @@ export const KORT_NAAR_V2 = Object.freeze({
     gebruiker: 'tonen_mijn_account_antigravity_ai_tarasevych_com_gebruiker',
     beheer: 'tonen_mijn_account_antigravity_ai_tarasevych_com_gebruiker',
   },
+  mijn_ruimte_start_context: {
+    gebruiker: 'starten_context_antigravity_ai_tarasevych_com_gebruiker',
+    beheer: 'starten_context_antigravity_ai_tarasevych_com_beheer',
+  },
+  start_context: {
+    gebruiker: 'starten_context_antigravity_ai_tarasevych_com_gebruiker',
+    beheer: 'starten_context_antigravity_ai_tarasevych_com_beheer',
+  },
+  externe_mcp_overzicht: {
+    gebruiker: 'tonen_externe_mcp_antigravity_mcp_tarasevych_com_gebruiker',
+    beheer: 'tonen_externe_mcp_antigravity_mcp_tarasevych_com_beheer',
+  },
   // Coördinatie (orch_*) en vaardigheden (vaardigheden_*)
   orch_overzicht: { beheer: 'tonen_agent_coordinatie_antigravity_admin_tarasevych_com_beheer' },
   orch_context: { beheer: 'lezen_agent_context_antigravity_admin_tarasevych_com_beheer' },
@@ -488,8 +500,38 @@ async function voerUit() {
     return;
   }
 
+  if (opdracht === 'StartContext') {
+    const naam = losHulpmiddelOp('mijn_ruimte_start_context', kant, agentSlug);
+    const args = {
+      ...(vlaggen.opdracht ? { opdracht: String(vlaggen.opdracht).slice(0, 600) } : {}),
+      ...(vlaggen.limiet ? { limiet: Math.max(1, Math.min(15, Number(vlaggen.limiet) || 5)) } : {}),
+      ...(vlaggen.inclusief_inhoud !== undefined ? { inclusief_inhoud: vlaggen.inclusief_inhoud !== 'false' } : {}),
+    };
+    let liveVersie = null;
+    try {
+      const vRes = await fetch('https://hub.tarasevych.com/api/version', { headers: { Accept: 'application/json' } });
+      liveVersie = await vRes.json().catch(() => null);
+    } catch { /* negeer netwerkfout bij offline gebruik */ }
+    if (!token) {
+      console.log(JSON.stringify({
+        ok: true,
+        modus: 'publiek-zonder-token',
+        agent: agentSlug,
+        endpoint: url,
+        hulpmiddel: naam,
+        liveVersie,
+        opmerking: 'Geef --token of MIJN_RUIMTE_TOKEN mee (of gebruik de ingebouwde OAuth-verbinding van Antigravity) om het volledige geheugen- en vaardigheidspakket op te halen.',
+      }, null, 2));
+      return;
+    }
+    const res = await stuurRpc(url, token, 'tools/call', { name: naam, arguments: args });
+    console.log(JSON.stringify({ status: res.status, hulpmiddel: naam, liveVersie, antwoord: res.body }, null, 2));
+    return;
+  }
+
   // Kanaalspecifieke snelkoppelingen
   const snel = {
+    ExterneMcp: () => ({ naam: losHulpmiddelOp('externe_mcp_overzicht', kant, agentSlug), args: {} }),
     OrchOverzicht: () => ({ naam: losHulpmiddelOp('orch_overzicht', 'beheer', agentSlug), args: {} }),
     OrchContext: () => ({ naam: losHulpmiddelOp('orch_context', 'beheer', agentSlug), args: {} }),
     OrchTaakStart: () => ({
@@ -535,6 +577,8 @@ async function voerUit() {
       'Verbind --url https://mcp.tarasevych.com/autoclaw [--token <TOKEN>]',
       'Verbind --url https://mcp.tarasevych.com/antigravity [--token <TOKEN>] [--gemini]   (Antigravity: ~/.gemini/config/mcp_config.json → serverUrl)',
       'Status [--url https://mcp.tarasevych.com/autoclaw]',
+      'StartContext [--opdracht "<TAAK>"] [--kant gebruiker|beheer] [--limiet 5]',
+      'ExterneMcp [--kant gebruiker|beheer]',
       'Lijst [--kant gebruiker|beheer] [--groep browser|pc|mail|...]',
       'JuridischControleer [--bestand <PAD> | --tekst <TEKST>] [--taal uk|nl]',
       'AutoClawPakket [--taal uk|nl]',

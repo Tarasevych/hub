@@ -120,6 +120,15 @@
       "datum": "2026-12-22",
       "uk": "Відновлено точну діагностику в картці агента «Мосту ШІ». Досьє і лічильники спираються на список MCP для активного підключення. Для Codex уточнено інструкції з входу й перевірки адреси.",
       "nl": "De agentkaart in de AI-brug toont weer de werkelijke toegang. Het dossier en de tellers gebruiken de MCP-lijst van de actieve koppeling. De stappen voor aanmelden en adrescontrole in Codex zijn verduidelijkt."
+    },
+    {
+      "taakId": "EENHEID-001",
+      "tak": "feature/eenheid-001-20270101-091500",
+      "agent": "antigravity",
+      "model": "Gemini 4 Carbon (High)",
+      "datum": "2027-01-01",
+      "uk": "Реалізовано єдиний стартовий мета-інструмент контексту ШІ та шаблон запиту mijn_ruimte_start_context (жива версія сервера, активний простір, міжчатова пам’ять, Стрім пам’яті, задачі, знання, обов’язковий movnyi-zakon + розумно підібрані навички та внутрішні й зовнішні інструменти), а також єдину шину зовнішніх серверів MCP через mcp-klant у потоці mcp.tarasevych.com/<agent> під прапорцем mcp-eenheid-context-v1 із розширенням мосту навички mijn-ruimte (StartContext, ExterneMcp).",
+      "nl": "Gezamenlijk startcontexthulpmiddel en prompt mijn_ruimte_start_context (actuele serverversie, actieve ruimte, gespreksgeheugen, geheugenstroom, taken, kennis, verplichte movnyi-zakon plus passende vaardigheden en interne/externe hulpmiddelen) en doorvoer van externe MCP-servers via mcp-klant op mcp.tarasevych.com/<agent> achter functievlag mcp-eenheid-context-v1, inclusief uitbreiding van de vaardigheidsbrug mijn-ruimte."
     }
   ],
   "mogelijkheden": [
@@ -200,6 +209,12 @@
       "uk": "Центральна система керування агентами ШІ Mijn Ruimte (ai.*/agenten і mcp.*/agenten), реєстр 242 можливостей, модель знань, взаємодія агентів, автоматизація та навичка mijn-ruimte-agent-platform",
       "sinds": "AGENTEN-001",
       "staat": "actief"
+    },
+    {
+      "id": "startcontext-en-externe-mcp-bus",
+      "uk": "Стартовий мета-інструмент і шаблон запиту mijn_ruimte_start_context та єдина шина зовнішніх серверів MCP у потоці mcp.tarasevych.com/<agent> за прапорцем mcp-eenheid-context-v1",
+      "sinds": "EENHEID-001",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -231,5 +246,5 @@
       "uk": "Fable 5.2 також працював над поточним випуском до вичерпання ліміту: записати його внески (задача, гілка, що зроблено), коли тред збирання встановить, які саме."
     }
   ],
-  "bijgewerkt": "2026-12-01"
+  "bijgewerkt": "2027-01-01"
 }

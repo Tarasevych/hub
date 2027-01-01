@@ -40,6 +40,10 @@ async function tokenVan(userId: string, rij: store.VerbindingRij): Promise<strin
 
 export type SessieHaak<T> = (sessie: McpSessie) => Promise<T>;
 
+let testHaler: import('./vervoer').HttpHaler | null = null;
+/** Alleen voor eenheidstests: vervangt de netwerklaag bij volledige end-to-end aanroepen via connector-v2. */
+export const zetTestHalerVoorMcpKlant = (fn: import('./vervoer').HttpHaler | null) => { testHaler = fn; };
+
 /**
  * Eén sessie met een vreemde server, van begin tot eind. De aanroeper krijgt de sessie en hoeft niets te
  * sluiten: dat gebeurt hier altijd, ook bij een fout. De stand van de verbinding wordt bijgewerkt uit feiten.
@@ -54,7 +58,7 @@ export async function metSessie<T>(userId: string, rij: store.VerbindingRij, haa
   let sessie: McpSessie | null = null;
   try {
     sessie = await openSessie({
-      adres: rij.adres, token, haler: opties.haler,
+      adres: rij.adres, token, haler: opties.haler ?? testHaler ?? undefined,
       frequentieSleutel: `${userId}|${rij.id}`,
     });
     await store.gelukt(userId, rij.id, {

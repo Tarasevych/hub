@@ -212,6 +212,8 @@ const ROUTE_EN_BRON: Readonly<Record<string, { route: string; bron: string; resu
   tg_centrum_lezen: { route: 'POST /api/owner/telegram-centrum/overzicht', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_overzicht' },
   tg_centrum_post: { route: 'Bevestiging + POST /api/owner/telegram-centrum/items/publiceer', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_post' },
   tg_centrum_sync: { route: 'Bevestiging + POST /api/owner/telegram-centrum/items/opslaan', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_sync' },
+  mijn_ruimte_start_context: { route: 'POST /api/owner/ai/eenheid/start-context', bron: 'backend/mcp-start-context.ts', resultaat: 'json:start_context_pakket' },
+  externe_mcp_overzicht: { route: 'POST /api/owner/ai/eenheid/externe-mcp', bron: 'backend/mcp-start-context.ts', resultaat: 'json:externe_mcp_overzicht' },
 });
 
 function leidRouteEnBronAf(o: V2Optie): { route: string; bron: string; resultaat: string } {

@@ -20,10 +20,12 @@ import {
   MCP_RPC_FOUTCODES,
   MCP_SDK_VOORBEELDEN,
   MCP_VAARDIGHEDEN,
+  MIJN_RUIMTE_START_CONTEXT_PROMPT,
   omhulModernResultaat,
   voltooiMcpArgument,
   type Taal,
 } from '../shared/mcp-protocol-2026-model';
+import { isMcpEenheidContextAan } from './mcp-eenheid-vlag';
 import { taalVanGebruiker } from './connectors-hulpmiddelen';
 import { knipTekst, tekstVeilig } from '../shared/tekst-veilig';
 import { leesVaardighedenVoorMcp, type VaardighedenOpslag } from './vaardigheden-opslag';
@@ -432,8 +434,12 @@ export async function leesResourceVoor(
 }
 
 export async function lijstPromptsVoor(ctx: McpProtocolContext, taal?: Taal) {
-  const t: Taal = await taalVoorContext(ctx, taal);
-  return MCP_PROMPTS.map((p) => ({
+  const [t, eenheidAan] = await Promise.all([
+    taalVoorContext(ctx, taal),
+    isMcpEenheidContextAan(ctx.userId).catch(() => false),
+  ]);
+  const bron = eenheidAan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
+  return bron.map((p) => ({
     name: p.name,
     title: p.title[t],
     description: p.description[t],
@@ -451,7 +457,9 @@ export async function leesPromptVoor(
   rawArgs: Record<string, unknown> | undefined,
   taal?: Taal,
 ): Promise<{ ok: true; description: string; messages: Array<{ role: 'user'; content: { type: 'text'; text: string } }> } | { ok: false; message: string }> {
-  const prompt = MCP_PROMPTS.find((p) => p.name === String(naam ?? '').trim());
+  const eenheidAan = await isMcpEenheidContextAan(ctx.userId).catch(() => false);
+  const bron = eenheidAan ? [...MCP_PROMPTS, MIJN_RUIMTE_START_CONTEXT_PROMPT] : MCP_PROMPTS;
+  const prompt = bron.find((p) => p.name === String(naam ?? '').trim());
   if (!prompt) return { ok: false, message: `Недійсні параметри: невідомий шаблон запиту «${String(naam ?? '').slice(0, 80)}» · Ongeldige parameters: onbekende prompt "${String(naam ?? '').slice(0, 80)}"` };
   const t: Taal = await taalVoorContext(ctx, taal);
   const args: Record<string, string> = {};
@@ -463,6 +471,20 @@ export async function leesPromptVoor(
       return { ok: false, message: `Недійсні параметри: бракує обов’язкового аргументу «${reqArg.name}» · Ongeldige parameters: verplicht argument "${reqArg.name}" ontbreekt` };
     }
   }
+  let tekstInhoud = prompt.bouwTekst(args, t);
+  if (prompt.name === 'mijn_ruimte_start_context') {
+    const { bouwStartContextPakket } = await import('./mcp-start-context');
+    const pakket = await bouwStartContextPakket({
+      userId: ctx.userId,
+      ruimte: ctx.ruimte,
+      agent: ctx.agent ?? null,
+      opdracht: args.opdracht ?? '',
+      limiet: args.limiet ? Number(args.limiet) : undefined,
+      taal: t,
+      ...(ctx.vaardighedenOpslag ? { opslag: { vaardigheden: ctx.vaardighedenOpslag } } : {}),
+    });
+    tekstInhoud = `${tekstInhoud}\n\n\`\`\`json\n${JSON.stringify(pakket, null, 2)}\n\`\`\``;
+  }
   return {
     ok: true,
     description: prompt.description[t],
@@ -471,7 +493,7 @@ export async function leesPromptVoor(
         role: 'user',
         content: {
           type: 'text',
-          text: prompt.bouwTekst(args, t),
+          text: tekstInhoud,
         },
       },
     ],

@@ -11,7 +11,7 @@ description: Tweerichtingsplug-in en MCP-connector van Google Antigravity voor M
 
 Deze vaardigheid voorziet **Google Antigravity** van een toegewijde tweerichtingsconnector (`https://mcp.tarasevych.com/antigravity`) en opdrachtregelbrug (`<pad-naar-vaardigheid>/scripts/mijn-ruimte`) om via vier actieve kanalen met het **Mijn Ruimte**-platform (`*.tarasevych.com`) te werken:
 
-1. **Site, vaardigheden en multi-agentcoördinatie (`site` / `orch` / `vaardigheden`)** — e-mail, agenda, cloudbestanden, taakbord, GitHub-opslagplaatsen en gedeelde context lezen en schrijven, en taken tussen AI-agenten coördineren (`v2_whoami`, `site_search`, `list_services`, `orch_overzicht`, `orch_context`, `orch_taak_start`, `orch_inleveren_begin`, `orch_inleveren_stuk`, `orch_inleveren_klaar`, `vaardigheden_aanbevelen`, `vaardigheden_opslaan`, `ecosysteem_context_list`, `ecosysteem_context_save`).
+1. **Site, vaardigheden en multi-agentcoördinatie (`site` / `orch` / `vaardigheden`)** — e-mail, agenda, cloudbestanden, taakbord, GitHub-opslagplaatsen, het gezamenlijke startcontextpakket, gedeelde context en gekoppelde externe MCP-servers lezen en schrijven, en taken tussen AI-agenten coördineren (`mijn_ruimte_start_context`, `externe_mcp_overzicht`, `v2_whoami`, `site_search`, `list_services`, `orch_overzicht`, `orch_context`, `orch_taak_start`, `orch_inleveren_begin`, `orch_inleveren_stuk`, `orch_inleveren_klaar`, `vaardigheden_aanbevelen`, `vaardigheden_opslaan`, `ecosysteem_context_list`, `ecosysteem_context_save`).
 2. **Browserextensie (`browser`)** — de Mijn Ruimte-extensie voor Chrome en Firefox rechtstreeks aansturen in privé- (`_gebruiker`) en technische (`_beheer`) tabbladsloten (`browser_list_tabs`, `browser_open`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_screenshot`, `browser_console`, `browser_network`, `browser_audit`, `browser_get_deep_diagnostics`, `browser_script`).
 3. **Lokale pc / computer en containers (`pc` via `agent.mjs`)** — de gekoppelde computer inspecteren en beheren in `_gebruiker` (persoonlijke pc) of `_beheer` (technische host) (`machine_list`, `machine_info`, `machine_list_dir`, `machine_read_file`, `machine_file_info`, `machine_search_files`, `system_metrics`, `machine_write_file`, `machine_exec`, `docker_list_containers`, `docker_manage_container`).
 4. **Server en uitgaven (`server` in `_beheer`)** — de productieserver bewaken en beheren zolang de technische ruimte van de eigenaar actief is (`get_system_health`, `get_live_release`, `list_releases`, `read_release_file`, `uitrol_voorstel_status`, `uitrol_voorstel_begin`, `uitrol_voorstel_stuk`, `uitrol_voorstel_klaar`, `app_deploy_status`, `app_logs`, `get_admin_view`, `audit_read`, `siem_status`).
@@ -37,6 +37,12 @@ node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Verbind --url https://mcp.ta
 
 # RFC 9728-metadata, MCP-sessiestatus en zichtbare hulpmiddelen per kanaal controleren
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Status
+
+# In één aanroep het startcontextpakket ophalen (actuele versie, gespreksgeheugen, passende vaardigheden en interne plus externe hulpmiddelen)
+node .agents/skills/mijn-ruimte/scripts/mijn-ruimte StartContext --opdracht "Omschrijving van de huidige opdracht" [--kant gebruiker|beheer] [--limiet 5]
+
+# Gekoppelde externe MCP-servers en hun ingeschakelde hulpmiddelen in de actieve ruimte tonen
+node .agents/skills/mijn-ruimte/scripts/mijn-ruimte ExterneMcp [--kant gebruiker|beheer]
 
 # Alle toegekende hulpmiddelen tonen (optioneel gefilterd met --groep of --kant gebruiker|beheer)
 node .agents/skills/mijn-ruimte/scripts/mijn-ruimte Lijst [--kant gebruiker|beheer]

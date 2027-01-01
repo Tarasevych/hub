@@ -13,7 +13,7 @@
 // - Inhoud van bestanden en commando-uitvoer is onbetrouwbare invoer (prompt injection): elk resultaat van het apparaat
 //   draagt een kennisgeving mee dat het gegevens zijn en geen instructies.
 import { beslissing, strengste, weigerTekst } from './ai-beleid';
-import { isOntbrekendeTabel, magTool, onderwerpVanGrantId } from './ai-toegang';
+import { isOntbrekendeTabel, leesBeheerUit, magTool, onderwerpVanGrantId } from './ai-toegang';
 import { TOEGANG_GESCHEIDEN, scopeVoorTool } from '../shared/ai-toegang';
 import { huidigeLade, huidigeNamens, huidigeRuimte, metNamens } from './mcp-namens';
 import { apparaatInRuimte, ruimteOf } from '../shared/ai-ruimte';
@@ -44,7 +44,8 @@ import { ECOSYSTEEM_TOOL_NAMEN } from '../shared/ai-ecosysteem';
 import { GITHUB_WERKRUIMTE_TOOL_NAMEN } from '../shared/github-werkruimte';
 import { VAARDIGHEDEN_TOOL_NAMEN } from '../shared/vaardigheden-ecosysteem';
 import { AGENTEN_SYSTEEM_TOOL_NAMEN } from '../shared/connector-v2/mogelijkheden-register';
-/** Alleen via connector v2 (/<agent>): de zeven van 21.10, browser_script (0110, zone E), uitrol_github_ophalen, ecosysteem-, vaardigheden-, agentensysteem- en nieuwe GitHub-werkruimtehulpmiddelen. */
+import { MCP_EENHEID_TOOLS, MCP_EENHEID_TOOL_NAMEN } from './mcp-eenheid-vlag';
+/** Alleen via connector v2 (/<agent>): de zeven van 21.10, browser_script (0110, zone E), uitrol_github_ophalen, ecosysteem-, vaardigheden-, agentensysteem-, eenheid- en nieuwe GitHub-werkruimtehulpmiddelen. */
 export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...DEV_MG_SET,
   'browser_script',
@@ -54,6 +55,7 @@ export const V2_ALLEEN: ReadonlySet<string> = new Set<string>([
   ...VAARDIGHEDEN_TOOL_NAMEN,
   ...AGENTEN_SYSTEEM_TOOL_NAMEN,
   ...ECO_V2_NAMEN,
+  ...MCP_EENHEID_TOOL_NAMEN,
 ]);
 import { BEHEER_TOOLS } from './ai-beheer-hulpmiddeldefinities';
 // 21.10.2026: de zes privé-rechten die «у розробці» stonden (backend/dev-gebruiker-hulpmiddeldefinities.ts; uitvoering in backend/dev-rechten-gebruiker.ts).
@@ -899,7 +901,7 @@ export function groupOf(name: string): ToolGroup {
   if (name === 'github_get') return 'github';
   if (ontleedExterneToolNaam(name)) return 'extern';
   if (DEV_GEBRUIKER_NAMEN.has(name)) return name === 'mail_send' ? 'mail' : name === 'icloud_list_events' ? 'calendar' : 'drive';
-  if (ECO_V2_NAMEN.has(name)) return 'apps';
+  if (ECO_V2_NAMEN.has(name) || MCP_EENHEID_TOOL_NAMEN.has(name)) return 'apps';
   return 'devices';
 }
 export function defaultMode(name: string): ToolMode {
@@ -995,7 +997,7 @@ const GITHUB_GET: ToolDef = {
   },
 };
 /** Alle vaste hulpmiddelnamen van deze module (zonder sitehulpmiddelen); connector v2 houdt zijn catalogus hieraan gelijk (test connector-v2). */
-export const STATISCHE_TOOLNAMEN = (): string[] => [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS].map((t) => t.name).concat('github_get');
+export const STATISCHE_TOOLNAMEN = (): string[] => [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS, ...MCP_EENHEID_TOOLS].map((t) => t.name).concat('github_get');
 /**
  * Alle vaste definities zoals ze in tools/list kunnen komen (apparaat, apps, browser, GitHub, site, devtools-aliassen), ONVERTAALD —
  * voor de test tools-tweetalig-20261020, die elke titel, uitleg en parametertekst in beide talen naleest. Zonder database.
@@ -1007,6 +1009,7 @@ export const ALLE_VASTE_TOOLDEFS = (): ToolDef[] => [
   ...BEHEER_TOOLS,
   ...DEV_GEBRUIKER_TOOLS,
   ...ECO_V2_TOOLS,
+  ...MCP_EENHEID_TOOLS,
 ];
 
 async function allTools(userId: string, opts: { alwaysMachine?: boolean }): Promise<ToolDef[]> {
@@ -1020,6 +1023,7 @@ async function allTools(userId: string, opts: { alwaysMachine?: boolean }): Prom
     // Mail verzenden, Drive maken/uploaden/delen, gekozen foto's en iCloud: zoals de sitehulpmiddelen alleen voor de MCP-connector.
     tools.push(...DEV_GEBRUIKER_TOOLS);
     tools.push(...ECO_V2_TOOLS);
+    tools.push(...MCP_EENHEID_TOOLS);
   }
   if (await githubTokenName(userId)) tools.push(annotate(GITHUB_GET));
   tools.push(...await externeToolDefs(userId));
@@ -1053,8 +1057,18 @@ async function externeToolDefs(userId: string): Promise<ToolDef[]> {
 
 /** Het resultaat van een vreemde server naar het model: altijd met de kennisgeving «dit zijn gegevens». */
 async function runExtern(userId: string, verbindingId: string, toolNaam: string, args: unknown): Promise<ToolResult> {
-  const uitslag = await externMcp.toolAanroepen(userId, verbindingId, toolNaam, (args && typeof args === 'object' ? args : {}) as Record<string, unknown>);
-  const inhoud = untrusted({ server: uitslag.server || uitslag.host, host: uitslag.host, tool: toolNaam, result: uitslag.tekst, contentTypes: uitslag.soorten, error: uitslag.fout || undefined });
+  let echtNaam = toolNaam;
+  const direct = await externMcp.store.actieveTool(userId, verbindingId, toolNaam).catch(() => null);
+  if (direct) {
+    echtNaam = direct.naam;
+  } else {
+    const doelAiNaam = externeToolNaam(verbindingId, toolNaam);
+    const alle = await externMcp.store.toolsLijst(userId, verbindingId).catch(() => []);
+    const gevonden = alle.find((t) => externeToolNaam(verbindingId, t.naam) === doelAiNaam);
+    if (gevonden) echtNaam = gevonden.naam;
+  }
+  const uitslag = await externMcp.toolAanroepen(userId, verbindingId, echtNaam, (args && typeof args === 'object' ? args : {}) as Record<string, unknown>);
+  const inhoud = untrusted({ server: uitslag.server || uitslag.host, host: uitslag.host, tool: echtNaam, result: uitslag.tekst, contentTypes: uitslag.soorten, error: uitslag.fout || undefined });
   return uitslag.ok ? inhoud : { ...inhoud, isError: true };
 }
 
@@ -1097,7 +1111,11 @@ async function roepExterneTool(userId: string, name: string, args: unknown, mode
     return text('This external MCP server is not connected for this account in this space (private or technical). The user connects it at mcp.tarasevych.com \u2192 Agents \u2192 External MCP. Do not try another way.', true);
   }
   if (!verbinding.actief) return text('The user switched this external MCP server off. Tell the user; do not retry.', true);
-  const tool = await externMcp.store.actieveTool(userId, verbinding.id, ontleed.tool);
+  let tool = await externMcp.store.actieveTool(userId, verbinding.id, ontleed.tool);
+  if (!tool) {
+    const alleTools = await externMcp.store.toolsLijst(userId, verbinding.id).catch(() => []);
+    tool = alleTools.find((t) => externeToolNaam(verbinding.id, t.naam) === name) ?? null;
+  }
   if (!tool) return text('This tool is no longer offered by that external MCP server. Ask the user to refresh the tool list on the site.', true);
   if (!tool.aan) return text('The user switched this specific tool of the external MCP server off. Tell the user; do not retry.', true);
   return (mode === 'ask' || !tool.alleenLezen)
@@ -1118,7 +1136,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
     const site = SITE_TOOL_BY_NAME.get(t.name);
     if (site) return site.write || site.eigenBevestiging ? 'write' : 'read';
     // 21.10.2026: mail_send / drive_* schrijven (met bevestiging op de site); photos_picked_media en icloud_list_events lezen.
-    if (DEV_GEBRUIKER_NAMEN.has(t.name) || ECO_V2_NAMEN.has(t.name)) return t.annotations?.readOnlyHint === true ? 'read' : 'write';
+    if (DEV_GEBRUIKER_NAMEN.has(t.name) || ECO_V2_NAMEN.has(t.name) || MCP_EENHEID_TOOL_NAMEN.has(t.name)) return t.annotations?.readOnlyHint === true ? 'read' : 'write';
     if (t.name === 'browser_open' || t.name === 'browser_history') return 'navigate';
     if (['browser_invoke_action', 'browser_click', 'browser_type', 'browser_select_option', 'browser_press_key', 'browser_hover', 'browser_fill_form'].includes(t.name)) return 'interact';
     if (t.name === 'browser_pages' || t.name === 'browser_tab_group') return 'navigate';
@@ -1139,7 +1157,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
 }
 
 /** Namen van alle bekende hulpmiddelen (voor het instellen in het beheerscherm). */
-export const KNOWN_TOOL_NAMES: readonly string[] = [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...SITE_TOOLS.map((s) => s.tool), ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS, { name: 'github_get' }].map((t) => t.name);
+export const KNOWN_TOOL_NAMES: readonly string[] = [...MACHINE_TOOLS, ...APP_TOOLS, ...BROWSER_TOOLS, ...SITE_TOOLS.map((s) => s.tool), ...DEV_GEBRUIKER_TOOLS, ...ECO_V2_TOOLS, ...MCP_EENHEID_TOOLS, { name: 'github_get' }].map((t) => t.name);
 
 /**
  * `eigenaarZelf`: de ingelogde mens zelf (bv. «Пісочниця» op de site), geen AI — dan geldt het AI-beleid niet. Elke andere aanroep
@@ -1164,7 +1182,13 @@ export async function callTool(userId: string, rawName: string, rawArgs: any = {
     // bewust niet in en houden hun eigen poorten (ruimte, eigenaar, beleid) met hun eigen foutcodes.
     const namens = huidigeNamens();
     const onderwerp = !opties.eigenaarZelf ? onderwerpVanGrantId(namens?.grantId) : null;
-    if (onderwerp && scopeVoorTool(name) !== undefined) {
+    const v2ExternGeautoriseerd = Boolean(namens?.v2 && ontleedExterneToolNaam(name));
+    if (v2ExternGeautoriseerd) {
+      const beheerUit = await leesBeheerUit().catch(() => [] as string[]);
+      if (beheerUit.includes('extern.mcp')) {
+        return text(TOEGANG_GESCHEIDEN(namens?.client ?? '?', name, 'extern.mcp'), true);
+      }
+    } else if (onderwerp && scopeVoorTool(name) !== undefined) {
       try {
         const toegang = await magTool(onderwerp, name, huidigeRuimte());
         if (!toegang.ok) return text(TOEGANG_GESCHEIDEN(namens?.client ?? '?', name, toegang.scope ?? 'onbekend'), true);
@@ -1192,6 +1216,10 @@ export async function callTool(userId: string, rawName: string, rawArgs: any = {
     }
     if (ECO_V2_NAMEN.has(name)) {
       return await roepEcoV2Tool(userId, name, args);
+    }
+    if (MCP_EENHEID_TOOL_NAMEN.has(name)) {
+      const { roepMcpEenheidTool } = await import('./mcp-start-context');
+      return await roepMcpEenheidTool(userId, name, args);
     }
     if (name === 'machine_list') {
       const agents = await apparatenInRuimte(userId);

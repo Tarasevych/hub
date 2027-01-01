@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "taakId": "EENHEID-001",
+  "datum": "2027-01-01",
+  "taal": "uk",
+  "titel": "EENHEID-001 · Єдиний стартовий мета-інструмент контексту ШІ (mijn_ruimte_start_context), автопідбір навичок й інструментів та єдина шина зовнішніх серверів MCP у потоці mcp.tarasevych.com/<agent> поверх живої основи 20261231-230200",
+  "opdracht": "Втілити погоджені власником Кроки А, Б і В єдиного вікна ШІ-контексту та розподілу можливостей: (1) локально на T:\\mijn-ruimte (без жодного запису на диск C:\\) розгорнути 15 канонічних навичок Mijn Ruimte і головну точку входу /mr, архівувати резервну копію 29 сторонніх навичок Cursor/Codex, створити розумний авторозподільник slimme-router.mjs по всіх 40 встановлених модулях розширення Antigravity (~343 навичках) без вимкнення жодного модуля та синхронізатор міжчатової пам’яті gesprekken-sync.mjs із реєстром GESPREKKEN-INDEX.uk.md; (2) додати на mcp.tarasevych.com єдиний стартовий мета-інструмент і шаблон запиту mijn_ruimte_start_context, який одним викликом повертає будь-якому ШІ-клієнту живу версію сервера, активний простір, міжчатову пам’ять app.ai_gedeelde_context, Стрім пам’яті, задачі, дозволені знання, обов’язкову навичку movnyi-zakon та розумно підібрані навички й внутрішні та зовнішні інструменти; (3) підключити увімкнені власником зовнішні сервери MCP із mcp-klant у потік tools/list і tools/call з’єднувача mcp.tarasevych.com/<agent> за правом externe_mcp_overzicht:<kant> із суворою ізоляцією просторів prive і technisch, захистом SSRF, нерозголошенням ключів owner_vault_v1 та чергою підтвердження для записувальних дій.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/eenheid-001-20270101-091500",
+    "basisCommit": "772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7",
+    "basisVersie": "20261231-230200",
+    "geinstalleerdeBasis": "772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7",
+    "geinstalleerdeVersie": "20261231-230200",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Перевірка живої виробничої основи /api/version (20261231-230200 @ 772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7) та створення ізольованого робочого дерева EENHEID-001.",
+      "resultaat": "Підтверджено живу версію 20261231-230200 (CONNECT-002), зареєстровано задачу EENHEID-001 через orch.mjs begin і taak-start на гілці feature/eenheid-001-20270101-091500 без втручання в сусідні робочі дерева та живу ВМ."
+    },
+    {
+      "stap": "2) Крок А на T:\\mijn-ruimte (0 записів на C:\\): майстер-навичка /mr, дзеркало 15 канонічних навичок, архів 29 сторонніх навичок Cursor/Codex, gesprekken-sync.mjs та slimme-router.mjs.",
+      "resultaat": "Сформовано живий пошуковий реєстр T:\\mijn-ruimte\\GESPREKKEN-INDEX.uk.md (20 проєктних розмов включно з усіма 7 ключовими сесіями, 3 особисті непроєктні розмови ізольовано) та карту T:\\mijn-ruimte\\VAARDIGHEDEN-KAART.uk.md (40 модулів Antigravity, 343 спеціалізовані навички, 16 навичок простору, 55 серверів MCP без секретів)."
+    },
+    {
+      "stap": "3) Крок Б і Крок В у коді Mijn Ruimte: адитивна міграція 0395_mcp_eenheid_context_v1.sql, стартовий мета-інструмент і MCP Prompt mijn_ruimte_start_context, єдина шина зовнішніх серверів MCP у connector-v2 та розширення мосту mijn-ruimte.",
+      "resultaat": "Додано опції mijn_ruimte_start_context і externe_mcp_overzicht для всіх 15 агентів (імена <= 64 символи), реалізовано точну перевірку прав конкретного маркера grantId під час збирання стартового контексту, проксіювання extern_<ключ>_<інструмент> (<= 64 символи, включно з дефісними та наддовгими назвами) через mcp.tarasevych.com/<agent> із чергою підтвердження для запису та нерозголошенням ключів owner_vault_v1."
+    },
+    {
+      "stap": "4) Модульні та живі інтеграційні випробування на PostgreSQL 18.6, перевірка типів і повне виробниче складання з усіма 14 сторожами якості.",
+      "resultaat": "Пройдено 18/18 перевірок нового набору eenheid-001-context-en-externe-mcp.test.ts (подвійний накат 0395, VLAG-001 вимкнено/увімкнено, реальний локальний HTTP JSON-RPC сервер MCP з шифруванням ключа в owner_vault_v1, чергою approveToolCall, agentRuntimePoort і SSRF-захистом), регресійні набори (hulpmiddelen-tweetalig 25/25, connector-v2 50/50, connector-v2-massa, mcp-klant-stabiliteit 12/12, mcp-2026-07-28 41/41, mcp-r1-beveiliging, ruimtes-gescheiden, vaardigheden-20261115, vaardigheden-ecosysteem 21/21, agenten-001 44/44, cimd-001-chatgpt 112/112, herstel-001 21/21, orch-cli, orch-kern, orch-levende-basis 14/14), typecheck:server, tsc --noEmit та npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Відокремити перевірку прапорця mcp-eenheid-context-v1 та описи інструментів MCP_EENHEID_TOOLS в окремий листовий модуль backend/mcp-eenheid-vlag.ts поза SITE_TOOLS і поза backend/vlaggen.ts.",
+      "reden": "Зберігає суворе архітектурне правило розмежування прапорців і прав (tests/eenheid/vlaggen.test.ts), запобігає циклічним імпортам під час бандлінгу esbuild і зберігає точний контракт 103 інструментів SITE_TOOLS у регресійному наборі vaardigheden-ecosysteem.test.ts, водночас включаючи обидва нові інструменти в STATISCHE_TOOLNAMEN() та ALLE_VASTE_TOOLDEFS() для повної двомовної перевірки taalcontrole.ts."
+    },
+    {
+      "besluit": "Визначати права агента в mijn_ruimte_start_context насамперед за поточним маркером grantId активного виклику (huidigeNamens()?.grantId -> v2st.leesRechten), а не лише за першим підключенням агента у списку.",
+      "reden": "Якщо для одного агента активні два незалежні OAuth-підключення з різними наборами прав, стартовий пакет контексту зобов’язаний відображати видимі внутрішні й зовнішні інструменти саме того з’єднання, яке виконало виклик, без завищення чи заниження його прав."
+    },
+    {
+      "besluit": "Керувати доступом до зовнішніх серверів MCP на конекторі v2 (/antigravity, /claude, /gpt тощо) через явне право середнього ризику externe_mcp_overzicht:<gebruiker|beheer> у connector_v2_rechten зі збереженням порожнього списку extern.mcp.tools у старому шарі ai-toegang.",
+      "reden": "Зберігає інваріант розділених просторів tests/eenheid/ruimtes-gescheiden-20261101.test.ts (вибір прав на v2 не затирає сторонній scope extern.mcp на старих підключеннях /mcp), залишає доступ за замовчуванням закритим (STANDAARD містить лише низький ризик), продовжує враховувати глобальне адміністративне вимкнення leesBeheerUit('extern.mcp'), підписану політику ШІ, перевірку простору huidigeLade() та обов’язкову чергу підтвердження askExtern для всіх нечитальних інструментів."
+    },
+    {
+      "besluit": "Обмежити довжину externeToolNaam(verbindingId, toolNaam) до 64 символів із зворотним зіставленням справжньої назви інструмента в runExtern.",
+      "reden": "Клієнти MCP (Claude, ChatGPT, Antigravity, Cursor) жорстко відхиляють імена інструментів довші за 64 символи; обрізання суфікса до 48 символів після 16-символьного префікса extern_<8симв>_ гарантує сумісність списку tools/list, а пошук відповідності в toolsLijst під час виконання передає зовнішньому серверу його справжню повну назву."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0395_mcp_eenheid_context_v1.sql, backend/mcp-eenheid-vlag.ts, backend/mcp-start-context.ts",
+      "omschrijving": "Адитивна ідемпотентна міграція прапорця mcp-eenheid-context-v1 (вимкнений за замовчуванням за VLAG-001), листовий модуль прапорця й описів інструментів та серверний модуль стартового пакету контексту bouwStartContextPakket, огляду зовнішніх серверів bouwExterneMcpOverzichtVoorRuimte і маршрутів /api/owner/ai/eenheid/*."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts, shared/ai-ruimte.ts, shared/mcp-klant-model.ts, shared/connector-v2/catalogus.ts, shared/connector-v2/mogelijkheden-register.ts, shared/mcp-protocol-2026-model.ts",
+      "omschrijving": "Двомовний опис прапорця mcp-eenheid-context-v1 у VLAG_UITLEG і VLAG_REGELS, гарантія межі <= 64 символи в externeToolNaam, реєстрація опцій mijn_ruimte_start_context і externe_mcp_overzicht у каталозі connector-v2 та MOGELIJKHEDEN_REGISTER і шаблон запиту MIJN_RUIMTE_START_CONTEXT_PROMPT."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connector-v2.ts, backend/connector-v2-erfenis.ts, backend/connectors-hulpmiddelen.ts, backend/mcp-klant/index.ts, backend/mcp-protocol-2026.ts, backend/site-aanroep.ts, backend/index.ts",
+      "omschrijving": "Інтеграція стартового мета-інструмента, шаблону запиту MCP Prompt та проксіювання зовнішніх інструментів extern_* у потік tools/list і tools/call конектора mcp.tarasevych.com/<agent> під воротами mcp-eenheid-context-v1, agentRuntimePoort, externe_mcp_overzicht:<kant>, leesBeheerUit та просторової ізоляції."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": ".agents/skills/mijn-ruimte/scripts/mijn-ruimte, .agents/skills/mijn-ruimte/SKILL.md, .agents/skills/mijn-ruimte/VAARDIGHEID.nl.md, orchestratie/onderwerpen/auteurschap-en-vaardigheden.json",
+      "omschrijving": "Додано команди StartContext та ExterneMcp до двостороннього мосту Antigravity mijn-ruimte з оновленням української й нідерландської документації навички та тематичного досьє функцій."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-001-context-en-externe-mcp.test.ts, orchestratie/taken/EENHEID-001.json, orchestratie/bijdragen/EENHEID-001/20270101-095756-antigravity.json, orchestratie/ontwikkelarchieven/EENHEID-001.json",
+      "omschrijving": "18-частинний набір модульних та живих інтеграційних випробувань на PostgreSQL 18.6 і справжньому локальному HTTP MCP-сервері, запис задачі, обліку авторства та досьє походження TRACE-001."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs eenheid-001-context-en-externe-mcp.test.ts (жива PostgreSQL 18.6 під REQUIRE_SEPARATE_APP_DB_ROLE=1 і FORCE ROW LEVEL SECURITY + реальний локальний HTTP JSON-RPC сервер MCP)",
+      "resultaat": "18/18 перевірок пройдено: подвійний накат 0395_mcp_eenheid_context_v1.sql (aan=false, standaard=false); межа <= 64 символи для всіх 15 агентів і наддовгих зовнішніх імен; 0 зауважень taalcontrole.ts; індексація всіх 40 модулів Antigravity і 16 навичок простору в slimme-router.mjs без витоку секретів; повна ізоляція при вимкненому прапорці; наскрізний виклик mijn_ruimte_start_context і MCP Prompt у prive і technisch; виклик дефісних і >48-символьних зовнішніх інструментів з розшифруванням owner_vault_v1 у пам’яті, чергою approveToolCall для запису, блокуванням AGENT_PAUSED, захистом SSRF на 127.0.0.1 та повною відсутністю витоку маркера в app.audit."
+    },
+    {
+      "opdracht": "Регресійні набори на живій PostgreSQL 18.6: hulpmiddelen-tweetalig-20261020 (25/25), connector-v2 (50/50), connector-v2-massa, mcp-klant-stabiliteit-20261112 (12/12), mcp-2026-07-28-werkplaats (41/41), mcp-r1-beveiliging-20261112, ruimtes-gescheiden-20261101, vaardigheden-20261115, vaardigheden-ecosysteem (21/21), agenten-001-centraal-systeem (44/44), cimd-001-chatgpt-20261230 (112/112), herstel-001-crm-subdomein-en-route (21/21), orch-cli-20261031, orch-kern-20261031, orch-levende-basis-20261203 (14/14)",
+      "resultaat": "Усі 15 регресійних наборів завершилися з кодом 0 без жодної регресії наявних інваріантів платформи."
+    },
+    {
+      "opdracht": "node scripts/vaardigheden/valideer.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/meldingen-register-controle.mjs && npm run typecheck:server && npx tsc --noEmit && npm run build && node scripts/orch.mjs behoud --tegen 772d27f765f1cb00f9f89c6011fffb2d5cc8d5f7 && node scripts/orch.mjs controleer",
+      "resultaat": "Перевірка 15 канонічних навичок (281 ключ V2), врядування 98 прапорців, реєстру сповіщень (762 коди, 0 overig), типів сервера й клієнта, повного складання з усіма 14 сторожами якості, збереження спадковості behoud і замка правил 2.0.1 пройдена з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "ANTIGRAVITY.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/mijn-ruimte/SKILL.md",
+    ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    "orchestratie/beleid.json",
+    "orchestratie/onderwerpen/auteurschap-en-vaardigheden.json",
+    "migrations/0395_mcp_eenheid_context_v1.sql",
+    "backend/mcp-eenheid-vlag.ts",
+    "backend/mcp-start-context.ts",
+    "backend/connector-v2.ts",
+    "backend/connectors-hulpmiddelen.ts",
+    "backend/mcp-protocol-2026.ts",
+    "shared/connector-v2/catalogus.ts",
+    "shared/mcp-klant-model.ts"
+  ],
+  "beperkingen": [
+    "Нова можливість перебуває за прапорцем mcp-eenheid-context-v1 (вимкнений за замовчуванням згідно з VLAG-001); після встановлення випуску власник вмикає прапорець у розділі «Перемикачі функцій» спершу для себе.",
+    "Доступ кожного конкретного ШІ-агента до підключених зовнішніх серверів MCP лишається закритим за замовчуванням (default-deny) до явного надання права «Використовувати зовнішні сервери MCP» (externe_mcp_overzicht) на сторінці mcp.tarasevych.com/agenten для обраного простору.",
+    "Випуск лише оприлюднюється в GitHub Releases і не встановлюється агентом на живу ВМ 10.77.0.10; встановлення виконує виключно власник через ключ доступу в Адміністрування -> Оновлення."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі випробування виконано на локальній тестовій базі PostgreSQL 18.6 (127.0.0.1:54329) та локальному одноразовому HTTP-сервері зі згенерованими випадковими тестовими ключами; жодних реальних маркерів доступу, паролів чи особистих даних не записано в код, історію Git або досьє випуску."
+  }
+}

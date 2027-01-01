@@ -204,6 +204,8 @@ import {
   zetTelegramCentrumVlagResolver,
   telegramCentrumRoutes,
 } from './telegram-centrum';
+import { MCP_EENHEID_CONTEXT_VLAG, zetMcpEenheidVlagResolver } from './mcp-eenheid-vlag';
+import { mcpEenheidRoutes } from './mcp-start-context';
 import { TELEGRAM_CENTRUM_VLAG } from '../shared/telegram-centrum-model';
 import { ecosysteemWerkstromenRoutes } from './ecosysteem-werkstromen';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
@@ -1011,6 +1013,7 @@ zetTelegramActieKaartVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosys
 zetConnectorV2EcoVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-v2-volledig-ecosysteem-v1'));
 zetMcpKlantOauthVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-klant-oauth-v1'));
 zetTelegramCentrumVlagResolver((userId) => aanmeldVlagAan(userId, TELEGRAM_CENTRUM_VLAG));
+zetMcpEenheidVlagResolver((userId) => aanmeldVlagAan(userId, MCP_EENHEID_CONTEXT_VLAG));
 const hostSiteRoutesAll = createSiteBouwerHostRoutes({
   requireSession: (event, body) => ownerRequireSession(event, body),
   vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
@@ -1251,6 +1254,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   ...geheugenTakenRoutes({ requireSession: ownerRequireSession as never }),
   ...agentenSysteemRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [AGENTEN_SYSTEEM_VLAG]))[0]?.value === true }),
   ...telegramCentrumRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [TELEGRAM_CENTRUM_VLAG]))[0]?.value === true }),
+  ...mcpEenheidRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [MCP_EENHEID_CONTEXT_VLAG]))[0]?.value === true }),
   ...ecosysteemWerkstromenRoutes(ownerRequireSession as never),
   ...codewoordRoutes({ requireSession: ownerRequireSession as never, fail: error as never, ok: ownerResponse as never, body: ownerBody as never, stepUp: stapOpVereist as never }),
   ...passkeyRoutes({ requireSession: ownerRequireSession as never, stepUp: stapOpVereist as never, sterkeStapOp: sterkeStapOpVereist as never }),

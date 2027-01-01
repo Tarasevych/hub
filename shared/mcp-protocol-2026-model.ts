@@ -368,6 +368,26 @@ export const MCP_PROMPTS: readonly McpPromptDef[] = [
   },
 ];
 
+// EENHEID-001 (01.01.2027): стартовий шаблон запиту контексту, увімкнений прапорцем mcp-eenheid-context-v1 (VLAG-001).
+export const MIJN_RUIMTE_START_CONTEXT_PROMPT: McpPromptDef = {
+  name: 'mijn_ruimte_start_context',
+  title: { uk: 'Стартовий контекст і підбір навичок', nl: 'Startcontext en vaardigheidskeuze' },
+  description: {
+    uk: 'Зібрати одним викликом живу версію сервера, активний простір, міжчатову пам’ять, дозволені знання та підібрані навички й інструменти під поточне завдання.',
+    nl: 'Verzamel in één aanroep de actuele serverversie, actieve ruimte, gespreksgeheugen, toegestane kennis en de best passende vaardigheden en hulpmiddelen voor de opdracht.',
+  },
+  arguments: [
+    { name: 'opdracht', required: false, description: { uk: 'Опис завдання або запиту користувача', nl: 'Omschrijving van de opdracht of vraag' } },
+    { name: 'limiet', required: false, description: { uk: 'Максимальна кількість записів у кожному блоці (1–15)', nl: 'Maximumaantal onderdelen per rubriek (1–15)' } },
+  ],
+  bouwTekst: (args, taal) => {
+    const opdr = args.opdracht || (taal === 'uk' ? 'поточне робоче завдання' : 'actuele werkopdracht');
+    return taal === 'uk'
+      ? `Ознайомся зі стартовим пакетом контексту «Мого простору» для завдання «${opdr}»: дотримуйся обов’язкової навички «movnyi-zakon», врахуй живу версію сервера, активний простір, попередні висновки міжчатової пам’яті й підібрані навички та виконуй дії лише через дозволені інструменти поточного простору.`
+      : `Bestudeer het startcontextpakket van Mijn Ruimte voor opdracht «${opdr}»: volg de verplichte vaardigheid «movnyi-zakon», neem de actuele serverversie, actieve ruimte, het gespreksgeheugen en de geselecteerde vaardigheden mee en handel uitsluitend via de toegestane hulpmiddelen van de actieve ruimte.`;
+  },
+};
+
 // ---------------------------------------------------------------- шаблони SDK для створення серверів і клієнтів
 
 export type McpSdkVoorbeeld = {
