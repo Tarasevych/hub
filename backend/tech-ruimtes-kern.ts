@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { isOwnerEmail } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { getPool } from '../server/platform/pg';
-import { isEigenaarDefinitie, isRuimteModus, maxMinutenBeste, rollenVoorTermijn, ruimteToegang, termijnOpties, RUIMTE_MAX_MINUTEN, type Ruimte, type RuimteBesluit, type RuimteBron, type RuimteCtx, type RuimteModus, type RuimteSessieFeit } from '../shared/ruimte-toegang';
+import { isEigenaarDefinitie, isRuimteModus, maxMinutenBeste, rollenVoorTermijn, ruimteToegang, termijnOpties, RUIMTE_MAX_MINUTEN, TIJD_SESSIE_DB_MAX_MINUTEN, type Ruimte, type RuimteBesluit, type RuimteBron, type RuimteCtx, type RuimteModus, type RuimteSessieFeit } from '../shared/ruimte-toegang';
 import { mogelijkhedenVan, rolInfo, isTechRol } from '../shared/tech-rollen';
 import * as tp from './tech-profiel';
 import { huidigeContext } from '../server/platform/context';
@@ -260,7 +260,7 @@ export async function starten(u: tp.Gebruiker, s: SiteSessie, tab: string, modus
   await beeindigRijen(u.id, 'AND r.sessie_id = $3', [sid], 'vervangen');
   const row = (await sys().query(`INSERT INTO app.tech_ruimte_sessies (user_id, profiel_id, sessie_id, rollen, modus, reden, eind_op, grens_op)
      VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $5 = 'tijd' THEN now() + make_interval(mins => $7::int) END, to_timestamp($8::double precision / 1000)) RETURNING *`,
-    [u.id, profiel.profielId, sid, rollen, modus, reden, minuten ?? 0, site.grens])).rows[0];
+    [u.id, profiel.profielId, sid, rollen, modus, reden, minuten ?? 0, site.grens]).catch(tijdGrens)).rows[0];
   await bindingVernieuwen(String(row.id), sid);
   await registreerTab(u.id, sid, tab);
   await sys().query('UPDATE app.tech_profielen SET laatst_actief = now() WHERE user_id = $1', [u.id]);
@@ -301,21 +301,58 @@ export async function pauzeren(u: tp.Gebruiker, s: SiteSessie, aan: unknown) {
   await zetPauze(u, sid, rij!, aan as boolean);
 }
 
+/** EENHEID-004 (В3): CHECK tech_ruimte_sessies_tijd (migratie 0115) begrenst een sessie «op tijd» in de database. Een schending
+ *  wordt een duidelijke code in plaats van een kale serverfout. / Порушення обмеження бази → зрозумілий код замість збою. */
+const tijdGrens = (e: unknown): never => {
+  const x = e as { code?: string; constraint?: string };
+  if (x?.code === '23514' && String(x.constraint || '').startsWith('tech_ruimte_sessies')) fout('DUUR_BOVEN_SESSIEGRENS');
+  throw e;
+};
+
 export async function verlengen(u: tp.Gebruiker, s: SiteSessie, minutenIn: unknown, soort: unknown) {
   const sid = vereisSessie(s);
   if (soort !== 'bijtellen' && soort !== 'vervangen') fout('SOORT_ONGELDIG');
   const { rij } = await rijVoor(u.id, { bron: 'site', sessieId: sid });
   if (!rij) fout('GEEN_TECH_SESSIE', 409);
-  if (rij!.modus !== 'tijd') fout('NIET_OP_TIJD', 409);
+  // EENHEID-004 (В3): «Змінити термін» (vervangen) op een sessie zonder klok zet haar nu op tijd, in dezelfde rij (de binding en
+  // de AI-delegaties die aan deze sessie hangen blijven). Alleen «Додати час» (bijtellen) vraagt een sessie die al op tijd loopt.
+  if (rij!.modus !== 'tijd' && soort === 'bijtellen') fout('NIET_OP_TIJD', 409);
   const m = Math.round(Number(minutenIn));
   if (!Number.isFinite(m) || m < 5 || m > RUIMTE_MAX_MINUTEN) fout('DUUR_ONGELDIG');
-  const nu = Date.now(), huidig = new Date(rij!.eind_op as Date).getTime();
+  const nu = Date.now(), huidig = rij!.eind_op ? new Date(rij!.eind_op as Date).getTime() : nu;
   const nieuw = soort === 'bijtellen' ? huidig + m * 60_000 : nu + m * 60_000;
   const plafond = Math.max(0, ...rij!.rollen.map((r) => rolInfo(r)?.plafondMinuten ?? 0));
   if (nieuw - nu > Math.min(plafond, RUIMTE_MAX_MINUTEN) * 60_000 + 1000) fout('DUUR_ONGELDIG');
-  await sys().query(`UPDATE app.tech_ruimte_sessies SET eind_op = to_timestamp($2::double precision / 1000), verlengd_op = now() WHERE id = $1`, [rij!.id, nieuw]);
+  if (nieuw - nu > TIJD_SESSIE_DB_MAX_MINUTEN * 60_000 + 1000) fout('DUUR_BOVEN_SESSIEGRENS');
+  const vanOpen = rij!.modus !== 'tijd';
+  await sys().query(`UPDATE app.tech_ruimte_sessies SET modus = 'tijd', eind_op = to_timestamp($2::double precision / 1000), verlengd_op = now() WHERE id = $1`, [rij!.id, nieuw]).catch(tijdGrens);
   await bindingVernieuwen(String(rij!.id), sid); // stap-op gedaan → binding roteert
-  await audit(u.id, 'owner.tech.ruimte.verlengd', { ruimteSessie: rij!.id, soort, minuten: m, eind: new Date(nieuw).toISOString() });
+  await audit(u.id, 'owner.tech.ruimte.verlengd', { ruimteSessie: rij!.id, soort, minuten: m, eind: new Date(nieuw).toISOString(), ...(vanOpen ? { vorigeModus: rij!.modus } : {}) });
+  if (vanOpen) { meldMcpLijst(u.id); await dk.veeg(u.id); }
+}
+
+/**
+ * EENHEID-004: technische sessie van DEZE aanmelding op «До виходу з облікового запису на сайті» zetten, in dezelfde rij (geen nieuwe
+ * sessie: de binding en de AI-delegaties die eraan hangen blijven). Geen sessie → een nieuwe met die termijn. Alleen als de rollen een
+ * open termijn toestaan (rollenVoorTermijn), anders TERMIJN_NIET_BESCHIKBAAR. De route vraagt de passkey (stap-op).
+ */
+export async function termijnOpenMaken(u: tp.Gebruiker, s: SiteSessie, tab: string, reden: string, modusIn: unknown = 'tot-site-uitloggen') {
+  const sid = vereisSessie(s);
+  if (modusIn !== 'tot-site-uitloggen' && modusIn !== 'tot-technisch-einde') fout('MODUS_ONGELDIG');
+  const modus = modusIn as 'tot-site-uitloggen' | 'tot-technisch-einde';
+  const acc = await account(u.id);
+  const p = await profielFeit(u.id, acc.eigenaar, acc.email, acc.rol);
+  if (!p || p.ingetrokken || !p.rollen.length) fout('GEEN_TECH_PROFIEL', 403);
+  const rollen = rollenVoorTermijn(p!.rollen, p!.max, modus, undefined);
+  if (!rollen.length) fout('TERMIJN_NIET_BESCHIKBAAR');
+  const { rij } = await rijVoor(u.id, { bron: 'site', sessieId: sid });
+  if (!rij) return starten(u, s, tab, modus, undefined, reden);
+  if (rij.modus === modus) return rij;
+  await sys().query(`UPDATE app.tech_ruimte_sessies SET modus = $3, eind_op = NULL, rollen = $2, verlengd_op = now() WHERE id = $1`, [rij.id, rollen, modus]);
+  await bindingVernieuwen(String(rij.id), sid);
+  await audit(u.id, 'owner.tech.ruimte.termijn', { ruimteSessie: rij.id, van: rij.modus, naar: modus, reden: reden.slice(0, 120) });
+  meldMcpLijst(u.id);
+  return rij;
 }
 
 export const beeindigen = (u: tp.Gebruiker, s: SiteSessie) => s?.id ? beeindigRijen(u.id, 'AND r.sessie_id = $3', [String(s.id)], 'zelf') : Promise.resolve(0);

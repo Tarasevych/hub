@@ -1,24 +1,20 @@
-// AI-TERMIJN-001 (15.11.2026): kaart per AI-agent in «Доступ і терміни» → «Доступ ШІ». Vervangt de kale rij + native <select>
-// («Змінити доступ…», «* instelling»). Eén kaart per agent (logo + naam), daaronder de verbindingen van die agent; de termijn en de
-// regels gelden voor de AGENT (ook na herverbinden). Termijn: snelknoppen, exacte datum en tijd, tot einde technische sessie / tot
-// afmelden van deze aanmelding / tot afmelden van het account / onbepaald. Regels: pauze, inactief, afmelden. Gevaarlijke keuzes
-// zijn niet verboden: ze dragen «!» en de uitleg van het risico. De server beslist en vraagt de passkey (stap-op).
+// AI-TERMIJN-001 (15.11.2026) / EENHEID-004 (01.01.2027): kaart per AI-agent in «Доступ і терміни» → «Доступ ШІ».
+// Sinds EENHEID-004 staan termijn en regels op ÉÉN plek: het paneel «Доступ агента» op de pagina van de agent
+// (ai.* / mcp.*/agenten#agent/<slug>/toegang). Deze kaart toont alleen de stand en een samenvatting, met de knop
+// «Відкрити панель доступу агента». Toegang intrekken kan hier nog wel: dat is de veilige richting.
 //
-// Картка доступу ШІ: логотип, назва, живий стан, термін і правила скидання; ризиковані варіанти позначено «!» з поясненням.
-import { useMemo, useState, type ReactNode } from 'react';
-import { AlertTriangle, CalendarClock, Check, ChevronDown, Clock3, Hourglass, Infinity as Oneindig, LogOut, PauseCircle, ShieldCheck, ShieldOff, Users, Wrench } from 'lucide-react';
+// Картка доступу ШІ: логотип, назва, живий стан і підсумок. Змінювати строки й правила — лише в панелі «Доступ агента».
+import type { ReactNode } from 'react';
+import { AlertTriangle, ExternalLink, PauseCircle, ShieldCheck, ShieldOff, Users } from 'lucide-react';
 import AgentLogo from '../../agenten/AgentLogo';
 import { AGENT_NAAM as GEDEELDE_AGENT_NAAM } from '../../../shared/markering-agenten';
-import {
-  AFMELDEN_NAAM, GEVAAR_UITLEG, INACTIEF_KEUZES, INTREK_REDEN, PAUZE_NAAM, PAUZE_UITLEG, SNELKNOPPEN, STANDAARD_REGELS, TERMIJN_NAAM, TERMIJN_UITLEG,
-  gevaren, inactiefNaam, type AiRegels, type AiTermijn, type BijAfmelden, type BijPauze,
-} from '../../../shared/ai-delegatie';
+import { GEVAAR_UITLEG, INTREK_REDEN, PAUZE_NAAM, TERMIJN_NAAM, gevaren, inactiefNaam } from '../../../shared/ai-delegatie';
 import type { AiDelegatieWeergave, ToegangRegel } from '../ruimtes-api';
 import { restTekst, type Taal } from './teksten';
+import { toegangPaneelUrl } from '../../agenten/toegang-activeren';
 import './ruimtes.css';
 
 export type AiKaartGroep = { sleutel: string; agent: string | null; naam: string; verbindingen: ToegangRegel[]; delegatie: AiDelegatieWeergave | null };
-export type AiOpslaan = { sleutel: string; naam: string; termijn: AiTermijn; minuten?: number; eindOp?: number | null; regels: AiRegels };
 
 // Eén bron voor de namen (shared/markering-agenten.ts). De eigen lijst hier kende tot 16.11.2026 maar negen agenten, zodat
 // Windsurf, Cline, Devin en OpenCode als kale code op de kaart stonden.
@@ -79,131 +75,12 @@ export function samenvatting(d: AiDelegatieWeergave, taal: Taal): string {
   return delen.join(' · ');
 }
 
-type TermijnKeuze = 'snel' | 'datum' | 'tot-technisch-einde' | 'tot-site-uitloggen' | 'tot-account-uitloggen' | 'onbepaald';
-const KEUZES: Array<{ id: TermijnKeuze; icoon: ReactNode; naam: { uk: string; nl: string }; gevaar?: boolean }> = [
-  { id: 'snel', icoon: <Clock3 size={15} aria-hidden='true' />, naam: { uk: 'На час', nl: 'Voor een tijd' } },
-  { id: 'datum', icoon: <CalendarClock size={15} aria-hidden='true' />, naam: { uk: 'До дати й години', nl: 'Tot datum en uur' } },
-  { id: 'tot-technisch-einde', icoon: <Wrench size={15} aria-hidden='true' />, naam: { uk: 'До кінця техн. сеансу', nl: 'Tot einde techn. sessie' } },
-  { id: 'tot-site-uitloggen', icoon: <LogOut size={15} aria-hidden='true' />, naam: { uk: 'До виходу з цього входу', nl: 'Tot afmelden hier' } },
-  { id: 'tot-account-uitloggen', icoon: <Users size={15} aria-hidden='true' />, naam: { uk: 'До виходу з облікового запису', nl: 'Tot afmelden account' } },
-  { id: 'onbepaald', icoon: <Oneindig size={15} aria-hidden='true' />, naam: { uk: 'Безстроково', nl: 'Onbepaald' }, gevaar: true },
-];
-
 function Uitroep({ titel }: { titel: string }) {
   return <span className='ait-uitroep' role='img' aria-label={titel} title={titel}>!</span>;
 }
 
-export function AiEditor({ taal, groep, nu, bezig, onOpslaan, onAnnuleer }: { taal: Taal; groep: AiKaartGroep; nu: number; bezig: boolean; onOpslaan: (o: AiOpslaan) => void; onAnnuleer: () => void }) {
-  const d = groep.delegatie && groep.delegatie.technisch && !groep.delegatie.ingetrokkenOp ? groep.delegatie : null;
-  const [keuze, setKeuze] = useState<TermijnKeuze>(() => (d ? (d.termijn === 'tijd' ? 'datum' : d.termijn) : 'tot-account-uitloggen'));
-  const [snel, setSnel] = useState<number>(480);
-  const [datum, setDatum] = useState<string>(() => naarLokaal(d?.eindTijd ?? nu + 24 * 3600_000));
-  const [bijPauze, setBijPauze] = useState<BijPauze>(d?.regels.bijPauze ?? STANDAARD_REGELS.bijPauze);
-  const [inactief, setInactief] = useState<number | null>(d ? d.regels.inactiefMinuten : STANDAARD_REGELS.inactiefMinuten);
-  const [bijAfmelden, setBijAfmelden] = useState<BijAfmelden>(d?.regels.bijAfmelden ?? STANDAARD_REGELS.bijAfmelden);
-  const termijn: AiTermijn = keuze === 'snel' || keuze === 'datum' ? 'tijd' : keuze;
-  const datumMs = Date.parse(datum);
-  const eindOp = keuze === 'snel' ? nu + snel * 60_000 : keuze === 'datum' && Number.isFinite(datumMs) ? datumMs : null;
-  const datumFout = keuze === 'datum' && (!Number.isFinite(datumMs) || datumMs < nu + 15 * 60_000) ? t('Виберіть момент щонайменше через 15 хв.', 'Kies een moment minstens 15 min vanaf nu.', taal) : '';
-  const afmeldenTelt = termijn === 'tijd' || termijn === 'onbepaald';
-  const regels: AiRegels = { bijPauze, inactiefMinuten: inactief, bijAfmelden: afmeldenTelt ? bijAfmelden : 'intrekken' };
-  const risico = useMemo(() => gevaren({ termijn, eindOp, regels }, nu), [termijn, eindOp, bijPauze, inactief, bijAfmelden, nu]); // eslint-disable-line react-hooks/exhaustive-deps
-  const id = `ait-${groep.sleutel.replace(/[^a-z0-9]/gi, '')}`;
-  const opslaan = () => onOpslaan({ sleutel: groep.sleutel, naam: groep.naam === '*' ? '' : groep.naam, termijn, ...(keuze === 'snel' ? { minuten: snel } : keuze === 'datum' ? { eindOp } : {}), regels });
-
-  return (
-    <div className='ait-editor' data-ait-editor={groep.sleutel}>
-      <fieldset className='ait-groep'>
-        <legend><Hourglass size={15} aria-hidden='true' />{t('Термін доступу до технічного простору', 'Termijn van toegang tot de technische ruimte', taal)}</legend>
-        <div className='ait-segment' role='radiogroup' aria-label={t('Термін', 'Termijn', taal)}>
-          {KEUZES.map((k) => (
-            <button key={k.id} type='button' role='radio' aria-checked={keuze === k.id} className={`ait-seg${k.gevaar ? ' is-gevaar' : ''}`} data-ait-termijn={k.id} onClick={() => setKeuze(k.id)}>
-              {k.icoon}<span>{k.naam[taal]}</span>{k.gevaar ? <Uitroep titel={GEVAAR_UITLEG.onbepaald[taal]} /> : null}
-            </button>
-          ))}
-        </div>
-        {keuze === 'snel' ? (
-          <div className='ait-chips' role='radiogroup' aria-label={t('Швидкий вибір', 'Snelle keuze', taal)}>
-            {SNELKNOPPEN.map((s) => (
-              <button key={s.id} type='button' role='radio' aria-checked={snel === s.minuten} className={`ait-chip${s.gevaar ? ' is-gevaar' : ''}`} data-ait-snel={s.id} onClick={() => setSnel(s.minuten)}
-                title={s.gevaar ? GEVAAR_UITLEG.lang[taal] : t(`Доступ сам закінчиться ${datumTijd(nu + s.minuten * 60_000, taal)}`, `Toegang stopt vanzelf op ${datumTijd(nu + s.minuten * 60_000, 'nl')}`, taal)}>
-                {s.label[taal]}{s.gevaar ? <Uitroep titel={GEVAAR_UITLEG.lang[taal]} /> : null}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {keuze === 'datum' ? (
-          <div className='ait-datum'>
-            <label htmlFor={`${id}-datum`}>{t('Діє до', 'Geldig tot', taal)}</label>
-            <input id={`${id}-datum`} type='datetime-local' value={datum} min={naarLokaal(nu + 15 * 60_000)} max={naarLokaal(nu + 5 * 366 * 864e5)} onChange={(e) => setDatum(e.target.value)} aria-invalid={!!datumFout} data-ait-datum='1' />
-            <small className={datumFout ? 'is-fout' : ''} role={datumFout ? 'alert' : undefined}>{datumFout || restLang(eindOp, nu, taal)}</small>
-          </div>
-        ) : null}
-        <p className='ait-uitleg'>{keuze === 'snel' && eindOp ? `${t('Закінчиться', 'Stopt op', taal)} ${datumTijd(eindOp, taal)}. ` : ''}{TERMIJN_UITLEG[termijn][taal]}</p>
-      </fieldset>
-
-      <details className='ait-groep ait-regels' open>
-        <summary><PauseCircle size={15} aria-hidden='true' />{t('Правила скидання', 'Regels voor intrekken', taal)}<ChevronDown size={15} className='ait-pijl' aria-hidden='true' /></summary>
-        <div className='ait-regel'>
-          <span className='ait-regel-naam' id={`${id}-pauze`}>{t('Коли ви перемикаєтеся у звичайний профіль', 'Als u naar de gewone ruimte overschakelt', taal)}</span>
-          <div className='ait-segment ait-segment-3' role='radiogroup' aria-labelledby={`${id}-pauze`}>
-            {(['pauzeren', 'intrekken', 'doorwerken'] as BijPauze[]).map((p) => (
-              <button key={p} type='button' role='radio' aria-checked={bijPauze === p} className={`ait-seg${p === 'doorwerken' ? ' is-gevaar' : ''}`} data-ait-pauze={p} onClick={() => setBijPauze(p)} title={PAUZE_UITLEG[p][taal]}>
-                <span>{PAUZE_NAAM[p][taal]}</span>{p === 'pauzeren' ? <small className='ait-typisch'>{t('типово', 'standaard', taal)}</small> : null}{p === 'doorwerken' ? <Uitroep titel={GEVAAR_UITLEG.doorwerken[taal]} /> : null}
-              </button>
-            ))}
-          </div>
-          <p className='ait-uitleg'>{PAUZE_UITLEG[bijPauze][taal]}</p>
-        </div>
-        <div className='ait-regel'>
-          <span className='ait-regel-naam' id={`${id}-inactief`}>{t('Якщо ШІ нічого не робить у технічному просторі', 'Als de AI niets doet in de technische ruimte', taal)}</span>
-          <div className='ait-chips' role='radiogroup' aria-labelledby={`${id}-inactief`}>
-            {[...INACTIEF_KEUZES, null].map((m) => (
-              <button key={String(m)} type='button' role='radio' aria-checked={inactief === m} className={`ait-chip${m === null ? ' is-gevaar' : ''}`} data-ait-inactief={String(m)} onClick={() => setInactief(m)}
-                title={m === null ? GEVAAR_UITLEG['nooit-inactief'][taal] : t(`Скинути доступ після ${inactiefNaam(m).uk} без жодної технічної дії ШІ`, `Intrekken na ${inactiefNaam(m).nl} zonder technische actie van de AI`, taal)}>
-                {m === null ? t('Ніколи', 'Nooit', taal) : inactiefNaam(m)[taal]}{m === STANDAARD_REGELS.inactiefMinuten ? <small className='ait-typisch'>{t('типово', 'standaard', taal)}</small> : null}{m === null ? <Uitroep titel={GEVAAR_UITLEG['nooit-inactief'][taal]} /> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-        {afmeldenTelt ? (
-          <div className='ait-regel'>
-            <span className='ait-regel-naam' id={`${id}-afm`}>{t('Коли ви виходите з облікового запису на всіх пристроях', 'Als u zich overal afmeldt', taal)}</span>
-            <div className='ait-segment ait-segment-2' role='radiogroup' aria-labelledby={`${id}-afm`}>
-              {(['intrekken', 'blijven'] as BijAfmelden[]).map((a) => (
-                <button key={a} type='button' role='radio' aria-checked={bijAfmelden === a} className={`ait-seg${a === 'blijven' ? ' is-gevaar' : ''}`} data-ait-afmelden={a} onClick={() => setBijAfmelden(a)}>
-                  <span>{AFMELDEN_NAAM[a][taal]}</span>{a === 'intrekken' ? <small className='ait-typisch'>{t('типово', 'standaard', taal)}</small> : <Uitroep titel={GEVAAR_UITLEG['na-afmelden'][taal]} />}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : <p className='ait-uitleg'>{t('Вихід з облікового запису на всіх пристроях завжди знімає цей доступ.', 'Overal afmelden trekt deze toegang altijd in.', taal)}</p>}
-      </details>
-
-      {risico.length ? (
-        <div className='ait-risico' role='note' data-ait-risico={risico.join(',')}>
-          <AlertTriangle size={16} aria-hidden='true' />
-          <div>
-            <b>{t('Ви свідомо вибираєте ширший доступ', 'U kiest bewust voor ruimere toegang', taal)}</b>
-            <ul>{risico.map((r) => <li key={r}>{GEVAAR_UITLEG[r][taal]}</li>)}</ul>
-            <small>{t('Кожна видача, зміна й скидання записуються в журнал і центр сповіщень. Зберегти можна лише з підтвердженням ключ доступу.', 'Elke toekenning, wijziging en intrekking komt in het journaal en het meldingencentrum. Opslaan vraagt een Passkey-bevestiging.', taal)}</small>
-          </div>
-        </div>
-      ) : null}
-
-      <div className='ait-knoppen'>
-        <button type='button' className='ait-knop' onClick={onAnnuleer} disabled={bezig}>{t('Скасувати', 'Annuleren', taal)}</button>
-        <button type='button' className={`ait-knop ait-knop-hoofd${risico.length ? ' is-gevaar' : ''}`} onClick={opslaan} disabled={bezig || !!datumFout} data-ait-opslaan={groep.sleutel}>
-          <Check size={15} aria-hidden='true' />{bezig ? t('Зберігаю…', 'Opslaan…', taal) : risico.length ? t('Зберегти попри ризик', 'Toch opslaan', taal) : t('Зберегти', 'Opslaan', taal)}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export default function AiToegangKaart({ taal, groep, nu, mag, magReden, bezig, open, onOpen, onOpslaan, onIntrekken }: {
-  taal: Taal; groep: AiKaartGroep; nu: number; mag: boolean; magReden: string; bezig: boolean; open: boolean;
-  onOpen: (open: boolean) => void; onOpslaan: (o: AiOpslaan) => void; onIntrekken: (sleutel: string, naam: string) => void;
+export default function AiToegangKaart({ taal, groep, nu, bezig, onIntrekken }: {
+  taal: Taal; groep: AiKaartGroep; nu: number; bezig: boolean; onIntrekken: (sleutel: string, naam: string) => void;
 }) {
   const d = groep.delegatie;
   const stand = standVan(d, nu, taal);
@@ -211,14 +88,15 @@ export default function AiToegangKaart({ taal, groep, nu, mag, magReden, bezig, 
   const alle = groep.sleutel === '*';
   const naam = alle ? t('Усі інші підключення ШІ', 'Alle andere AI-verbindingen', taal) : groep.naam;
   const gev = d && actief ? gevaren({ termijn: d.termijn, eindOp: d.eindTijd, regels: d.regels }, nu) : [];
+  const slug = groep.agent ?? (groep.sleutel.startsWith('agent:') ? groep.sleutel.slice(6) : null);
   return (
-    <article className={`ait-kaart${open ? ' is-open' : ''}`} data-ait-kaart={groep.sleutel} data-ait-stand={d?.stand ?? 'geen'}>
+    <article className='ait-kaart' data-ait-kaart={groep.sleutel} data-ait-stand={d?.stand ?? 'geen'}>
       <header className='ait-kop'>
         <span className='ait-logo'>{alle ? <span className='ait-logo-alle'><Users size={20} aria-hidden='true' /></span> : <AgentLogo agent={groep.agent ?? groep.naam} naam={groep.naam} size={40} />}</span>
         <div className='ait-wie'>
           <b>{naam}</b>
           <small>
-            {alle ? t('Типове правило для ШІ без власного правила. Краще давати доступ кожному ШІ окремо.', 'Standaard voor AI zonder eigen regel. Geef liever elke AI apart toegang.', taal)
+            {alle ? t('Типове правило для ШІ без власного правила. Краще керувати кожним агентом окремо в його панелі доступу.', 'Standaard voor AI zonder eigen regel. Beheer liever elke agent apart in zijn toegangspaneel.', taal)
               : groep.verbindingen.length
                 ? groep.verbindingen.map((v) => `${v.naam || 'MCP'}${v.tokenTot ? ` · ${t('підключення до', 'koppeling tot', taal)} ${datumKort(v.tokenTot, taal)}` : ''}`).join(' · ')
                 : t('Зараз не підключено. Правило подіє, щойно ви підключите цей ШІ.', 'Nu niet gekoppeld. De regel geldt zodra u deze AI koppelt.', taal)}
@@ -229,19 +107,20 @@ export default function AiToegangKaart({ taal, groep, nu, mag, magReden, bezig, 
       {actief && d ? (
         <p className='ait-samen'>{samenvatting(d, taal)}{gev.length ? <span className='ait-samen-gevaar'><Uitroep titel={gev.map((g) => GEVAAR_UITLEG[g][taal]).join(' ')} />{t(gev.length === 1 ? 'свідомий ризик' : `свідомих ризиків: ${gev.length}`, gev.length === 1 ? 'bewust risico' : `bewuste risico's: ${gev.length}`, taal)}</span> : null}</p>
       ) : null}
-      {!open ? (
-        <div className='ait-knoppen'>
-          <button type='button' className='ait-knop ait-knop-hoofd' disabled={!mag || bezig} title={mag ? t('Вибрати термін і правила для цього ШІ', 'Termijn en regels voor deze AI kiezen', taal) : magReden} onClick={() => onOpen(true)} data-ait-wijzig={groep.sleutel}>
-            <Hourglass size={15} aria-hidden='true' />{actief ? t('Змінити термін і правила', 'Termijn en regels wijzigen', taal) : t('Дозволити технічний простір…', 'Technische ruimte toestaan…', taal)}
+      <div className='ait-knoppen'>
+        {slug ? (
+          <a className='ait-knop ait-knop-hoofd' href={toegangPaneelUrl(slug, taal)} data-ait-open-paneel={slug}
+            title={t('Строки й правила доступу цього агента змінюються лише в одному місці — у панелі «Доступ агента».', 'Termijnen en regels van deze agent wijzigt u op één plek — in het paneel «Toegang van de agent».', taal)}>
+            <ExternalLink size={15} aria-hidden='true' />{t('Відкрити панель доступу агента', 'Paneel met agenttoegang openen', taal)}
+          </a>
+        ) : null}
+        {actief ? (
+          <button type='button' className='ait-knop ait-knop-zacht-gevaar' disabled={bezig} onClick={() => onIntrekken(groep.sleutel, naam)} data-ait-intrekken={groep.sleutel}
+            title={t('ШІ одразу втрачає технічні інструменти. Звичайний простір лишається. Повернути можна лише новим дозволом.', 'De AI verliest meteen de technische hulpmiddelen. De gewone ruimte blijft. Terug kan alleen met een nieuwe toestemming.', taal)}>
+            <ShieldOff size={15} aria-hidden='true' />{t('Зняти доступ', 'Toegang intrekken', taal)}
           </button>
-          {actief ? (
-            <button type='button' className='ait-knop ait-knop-zacht-gevaar' disabled={bezig} onClick={() => onIntrekken(groep.sleutel, naam)} data-ait-intrekken={groep.sleutel}
-              title={t('ШІ одразу втрачає технічні інструменти. Звичайний простір лишається. Повернути можна лише новим дозволом.', 'De AI verliest meteen de technische hulpmiddelen. De gewone ruimte blijft. Terug kan alleen met een nieuwe toestemming.', taal)}>
-              <ShieldOff size={15} aria-hidden='true' />{t('Зняти доступ', 'Toegang intrekken', taal)}
-            </button>
-          ) : null}
-        </div>
-      ) : <AiEditor taal={taal} groep={groep} nu={nu} bezig={bezig} onOpslaan={onOpslaan} onAnnuleer={() => onOpen(false)} />}
+        ) : null}
+      </div>
     </article>
   );
 }

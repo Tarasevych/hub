@@ -78,8 +78,33 @@ function termijnTekst(v: VerzoekKern): [string, string] {
     case 'tot-technisch-einde': return ['до кінця технічного сеансу', 'tot het einde van de technische sessie'];
     case 'tot-site-uitloggen': return ['до виходу з цього входу на сайт', 'tot u zich afmeldt van deze aanmelding'];
     case 'onbepaald': return ['безстроково, доки ви не знімете дозвіл', 'zonder einddatum, tot u de toestemming intrekt'];
-    default: return ['до виходу з облікового запису', 'tot u zich afmeldt van het account'];
+    default: return v.modusVereist
+      ? ['за обраним вами режимом доступу (або збереженими правилами)', 'volgens de door u gekozen toegangsmodus (of de bewaarde regels)']
+      : ['до виходу з облікового запису', 'tot u zich afmeldt van het account'];
   }
+}
+
+/**
+ * EENHEID-004: «Зберегти режим доступу» у єдиній панелі «Доступ агента» (POST /api/owner/connector-v2/toegang-modus). Один виклик
+ * виставляє строк і правила делегування ШІ, окремий строк агента і (за бажанням) строк технічного сеансу власника.
+ */
+function toegangModus(v: VerzoekKern): Tekst {
+  const naam = agentNaam(v.agent) || 'цей ШІ', naamNl = agentNaam(v.agent) || 'deze AI';
+  const [ukM, nlM] = v.modus === 'onbeperkt' ? ['без обмежень за часом', 'zonder tijdslimiet']
+    : v.modus === 'tot-afmelden' ? ['до виходу з облікового запису', 'tot afmelden van het account']
+      : v.modus === 'technische-sessie' ? ['лише на поточний технічний сеанс', 'alleen voor de huidige technische sessie']
+        : v.modus === 'tijd' ? (v.minuten ? [`на ${duur(v.minuten)[0]}`, `voor ${duur(v.minuten)[1]}`] : ['до вибраної дати', 'tot de gekozen datum'])
+          : ['за вибраним режимом', 'volgens de gekozen modus'];
+  const sessie = v.techSessie === 'tot-afmelden'
+    ? ['Ваш технічний сеанс теж триватиме до виходу з облікового запису на сайті.', 'Uw technische sessie loopt dan ook tot afmelden op de site.'] as const
+    : ['Строк вашого технічного сеансу не змінюється.', 'De termijn van uw technische sessie verandert niet.'] as const;
+  return [
+    `Доступ агента ${naam}: ${ukM}`,
+    `Toegang van de agent ${naamNl}: ${nlM}`,
+    `${naam} зможе викликати технічні інструменти, дозволені цьому підключенню, за цим режимом; строк делегування, правила скидання і окремий строк агента буде узгоджено одним збереженням. ${sessie[0]} Технічного доступу без вашого живого входу на сайт не буває. Зняти доступ можна будь-коли в панелі «Доступ агента».`,
+    `${naamNl} kan de technische hulpmiddelen van deze koppeling volgens deze modus aanroepen; de delegatietermijn, de intrekregels en de aparte termijn van de agent worden in één keer op elkaar afgestemd. ${sessie[1]} Technische toegang zonder uw levende aanmelding op de site bestaat niet. Intrekken kan altijd in het paneel «Toegang van de agent».`,
+    v.modus === 'onbeperkt' || v.modus === 'tot-afmelden',
+  ];
 }
 
 /** Specifieke paden (vóór de algemene code): de knoppen die een AI of een apparaat rechten of uitvoering geven. */
@@ -112,6 +137,7 @@ const PER_PAD: readonly Regel[] = [
   // ---------------------------------------------------------------- STAPOP-OMSCHR-001 (15.11.2026)
   // Підключення ШІ (mcp.*\/agenten): connector-v2, старі ШІ-права, дошка.
   [/\/connector-v2\/activeer-tech$/, activeerTech],
+  [/\/connector-v2\/toegang-modus$/, toegangModus],
   [/\/connector-v2\/toepassen$/, 'Розширити права ШІ на вже активному підключенні', 'Rechten van een AI uitbreiden op een al actieve koppeling',
     'Підключене ШІ одразу, без повторного підключення, отримає щойно вибрані нові дозволи (інструменти й простори).', 'De gekoppelde AI krijgt meteen, zonder opnieuw te koppelen, de net gekozen nieuwe rechten (hulpmiddelen en ruimtes).', true],
   [/\/connector-v2\/massa$/, 'Розширити права кількох ШІ однією дією', 'Rechten van meerdere AI’s in één keer uitbreiden',
@@ -202,6 +228,9 @@ const PER_PAD: readonly Regel[] = [
     'У цій вкладці відкриються технічні функції сайту й сервера на вибраний строк.', 'In dit tabblad gaan technische functies van site en server open voor de gekozen termijn.', true],
   [/\/hub\/tech\/ruimtes\/verlengen$/, 'Продовжити технічний сеанс', 'Een technische sessie verlengen',
     'Технічні функції лишаться відкритими довше.', 'Technische functies blijven langer open.', true],
+  [/\/hub\/tech\/ruimtes\/termijn$/, (v) => v.modus === 'tot-technisch-einde'
+    ? ['Змінити строк технічного сеансу: до його завершення', 'De termijn van de technische sessie wijzigen: tot het einde ervan', 'Той самий сеанс триватиме без годинника, доки ви не натиснете «Завершити технічний сеанс» або не вийдете з облікового запису; доступ ШІ, прив’язаний до нього, не скидається.', 'Dezelfde sessie loopt zonder klok tot u op «Technische sessie beëindigen» klikt of zich afmeldt; AI-toegang die eraan hangt vervalt niet.', true]
+    : ['Змінити строк технічного сеансу: до виходу з облікового запису на сайті', 'De termijn van de technische sessie wijzigen: tot afmelden op de site', 'Той самий сеанс триватиме без годинника, доки ви не вийдете з облікового запису на сайті або не завершите його; доступ ШІ, прив’язаний до нього, не скидається.', 'Dezelfde sessie loopt zonder klok tot u zich op de site afmeldt of haar beëindigt; AI-toegang die eraan hangt vervalt niet.', true]],
   [/\/hub\/tech\/ruimtes\/ai-zetten$/, 'Дозволити ШІ працювати в технічному просторі', 'Een AI laten werken in de technische ruimte',
     'Вибране підключення ШІ зможе викликати технічні інструменти сайту й сервера на вибраний строк.', 'De gekozen AI-koppeling kan voor de gekozen termijn technische hulpmiddelen van site en server aanroepen.', true],
   [/\/tech\/toekennen$/, 'Дати людині технічний профіль', 'Iemand een technisch profiel geven',

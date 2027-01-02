@@ -53,6 +53,9 @@ export function techRuimtesRoutes(requireSession: RequireSession, deps: TechRuim
     // Pauze is de veilige richting; hervatten vraagt evenmin stap-op, want de sessie is al met stap-op gestart (zoals wisselen).
     [`POST ${P}/pauzeren`]: [gate({ schrijven: true }, async (b, a, tab) => { await k.pauzeren(a.user, sessie(a), b.aan); return st(a, tab); })],
     [`POST ${P}/verlengen`]: [gate({ schrijven: true, stepUp: true }, async (b, a, tab) => { await k.verlengen(a.user, sessie(a), b.minuten, b.soort); return st(a, tab); })],
+    // EENHEID-004 (В3): «Змінити термін» op een lopende sessie naar een termijn zonder klok — in dezelfde rij, zodat AI-delegaties
+    // die aan deze sessie hangen niet stil vervallen (vroeger: starten = oude sessie beëindigen + nieuwe). Met passkey (stap-op).
+    [`POST ${P}/termijn`]: [gate({ schrijven: true, stepUp: true }, async (b, a, tab) => { await k.termijnOpenMaken(a.user, sessie(a), tab, String(b.reden ?? 'Зміна терміну / Termijn gewijzigd'), b.modus); return st(a, tab); })],
     [`POST ${P}/beeindigen`]: [gate({ schrijven: true }, async (_b, a, tab) => { await k.beeindigen(a.user, sessie(a)); return st(a, tab); })],
     // Ruimtes-scheiding (0123): directe link/bladwijzer naar een technische pagina of API. 401 zonder sessie (gate),
     // 403 met code + tweetalige uitleg als de technische ruimte voor DEZE aanmelding niet geldt, 200 als ze geldt.

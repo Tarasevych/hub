@@ -176,7 +176,8 @@ function leesCentraleHash(hashRauw: string): {
   try { h = decodeURIComponent(hashRauw.replace(/^#/, '')).split('?')[0]; } catch { h = ''; }
   const [eerste, tweede = '', derde = ''] = h.split('/');
   if (eerste === 'agent' && isAgentSlug(tweede)) {
-    const sec: AgentBeheerSectieId = GELDIGE_SECTIE_IDS.has(derde) ? (derde as AgentBeheerSectieId) : 'basis';
+    // EENHEID-004: #agent/<slug>/toegang = één paneel «Доступ агента», het eerste blok van «3. Стан».
+    const sec: AgentBeheerSectieId = derde === 'toegang' ? 'staat' : GELDIGE_SECTIE_IDS.has(derde) ? (derde as AgentBeheerSectieId) : 'basis';
     return { gebied: 'overzicht', agent: tweede, agentSectie: sec, sub: 'diensten' };
   }
   if (eerste === 'integraties' && ['diensten', 'apparaten', 'extensie', 'browser', 'extern', 'matrix', 'massa'].includes(tweede)) {
@@ -291,12 +292,12 @@ export default function AgentenCentraalSysteem({
     } catch { /* без історії */ }
   }, []);
 
-  const openAgent = useCallback((slug: AgentSlug, sec: AgentBeheerSectieId = 'basis') => {
+  const openAgent = useCallback((slug: AgentSlug, sec: AgentBeheerSectieId = 'basis', staartOverride?: string) => {
     setActieveAgent(slug);
     setAgentSectie(sec);
     setGebied('overzicht');
     try {
-      const staart = sec === 'basis' ? '' : `/${sec}`;
+      const staart = staartOverride ?? (sec === 'basis' ? '' : `/${sec}`);
       history.pushState(null, '', `${location.pathname}${location.search}#agent/${slug}${staart}`);
     } catch { /* без історії */ }
   }, []);
@@ -392,6 +393,11 @@ export default function AgentenCentraalSysteem({
       });
 
       return [
+        {
+          id: 'ag-tab-agent-toegang',
+          label: tr('Доступ агента', 'Toegang van de agent'),
+          icoon: <KeyRound size={15} />,
+        },
         maakDossierGroep('ag-dossier-1', 'Паспорт і з’єднання', 'Paspoort en verbinding', <Bot size={15} />, ['basis', 'verbinding', 'staat']),
         maakDossierGroep('ag-dossier-2', 'Можливості та дозволи', 'Mogelijkheden en rechten', <Layers size={15} />, ['mogelijkheden', 'hulpmiddelen', 'rechten']),
         maakDossierGroep('ag-dossier-3', 'Знання та простори', 'Kennis en ruimtes', <BookOpen size={15} />, ['kennis', 'vaardigheden', 'geheugen', 'ruimtes']),
@@ -518,6 +524,11 @@ export default function AgentenCentraalSysteem({
       }
       if (doel === 'actie:ververs') {
         void naActie();
+        return;
+      }
+      if (doel === 'agent-toegang' && actieveAgent) {
+        openAgent(actieveAgent, 'staat', '/toegang');
+        window.setTimeout(() => document.querySelector<HTMLElement>(`[data-atp-paneel="${actieveAgent}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
         return;
       }
       if (doel.startsWith('agent-sec:') && actieveAgent) {

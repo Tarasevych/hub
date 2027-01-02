@@ -24,6 +24,8 @@ import { hoogsteRisico, schoon, STANDAARD } from '../../shared/connector-v2/rech
 import { RISICO_TEKST, v2Optie } from '../../shared/connector-v2/catalogus';
 import { MET_BEVESTIGING } from '../../shared/ai-bevestiging';
 import RechtenKiezer from './RechtenKiezer';
+import ToegangModusKiezer, { keuzeFout } from '../agenten/centraal/ToegangModusKiezer';
+import type { ModusKeuze } from '../../shared/agent-toegang-modus';
 import './connector-v2.css';
 import '../agenten/agenten-pagina.css';
 
@@ -60,6 +62,10 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
   const [kanten, setKanten] = useState<Kant[]>(v.account?.eigenaar ? start.kanten : ['gebruiker']);
   const [sleutels, setSleutels] = useState<string[]>(start.sleutels);
   const [bevestigd, setBevestigd] = useState(false);
+  // EENHEID-004: de eigenaar kiest bij het koppelen meteen de toegangsmodus in de tijd (alleen als technisch aangevinkt).
+  // Niets gekozen → de site vraagt het bij het eerste aanzetten van technische toegang; nooit een stille standaard.
+  const [toegangModus, setToegangModus] = useState<ModusKeuze | null>(null);
+  const modusNu = Date.now();
   const [bezig, setBezig] = useState(false);
   const [melding, setMelding] = useState('');
   const pauze = useAftelPauze();
@@ -82,7 +88,8 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
     setBezig(true); setMelding('');
     vensterBeheer.wacht('mcp-toestemming', true);
     try {
-      const res = await api.post('/api/owner/mcp-connector/consent', { ...body(), rid, approve, ...(approve ? { kanten, sleutels: gekozen } : {}) });
+      const metModus = approve && v.account?.eigenaar && kanten.includes('beheer') && toegangModus && !keuzeFout(toegangModus, Date.now(), uk ? 'uk' : 'nl');
+      const res = await api.post('/api/owner/mcp-connector/consent', { ...body(), rid, approve, ...(approve ? { kanten, sleutels: gekozen } : {}), ...(metModus ? { toegangModus } : {}) });
       pauze.wis();
       clearPendingConsent();
       location.assign(String(res.data.redirect));
@@ -99,7 +106,7 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
       }
       setBezig(false);
     } finally { vensterBeheer.wacht('mcp-toestemming', false); }
-  }, [rid, kanten, gekozen, tr, pauze]);
+  }, [rid, kanten, gekozen, tr, pauze, toegangModus, uk, v.account?.eigenaar]);
 
   const bevestigNu = async () => {
     setMelding('');
@@ -181,6 +188,13 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
               </label>
             ))}
             <p className='v2-uitleg'>{tr('Це один конектор з однією адресою. Дозволи технічного доступу ніколи не діють у приватному просторі й навпаки: кожен інструмент має позначку _gebruiker або _beheer. Права перевіряються не тут, а в момент кожного виклику — за вашим поточним станом.', 'Dit is één connector met één adres. Rechten van technische toegang gelden nooit in de privéruimte en omgekeerd: elk hulpmiddel draagt _gebruiker of _beheer. De rechten worden niet hier gecontroleerd maar bij elke aanroep — naar uw huidige staat.')}</p>
+            {kanten.includes('beheer') ? (
+              <div className='v2-toegang-modus' data-v2-toegang-modus={toegangModus?.modus ?? 'geen'}>
+                <h3>{tr('Режим доступу за часом', 'Toegangsmodus in de tijd')}</h3>
+                <p className='v2-uitleg'>{tr(`Як довго ${agent.naam} матиме технічний доступ, коли ви його увімкнете. Можна не обирати зараз — тоді сайт запитає при першому вмиканні і не поставить типового строку мовчки. Змінити згодом — у панелі «Доступ агента».`, `Hoe lang ${agent.naam} technische toegang heeft zodra u die aanzet. U mag nu niets kiezen — dan vraagt de site het bij het eerste aanzetten en zet nooit stil een standaardtermijn. Later wijzigen in het paneel «Toegang van de agent».`)}</p>
+                <ToegangModusKiezer taal={uk ? 'uk' : 'nl'} waarde={toegangModus} onChange={setToegangModus} nu={modusNu} compact />
+              </div>
+            ) : null}
           </section>
         ) : null}
 

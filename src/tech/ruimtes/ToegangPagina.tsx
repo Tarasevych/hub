@@ -10,7 +10,7 @@ import { useRuimtes } from './ruimtes-opslag';
 import { openTechVenster, techSnelkoppelingenZetten } from '../tech-opslag';
 import RuimteWissel from './RuimteWissel';
 import { foutTekst } from './StartVenster';
-import AiToegangKaart, { groepeerAi, type AiOpslaan } from './AiToegangKaart';
+import AiToegangKaart, { groepeerAi } from './AiToegangKaart';
 import Merk from '../../merk/Merk';
 import './ruimtes.css';
 
@@ -56,18 +56,9 @@ export default function ToegangPagina({ taal, sluit, start }: { taal: Taal; slui
     setTab(nieuw); tabRefs.current[nieuw]?.focus();
   };
   const regels = (data?.regels ?? []).filter((x) => tabVanRegel(x) === tab);
-  const [openKaart, setOpenKaart] = useState('');
   const [nu, setNu] = useState(() => Date.now());
   useEffect(() => { const i = setInterval(() => setNu(Date.now()), 30_000); return () => clearInterval(i); }, []);
-  const aiOpslaan = async (o: AiOpslaan) => {
-    setBezig(o.sleutel); setMelding(null);
-    try {
-      setData(await ruimtesApi.aiZetten(o.sleutel, ['prive', 'technisch'] as Ruimte[], o.termijn, o.minuten, { eindOp: o.eindOp ?? null, regels: o.regels, naam: o.naam || undefined, alleVerbindingen: o.sleutel === '*' }));
-      setOpenKaart(''); setNu(Date.now());
-      setMelding({ ok: true, tekst: uk ? `Збережено: ${o.naam || 'усі ШІ'}. Запис додано в журнал і центр сповіщень.` : `Opgeslagen: ${o.naam || 'alle AI'}. Vastgelegd in journaal en meldingencentrum.` });
-    } catch (e) { setMelding({ ok: false, tekst: `${uk ? 'Не збережено' : 'Niet opgeslagen'}: ${foutTekst(String((e as Error)?.message || 'FOUT'), uk)}` }); }
-    finally { setBezig(''); }
-  };
+  // EENHEID-004: termijn en regels van een agent wijzigen gebeurt alleen nog in het paneel «Доступ агента»; hier alleen intrekken.
   const aiIntrekken = async (sleutel: string, naam: string) => {
     setBezig(sleutel); setMelding(null);
     try { setData(await ruimtesApi.aiIntrekken(sleutel, naam)); setMelding({ ok: true, tekst: uk ? `Технічний доступ знято: ${naam}. Звичайний простір лишається.` : `Technische toegang ingetrokken: ${naam}. De gewone ruimte blijft.` }); }
@@ -88,8 +79,6 @@ export default function ToegangPagina({ taal, sluit, start }: { taal: Taal; slui
   };
   void AI_TERMIJNEN; void actieveAiKeuzeId;
   const s = r.status;
-  const aiMag = !!s && s.actief === 'technisch' && !!s.sessie;
-  const aiReden = uk ? 'Давати чи змінювати доступ ШІ можна лише в технічному просторі (не на паузі) і з ключем доступу. Зняти доступ можна будь-коли.' : 'AI-toegang geven of wijzigen kan alleen in de technische ruimte (niet gepauzeerd) en met Passkey. Intrekken kan altijd.';
   return (
     <Venster id='tech-ruimte-toegang' titel={WOORDEN.toegangPagina[taal]} breedte={820} onSluit={sluit}>
       <div className='tech-venster rt' data-tech-venster='toegang'>
@@ -120,11 +109,10 @@ export default function ToegangPagina({ taal, sluit, start }: { taal: Taal; slui
           {data && tab === 'ai' ? (
             <div className='ait-lijst' data-rt-lijst='ai'>
               <p className='ait-intro'>{uk
-                ? 'Тут ви вирішуєте, скільки часу кожен ШІ може працювати у вашому технічному просторі і коли доступ скидається. Типові правила найбезпечніші; ширші варіанти позначено «!».'
-                : 'Hier bepaalt u hoe lang elke AI in uw technische ruimte mag werken en wanneer die toegang vervalt. De standaardregels zijn het veiligst; ruimere keuzes dragen «!».'}</p>
+                ? 'Тут лише стан і підсумок. Строки й правила доступу кожного ШІ ви змінюєте в одному місці — у панелі «Доступ агента» на сторінці цього агента. Зняти доступ можна і тут.'
+                : 'Hier alleen de stand en een samenvatting. Termijnen en regels van elke AI wijzigt u op één plek — in het paneel «Toegang van de agent» op de pagina van die agent. Intrekken kan ook hier.'}</p>
               {groepeerAi(regels).map((g) => (
-                <AiToegangKaart key={g.sleutel} taal={taal} groep={g} nu={nu} mag={aiMag} magReden={aiReden} bezig={bezig === g.sleutel} open={openKaart === g.sleutel}
-                  onOpen={(o) => setOpenKaart(o ? g.sleutel : '')} onOpslaan={(o) => void aiOpslaan(o)} onIntrekken={(k, n) => void aiIntrekken(k, n)} />
+                <AiToegangKaart key={g.sleutel} taal={taal} groep={g} nu={nu} bezig={bezig === g.sleutel} onIntrekken={(k, n) => void aiIntrekken(k, n)} />
               ))}
               {!regels.length ? <p className='tech-meta' data-rt-leeg='1'>{uk ? 'Жоден ШІ ще не підключений.' : 'Nog geen AI gekoppeld.'}</p> : null}
             </div>
@@ -152,7 +140,6 @@ export default function ToegangPagina({ taal, sluit, start }: { taal: Taal; slui
               </li>
             ))}</ul>
           ) : tab !== 'eigen' ? <p className='tech-meta' data-rt-leeg='1'>{uk ? 'Тут поки нічого немає.' : 'Hier staat nog niets.'}</p> : null) : null}
-          {tab === 'ai' && data && !aiMag ? <p className='tech-meta' data-rt-ai-reden='1'>{aiReden}</p> : null}
           {tab === 'mensen' && data && !data.magBeheren ? <p className='tech-meta' data-rt-mensen-reden='1'>{uk ? 'Список видно лише в технічному просторі з правом керувати людьми.' : 'De lijst is alleen zichtbaar in de technische ruimte met het recht om mensen te beheren.'}</p> : null}
           {data?.fouten.length ? <p className='tech-melding' role='alert' data-rt-fouten='1'>{uk ? 'Не вдалося прочитати: ' : 'Niet gelezen: '}{data.fouten.join(', ')}</p> : null}
           {melding ? <p className={`tech-melding${melding.ok ? ' is-ok' : ''}`} role={melding.ok ? 'status' : 'alert'}>{melding.tekst}</p> : null}

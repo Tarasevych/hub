@@ -443,6 +443,18 @@ export async function v2Roep(who: Koppeling, rechten: v2st.V2Keuze, naam: string
   return uit;
 }
 
+/**
+ * EENHEID-004 (В2): activiteit van deze agent voor de regel «intrekken na N minuten zonder gebruik». Vroeger telde alleen een
+ * technische (_beheer) aanroep, zodat een agent die alleen privé werkte na 60 min zijn technische toegang verloor. Besluit van de
+ * eigenaar: ELKE aanroep via de connector (tools/call privé en technisch, resources/read, prompts/get) is activiteit. Schrijft
+ * hoogstens één keer per minuut (ai-delegatie-kern.gebruikt) en breekt een aanroep nooit. Een al vervallen delegatie is vóór dit
+ * punt al ingetrokken (levendeRuimte → beoordeelEnRuim), dus dit kan niets laten herleven.
+ */
+function activiteit(who: Koppeling): void {
+  const vid = who.tokenId || who.grantId;
+  if (vid) void import('./ai-delegatie-kern').then((m) => m.gebruikt(who.userId, String(vid))).catch(() => undefined);
+}
+
 async function diagnoseVanKoppeling(who: Koppeling, rechten: v2st.V2Keuze, ruimte?: AiRuimte): Promise<AgentToegangDiagnose> {
   const voorkeur = await v2st.leesVoorkeur(who.userId, who.agent).catch(() => null);
   return diagnoseVoorAgent(who.userId, {
@@ -551,10 +563,14 @@ async function bericht(who: Koppeling, rechten: v2st.V2Keuze, msg: any, ruimte: 
       const name = msg.params?.name;
       if (typeof name !== 'string' || !name) return rpcError(id, -32602, 'name ontbreekt');
       const args: Record<string, unknown> = msg.params?.arguments && typeof msg.params.arguments === 'object' ? msg.params.arguments : {};
+      // EENHEID-004 (В2): elke aanroep van deze agent via de connector telt als activiteit voor de regel «inactief».
+      activiteit(who);
       const uit = await v2Roep(who, rechten, name, args, ruimte, via);
       return rpcResult(id, omhulModernResultaat(uit as Record<string, unknown>, metaCheck.modern));
     }
     default: {
+      // EENHEID-004 (В2): bronnen lezen en prompts ophalen zijn ook activiteit van deze agent.
+      if (msg.method === 'resources/read' || msg.method === 'prompts/get') activiteit(who);
       const protocolRuimte: AiRuimte = ruimte === 'technisch' && rechten.kanten.includes('beheer') ? 'technisch' : 'prive';
       const extra = await behandelMcpProtocolMethode({
         userId: who.userId,

@@ -10,18 +10,25 @@ const t2 = (uk: string, nl: string): Tweetalig => ({ uk, nl });
 export const RUIMTE_NAAM = { prive: t2('Звичайний простір', 'Gewone ruimte'), technisch: t2('Технічний простір', 'Technische ruimte') } as const;
 
 export const uurMinuut = (ms: number, taal: Taal) => new Date(ms).toLocaleTimeString(taal === 'uk' ? 'uk-UA' : 'nl-BE', { hour: '2-digit', minute: '2-digit', hour12: false });
+/** EENHEID-004 (В3): «до 22:00» was dubbelzinnig — «1 рік» eindigt ook om 22:00, maar volgend jaar. Niet vandaag → met datum. */
+export function eindMoment(ms: number, taal: Taal, nu = Date.now()): string {
+  const d = new Date(ms), n = new Date(nu);
+  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return uurMinuut(ms, taal);
+  const datum = d.toLocaleDateString(taal === 'uk' ? 'uk-UA' : 'nl-BE', { day: '2-digit', month: '2-digit', ...(d.getFullYear() === n.getFullYear() ? {} : { year: 'numeric' as const }) });
+  return `${datum} ${uurMinuut(ms, taal)}`;
+}
 
-/** Exacte namen van de drie termijnen. «tijd» met eindtijd → «На час (до HH:MM)». */
+/** Exacte namen van de drie termijnen. «tijd» met eindtijd → «На час (до HH:MM)», of met datum als het einde niet vandaag is. */
 export function termijnNaam(modus: TermijnModus, taal: Taal, eindTijd?: number | null): string {
-  if (modus === 'tijd') return eindTijd ? (taal === 'uk' ? `На час (до ${uurMinuut(eindTijd, taal)})` : `Voor een tijd (tot ${uurMinuut(eindTijd, taal)})`) : (taal === 'uk' ? 'На час' : 'Voor een tijd');
+  if (modus === 'tijd') return eindTijd ? (taal === 'uk' ? `На час (до ${eindMoment(eindTijd, taal)})` : `Voor een tijd (tot ${eindMoment(eindTijd, taal)})`) : (taal === 'uk' ? 'На час' : 'Voor een tijd');
   if (modus === 'tot-technisch-einde') return taal === 'uk' ? 'До завершення технічного сеансу' : 'Tot het einde van de technische sessie';
   return taal === 'uk' ? 'До виходу з облікового запису на сайті' : 'Tot afmelden van het account op de site';
 }
 /** Eén regel uitleg per termijn (onder de keuze). */
 export function termijnUitleg(modus: TermijnModus, taal: Taal, eindTijd?: number | null): string {
   if (modus === 'tijd') return taal === 'uk'
-    ? `Технічний сеанс завершиться сам${eindTijd ? ` о ${uurMinuut(eindTijd, taal)}` : ''}. Ваш вхід на сайт лишається.`
-    : `De technische sessie stopt vanzelf${eindTijd ? ` om ${uurMinuut(eindTijd, taal)}` : ''}. U blijft aangemeld op de site.`;
+    ? `Технічний сеанс завершиться сам${eindTijd ? (eindMoment(eindTijd, taal) === uurMinuut(eindTijd, taal) ? ` о ${uurMinuut(eindTijd, taal)}` : ` ${eindMoment(eindTijd, taal)}`) : ''}. Ваш вхід на сайт лишається.`
+    : `De technische sessie stopt vanzelf${eindTijd ? ` ${eindMoment(eindTijd, taal) === uurMinuut(eindTijd, taal) ? 'om' : 'op'} ${eindMoment(eindTijd, taal)}` : ''}. U blijft aangemeld op de site.`;
   if (modus === 'tot-technisch-einde') return taal === 'uk'
     ? 'Діє, доки ви не натиснете «Завершити технічний сеанс». Вихід з облікового запису на сайті теж його завершує.'
     : 'Geldt tot u op «Technische sessie beëindigen» klikt. Afmelden op de site beëindigt hem ook.';

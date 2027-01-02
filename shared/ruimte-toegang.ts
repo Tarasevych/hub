@@ -16,13 +16,19 @@ export const isEigenaarDefinitie = (rol: string | null | undefined, emailIsOwner
 /** Open modi (zonder klok) vragen een rol met een plafond van minstens 4 uur. */
 export const OPEN_MIN_PLAFOND = 240;
 export const RUIMTE_MAX_MINUTEN = 525600;
+/**
+ * EENHEID-004 (В3): de database begrenst een technische sessie «op tijd» op 8 uur vanaf het begin of de laatste wijziging
+ * (CHECK tech_ruimte_sessies_tijd, migratie 0115). Langere keuzes werden aangeboden en faalden dan — bij een nieuwe start zelfs náát
+ * het beëindigen van de lopende sessie. Nu zijn ze zichtbaar maar niet beschikbaar, met de reden; zonder klok: «До виходу …».
+ */
+export const TIJD_SESSIE_DB_MAX_MINUTEN = 480;
 
 /** Rollen die bij een termijn meekomen: alleen die waarvan het plafond de termijn toelaat (ipv het MINIMUM over alle rollen). */
 export function rollenVoorTermijn(rollen: readonly string[], profielMax: number, modus: RuimteModus, minuten?: number): TechRol[] {
   const geldig = rollen.filter(isTechRol);
   if (modus === 'tijd') {
     const m = Number(minuten);
-    if (!Number.isFinite(m) || m < 15 || m > RUIMTE_MAX_MINUTEN || m > profielMax) return [];
+    if (!Number.isFinite(m) || m < 15 || m > RUIMTE_MAX_MINUTEN || m > profielMax || m > TIJD_SESSIE_DB_MAX_MINUTEN) return [];
     return geldig.filter((r) => (rolInfo(r)?.plafondMinuten ?? 0) >= m);
   }
   if (profielMax < OPEN_MIN_PLAFOND) return [];
@@ -51,7 +57,8 @@ export function termijnOpties(rollen: readonly string[], profielMax: number): Te
   };
   for (const m of DUUR_KEUZES) {
     opties.push(metReden({ modus: 'tijd', minuten: m, label: { uk: `На час: ${minLabel(m).uk}`, nl: `Op tijd: ${minLabel(m).nl}` } }, rollenVoorTermijn(alle, profielMax, 'tijd', m),
-      () => m > profielMax ? { uk: `Ваш профіль дозволяє не більше ${profielMax} хв.`, nl: `Uw profiel staat hoogstens ${profielMax} min toe.` } : { uk: 'Жодна ваша роль не дозволяє так довго.', nl: 'Geen van uw rollen staat zo lang toe.' }));
+      () => m > TIJD_SESSIE_DB_MAX_MINUTEN ? { uk: 'Технічний сеанс на час триває не довше 8 год; для довшого оберіть «До виходу з облікового запису на сайті».', nl: 'Een technische sessie op tijd duurt hoogstens 8 uur; kies voor langer «Tot afmelden op de site».' }
+        : m > profielMax ? { uk: `Ваш профіль дозволяє не більше ${profielMax} хв.`, nl: `Uw profiel staat hoogstens ${profielMax} min toe.` } : { uk: 'Жодна ваша роль не дозволяє так довго.', nl: 'Geen van uw rollen staat zo lang toe.' }));
   }
   const open = (modus: RuimteModus, label: Tweetalig) => opties.push(metReden({ modus, label }, rollenVoorTermijn(alle, profielMax, modus),
     () => profielMax < OPEN_MIN_PLAFOND ? { uk: 'Ваш профіль обмежений часом: без часу потрібно щонайменше 4 год.', nl: 'Uw profiel is in tijd beperkt: zonder tijdsgrens vraagt minstens 4 uur.' } : { uk: 'Потрібна роль із лімітом щонайменше 4 год (не «Адміністратор»).', nl: 'Vraagt een rol met een plafond van minstens 4 uur (niet «Beheerder»).' }));
@@ -61,7 +68,7 @@ export function termijnOpties(rollen: readonly string[], profielMax: number): Te
 }
 /** Langste termijn op tijd: de BESTE rol telt (begrensd door het profiel en 8 uur). */
 export const maxMinutenBeste = (rollen: readonly string[], profielMax: number): number =>
-  Math.min(profielMax, RUIMTE_MAX_MINUTEN, Math.max(0, ...rollen.filter(isTechRol).map((r) => rolInfo(r)?.plafondMinuten ?? 0)));
+  Math.min(profielMax, RUIMTE_MAX_MINUTEN, TIJD_SESSIE_DB_MAX_MINUTEN, Math.max(0, ...rollen.filter(isTechRol).map((r) => rolInfo(r)?.plafondMinuten ?? 0)));
 
 // ------------------------------------------------------------------------------------------------ de beslissing
 export type RuimteBron = 'site' | 'mcp' | 'extensie';

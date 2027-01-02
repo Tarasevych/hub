@@ -110,6 +110,7 @@ export async function wissel(naar: Ruimte): Promise<RuimtesStatus> {
 export const pauzeer = (aan: boolean) => { if (!aan) zetGebruikerPrive(false); return actie('pauzeren', () => ruimtesApi.pauzeren(aan)); };
 export const starten = (modus: TermijnModus, reden: string, minuten?: number) => { zetGebruikerPrive(false); return actie('starten', () => ruimtesApi.starten(modus, reden, minuten)); };
 export const verlengen = (minuten: number, soort: 'bijtellen' | 'vervangen') => actie('verlengen', () => ruimtesApi.verlengen(minuten, soort));
+export const termijnWijzigen = (modus: 'tot-technisch-einde' | 'tot-site-uitloggen', reden?: string) => actie('verlengen', () => ruimtesApi.termijn(modus, reden));
 export const beeindigen = () => actie('beeindigen', () => ruimtesApi.beeindigen());
 
 /**

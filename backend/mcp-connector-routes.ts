@@ -282,6 +282,17 @@ export function createMcpConnectorRoutes(deps: Deps) {
         return deps.fail(out.error, 403);
       }
       await deps.audit(auth.user.id, approve ? 'owner.mcp.grant.approved' : 'owner.mcp.grant.denied', 'success', approve ? { ruimte, ...(gekozen ? { duur: gekozen } : {}), ...(v2Keuze && v2Info?.agent ? { agent: v2Info.agent, kanten: v2Keuze.kanten, rechten: v2Keuze.sleutels.length } : {}) } : {});
+      // EENHEID-004: de eigenaar koos bij het koppelen (stap «Простір», technisch aangevinkt) een toegangsmodus. Die wordt bewaard en
+      // toegepast bij het eerste aanzetten van technische toegang — in plaats van de vroegere stille standaard. Met dezelfde passkey.
+      if (approve && v2Keuze && v2Info?.agent && v2Keuze.kanten.includes('beheer') && isEigenaar(auth.user) && body.toegangModus && typeof body.toegangModus === 'object') {
+        try {
+          const { leesModusKeuze } = await import('../shared/agent-toegang-modus');
+          const { bewaarGekozenModus } = await import('./agent-toegang-paneel');
+          const keuze = leesModusKeuze(body.toegangModus);
+          await bewaarGekozenModus(auth.user.id, v2Info.agent, keuze, 'verbinden');
+          await deps.audit(auth.user.id, 'owner.agent.toegang.modus_bewaard', 'success', { agent: v2Info.agent, modus: keuze.modus, regels: keuze.regels, bron: 'verbinden' });
+        } catch { /* ongeldige keuze: niets bewaard, de site vraagt de keuze bij het eerste aanzetten */ }
+      }
       return deps.respond(out);
     }],
 

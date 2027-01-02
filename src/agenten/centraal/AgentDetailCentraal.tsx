@@ -34,6 +34,8 @@ import { AgentInstellingen, standVanAgent, type AgentStand } from '../../connect
 import { WEIGER_UITLEG, type DiagnoseBlokkade } from '../../../shared/ai-toegang-diagnose';
 import { STANDAARD } from '../../../shared/connector-v2/rechten';
 import MogelijkhedenRegisterPaneel from './MogelijkhedenRegisterPaneel';
+import AgentToegangPaneel from './AgentToegangPaneel';
+import { activeerTechMetModus, ModusKiezenNodig, MODUS_KIEZEN_TEKST, TOEGANG_PANEEL_ANKER } from '../toegang-activeren';
 import { agentUrl, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
 import {
   AGENT_BEHEER_SECTIES,
@@ -242,6 +244,7 @@ export default function AgentDetailCentraal({
       ]);
       setMelding({ ok: true, tekst });
     } catch (e) {
+      if (e instanceof ModusKiezenNodig) { setMelding({ ok: false, tekst: MODUS_KIEZEN_TEKST[uk ? 'uk' : 'nl'] }); return; }
       const code = String((e as Error)?.message || 'ACTIE_FOUT');
       setMelding({
         ok: false,
@@ -256,16 +259,14 @@ export default function AgentDetailCentraal({
 
   const activeerTechDelegatieNu = () =>
     voerGereedheidActieUit(async () => {
-      await api.post('/api/owner/connector-v2/activeer-tech', {
-        ...sessionBody(),
-        agent: slug,
-        actie: 'alles-aan',
+      // EENHEID-004: de gekozen modus (of de bewaarde regels) — nooit meer de stille standaard van de server.
+      await activeerTechMetModus(slug, {
         ...(diagnose?.connectionGranted.grantId ? { verbindingId: diagnose.connectionGranted.grantId } : {}),
         naam: info.naam,
       });
       return tr(
-        `Технічне делегування для ${titelNaam} на цей сеанс увімкнено — технічні інструменти вже доступні.`,
-        `Technische delegatie voor ${titelNaam} in deze sessie is ingeschakeld — technische hulpmiddelen zijn nu beschikbaar.`,
+        `Технічне делегування для ${titelNaam} увімкнено за обраним вами режимом доступу — технічні інструменти вже доступні.`,
+        `Technische delegatie voor ${titelNaam} ingeschakeld volgens de door u gekozen toegangsmodus — technische hulpmiddelen zijn nu beschikbaar.`,
       );
     });
 
@@ -470,17 +471,6 @@ export default function AgentDetailCentraal({
     );
   };
 
-  const zetTermijnUren = (uren: number | null) => {
-    const iso = uren === null ? null : new Date(Date.now() + uren * 3600_000).toISOString();
-    void opslaanActie(
-      'termijn',
-      { toegangVerlooptOp: iso },
-      uren === null
-        ? tr('Обмеження за часом знято.', 'Tijdsbeperking opgeheven.')
-        : tr(`Строк дії доступу встановлено (+${uren} год).`, `Toegangstermijn ingesteld (+${uren} u).`),
-    );
-  };
-
   const trekAlleVerbindingenIn = async () => {
     setBezig(true);
     setMelding(null);
@@ -663,6 +653,10 @@ export default function AgentDetailCentraal({
             {/* 3. Стан */}
             {sectie === 'staat' && dossier ? (
               <div className='acs-lijst'>
+                {/* EENHEID-004: Єдина панель «Доступ агента» — перше, що бачить власник (якір #agent/<slug>/toegang). */}
+                {diagnose?.eigenaar ? (
+                  <AgentToegangPaneel tr={tr} slug={slug} naam={titelNaam} grantId={diagnose.connectionGranted.grantId ?? null} beleidSleutels={doelSleutels} onGewijzigd={() => void laad(journaalPagina)} />
+                ) : null}
                 <div className='acs-form-raster'>
                   <div className='acs-rij'>
                     <strong>{tr('Підключення MCP', 'MCP-verbinding')}</strong>
@@ -1330,19 +1324,16 @@ export default function AgentDetailCentraal({
                   </div>
                 </form>
 
-                <div className='acs-rij'>
-                  <strong><Clock size={15} aria-hidden='true' style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />{tr('Керування строком дії доступу', 'Toegangstermijn beheren')}</strong>
+                <div className='acs-rij' data-agent-termijn-samenvatting={slug}>
+                  <strong><Clock size={15} aria-hidden='true' style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />{tr('Строк дії доступу', 'Toegangstermijn')}</strong>
                   <p className='acs-agent-uitleg'>
                     {inst.toegangVerlooptOp
-                      ? `${tr('Поточне обмеження діє до:', 'Huidige termijn verloopt op:')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
-                      : tr('Обмеження за часом зараз не встановлено.', 'Momenteel geen eindtijd ingesteld.')}
+                      ? `${verlopen ? tr('Окремий строк агента минув:', 'Aparte termijn van de agent verlopen op:') : tr('Окремий строк агента діє до:', 'Aparte termijn van de agent geldig tot:')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
+                      : tr('Окремого строку агента не встановлено.', 'Geen aparte termijn voor de agent ingesteld.')}
+                    {' '}{tr('Строки й правила доступу змінюються лише в одному місці — у панелі «Доступ агента».', 'Termijnen en toegangsregels wijzigt u op één plek — in het paneel «Toegang van de agent».')}
                   </p>
                   <div className='acs-knoppen-rij'>
-                    <button type='button' className='acs-knop acs-knop-klein' disabled={bezig} onClick={() => zetTermijnUren(1)}>{tr('На 1 годину', '1 uur')}</button>
-                    <button type='button' className='acs-knop acs-knop-klein' disabled={bezig} onClick={() => zetTermijnUren(24)}>{tr('На 24 години', '24 uur')}</button>
-                    <button type='button' className='acs-knop acs-knop-klein' disabled={bezig} onClick={() => zetTermijnUren(24 * 7)}>{tr('На 7 днів', '7 dagen')}</button>
-                    <button type='button' className='acs-knop acs-knop-klein' disabled={bezig} onClick={() => zetTermijnUren(24 * 30)}>{tr('На 30 днів', '30 dagen')}</button>
-                    <button type='button' className='acs-knop acs-knop-klein' disabled={bezig} onClick={() => zetTermijnUren(null)}>{tr('Без обмеження', 'Onbeperkt')}</button>
+                    <a className='acs-knop acs-knop-primair' href={TOEGANG_PANEEL_ANKER(slug)} data-agent-open-toegang={slug}>{tr('Відкрити панель доступу агента', 'Paneel met agenttoegang openen')}</a>
                   </div>
                 </div>
 

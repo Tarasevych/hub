@@ -25,6 +25,7 @@ import { Logo, type LogoKind } from '../mcp-ui';
 import { useJournaal, type JournaalItem } from '../agenten/gegevens';
 import { useTech, techActief, openTechVenster, techVernieuwen } from '../tech/tech-opslag';
 import { ruimtesVernieuwen, wissel } from '../tech/ruimtes/ruimtes-opslag';
+import { MODUS_KIEZEN_TEKST, ModusKiezenNodig, activeerTechMetModus, openToegangPaneel } from '../agenten/toegang-activeren';
 import type { DiagnoseBlokkade } from '../../shared/ai-toegang-diagnose';
 import RechtenKiezer, { Schakelaar, groepIcoon } from './RechtenKiezer';
 import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
@@ -179,6 +180,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
     try { const r = await api.post(pad, { ...sessionBody(), agent: a.slug, ...extra }); setMelding(ok(r.data)); await naWijziging(); }
     catch (e) {
       const code = String((e as Error)?.message ?? '');
+      if (code === 'TOEGANG_MODUS_KIEZEN') { openToegangPaneel(a.slug); setMelding(MODUS_KIEZEN_TEKST[uk ? 'uk' : 'nl']); return; }
       setMelding(code === 'OWNER_REQUIRED' || code === 'TECH_PROFIEL_VEREIST' ? tr('Технічні інструменти змінює лише власник сайту.', 'Technische hulpmiddelen wijzigt alleen de eigenaar van de site.') : /STEP_UP|NotAllowedError/.test(code) ? tr('Підтвердження скасовано — активний токен не змінено.', 'Bevestiging geannuleerd — het actieve token is niet gewijzigd.') : tr(`Не вдалося (${code || 'немає зв’язку'}).`, `Mislukt (${code || 'geen verbinding'}).`));
     } finally { setBezig(false); }
   };
@@ -216,12 +218,14 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
         delen.push(tr('дозволи збережено', 'rechten opgeslagen'));
       }
       if (eigenaar && kanten.includes('beheer') && a.diagnose?.aiServiceState !== 'bevroren') {
-        await api.post('/api/owner/connector-v2/activeer-tech', {
-          ...sessionBody(),
-          agent: a.slug,
-          actie: 'alles-aan',
-        });
-        delen.push(tr('технічний сеанс делеговано', 'technische sessie gedelegeerd'));
+        // EENHEID-004: de door de eigenaar gekozen modus (of de bewaarde regels); zonder keuze opent het paneel «Доступ агента».
+        try {
+          await activeerTechMetModus(a.slug);
+          delen.push(tr('технічний доступ увімкнено за обраним режимом', 'technische toegang aangezet volgens de gekozen modus'));
+        } catch (e) {
+          if (!(e instanceof ModusKiezenNodig)) throw e;
+          delen.push(MODUS_KIEZEN_TEKST[uk ? 'uk' : 'nl']);
+        }
       }
       await naWijziging();
       setMelding(`${tr('Готово однією дією', 'In één actie uitgevoerd')}: ${delen.join(' · ')}.`);
@@ -243,8 +247,8 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
   const activeerTechSessieNu = () =>
     doe(
       '/api/owner/connector-v2/activeer-tech',
-      { actie: 'alles-aan' },
-      () => tr('Технічне делегування на цей сеанс увімкнено — технічні інструменти вже доступні.', 'Technische delegatie voor deze sessie is ingeschakeld — technische hulpmiddelen zijn nu beschikbaar.'),
+      { actie: 'alles-aan', modusVereist: true },
+      () => tr('Технічне делегування увімкнено за обраним вами режимом доступу — технічні інструменти вже доступні.', 'Technische delegatie ingeschakeld volgens de door u gekozen toegangsmodus — technische hulpmiddelen zijn nu beschikbaar.'),
     );
   const delegatieKnopLabel = tr('Увімкнути технічне делегування на цей сеанс', 'Technische delegatie voor deze sessie inschakelen');
   const taal: 'uk' | 'nl' = uk ? 'uk' : 'nl';
@@ -422,6 +426,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
                       <Wrench size={14} aria-hidden='true' />
                       {delegatieKnopLabel}
                     </button>
+                    <a className='v2-link' href={`#agent/${a.slug}/toegang`} data-v2-open-toegang={a.slug}>{tr('Відкрити панель доступу агента', 'Paneel met agenttoegang openen')}</a>
                   </span>
                 ) : null}
               </span>

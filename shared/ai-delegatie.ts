@@ -205,7 +205,8 @@ export const GEVAAR_UITLEG: Record<ReturnType<typeof gevaren>[number], Tweetalig
 };
 export const INTREK_REDEN: Record<IntrekReden | 'eigenaar', Tweetalig> = {
   verlopen: t2('термін закінчився', 'termijn verlopen'),
-  inactief: t2('ШІ довго не користувався технічним простором', 'de AI gebruikte de technische ruimte lang niet'),
+  // EENHEID-004 (В2): активністю вважається будь-який виклик агента через з’єднувач, не лише технічний.
+  inactief: t2('агент довго нічого не викликав через з’єднувач', 'de agent riep lang niets aan via de connector'),
   'technisch-einde': t2('технічний сеанс, до якого був прив’язаний дозвіл, завершено', 'de technische sessie waaraan de toestemming hing is beëindigd'),
   'site-afgemeld': t2('ви вийшли з того входу на сайт', 'u meldde u af van die aanmelding'),
   'account-afgemeld': t2('ви вийшли з облікового запису на всіх пристроях', 'u meldde u overal af'),

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, ArrowLeft, Check, ExternalLink, Fingerprint, KeyRound, Link2, Palette, Pause, Play, Plug, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Wrench, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
+import { activeerTechMetModus, ModusKiezenNodig, MODUS_KIEZEN_TEKST } from './toegang-activeren';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import type { Tr } from '../mcp-ui';
 import { agentUrl, oudAgentUrl, OUD_GEDEELD_URL, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
@@ -241,16 +242,15 @@ function AgentToegangGereedheid({
               ) : (
                 <>
                   <button type='button' className='ag-knop ag-knop-primary' disabled={!!bezig} data-diagnose-actie='zet_ai_sessie_standaard'
-                    title={tr(`Технічний простір для ${naam} до вашого виходу з облікового запису. Пауза технічного профілю лише призупиняє доступ, після 60 хв без дій ШІ його знято. Змінити — «Терміни й правила…».`, `Technische ruimte voor ${naam} tot u zich afmeldt. Pauze van het technische profiel zet de toegang alleen stil; na 60 min zonder AI-activiteit vervalt hij. Wijzigen via «Termijnen en regels…».`)}
+                    title={tr(`Технічний простір для ${naam} за обраним вами режимом доступу. Якщо режим ще не обрано, відкриється панель «Доступ агента».`, `Technische ruimte voor ${naam} volgens de door u gekozen toegangsmodus. Is er nog geen modus gekozen, dan opent het paneel «Toegang van de agent».`)}
                     onClick={() => void voerActieUit('delegatie-standaard', async () => {
-                      await api.post('/api/owner/connector-v2/activeer-tech', {
-                        ...sessionBody(),
-                        agent: slug,
-                        actie: 'alles-aan',
-                        verbindingId: doelGrantId,
-                        naam,
-                      });
-                      return tr(`Технічний простір дозволено для ${naam} до виходу з облікового запису (типові правила).`, `Technische ruimte toegestaan voor ${naam} tot afmelden (standaardregels).`);
+                      try {
+                        await activeerTechMetModus(slug, { verbindingId: doelGrantId, naam });
+                      } catch (e) {
+                        if (e instanceof ModusKiezenNodig) throw new Error(MODUS_KIEZEN_TEKST[taal]);
+                        throw e;
+                      }
+                      return tr(`Технічний простір дозволено для ${naam} за обраним режимом доступу.`, `Technische ruimte toegestaan voor ${naam} volgens de gekozen toegangsmodus.`);
                     })}>
                     <Zap size={14} aria-hidden='true' />{tr('Дозволити', 'Toestaan')}
                   </button>
@@ -374,13 +374,12 @@ function AgentToegangGereedheid({
                       await api.post('/api/owner/connector-v2/toepassen', { ...sessionBody(), agent: slug });
                     }
                     if (wilBeheer && !diag.effectiveTechnicalAccess && diag.aiServiceState !== 'bevroren') {
-                      await api.post('/api/owner/connector-v2/activeer-tech', {
-                        ...sessionBody(),
-                        agent: slug,
-                        actie: 'alles-aan',
-                        verbindingId: doelGrantId,
-                        naam,
-                      });
+                      try {
+                        await activeerTechMetModus(slug, { verbindingId: doelGrantId, naam });
+                      } catch (e) {
+                        if (e instanceof ModusKiezenNodig) throw new Error(MODUS_KIEZEN_TEKST[taal]);
+                        throw e;
+                      }
                     }
                     return tr(
                       `Політику «Доступ ШІ» підписано ключем доступу${uit.getekend ? ` (версія ${uit.seq})` : ''} — інструменти ${naam} розблоковано прямо тут.`,

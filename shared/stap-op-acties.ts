@@ -47,7 +47,7 @@ export function actieVoorPad(pad: string): string {
 // STAPOP-OMSCHR-001 (15.11.2026): voor de tekst van het venster «Підтвердіть доступ» (shared/stap-op-beschrijving.ts). Hier, en niet
 // daar, zodat src/platform/stap-op.ts (hoofdbundel) het register met alle teksten niet hoeft mee te laden.
 /** Відомі поля запиту, з яких складається опис (не весь запит: у ньому можуть бути секрети, напр. значення ключа). */
-export type VerzoekKern = { actie?: string; agent?: string; termijn?: string; minuten?: number; unblock?: boolean; aan?: boolean; verbinding?: boolean; alleVerbindingen?: boolean; eindOp?: boolean };
+export type VerzoekKern = { actie?: string; agent?: string; termijn?: string; minuten?: number; unblock?: boolean; aan?: boolean; verbinding?: boolean; alleVerbindingen?: boolean; eindOp?: boolean; modus?: string; techSessie?: string; modusVereist?: boolean };
 
 /** Vist uit het verzoek alleen de velden die het venster nodig heeft; vrije tekst wordt niet doorgegeven. */
 export function verzoekKern(body: unknown): VerzoekKern {
@@ -65,6 +65,10 @@ export function verzoekKern(body: unknown): VerzoekKern {
   if (typeof b.verbindingId === 'string' && b.verbindingId.trim() && b.verbindingId.trim() !== '*' && !b.verbindingId.trim().startsWith('agent:')) uit.verbinding = true;
   if (b.alleVerbindingen === true) uit.alleVerbindingen = true;
   if (b.eindOp !== undefined && b.eindOp !== null && b.eindOp !== '') uit.eindOp = true;
+  // EENHEID-004: режим доступу агента (панель «Доступ агента») і вибір строку технічного сеансу — лише відомі короткі значення.
+  if (typeof b.modus === 'string' && /^[a-z][a-z-]{1,30}$/.test(b.modus)) uit.modus = b.modus;
+  if (typeof b.techSessie === 'string' && /^[a-z][a-z-]{1,30}$/.test(b.techSessie)) uit.techSessie = b.techSessie;
+  if (b.modusVereist === true) uit.modusVereist = true;
   return uit;
 }
 

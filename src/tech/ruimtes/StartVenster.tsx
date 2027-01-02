@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, Clock, LogOut, MessageSquare, PackageCheck, ShieldCheck, Terminal, X } from 'lucide-react';
 import { Venster } from '../../platform/vensters';
 import { duurKort, eersteBeschikbare, termijnNaam, termijnUitleg, termijnenVolledig, WOORDEN, type Taal } from './teksten';
-import { ruimtesVernieuwen, starten, useRuimtes, verlengen } from './ruimtes-opslag';
+import { ruimtesVernieuwen, starten, termijnWijzigen, useRuimtes, verlengen } from './ruimtes-opslag';
 import type { Termijn, TermijnModus } from '../ruimtes-api';
 import Vraag from '../Vraag';
 import './ruimtes.css';
@@ -22,7 +22,8 @@ const FOUT: Record<string, [string, string]> = {
   GEEN_TECH_PROFIEL: ['У вас немає дозволу на технічний простір.', 'U hebt geen toestemming voor de technische ruimte.'],
   DUUR_ONGELDIG: ['Такий термін недоступний для ваших ролей.', 'Deze termijn is niet beschikbaar voor uw rollen.'],
   GEEN_TECH_SESSIE: ['Технічний сеанс не відкритий — спершу увійдіть у технічний простір.', 'Er is geen technische sessie — open eerst de technische ruimte.'],
-  NIET_OP_TIJD: ['Цей сеанс без обмеження за часом — час до нього не додається.', 'Deze sessie heeft geen tijdsgrens — er valt geen tijd bij te tellen.'],
+  NIET_OP_TIJD: ['«Додати час» можливо лише для сеансу на час. Оберіть «Змінити термін» — новий строк замінить поточний.', '«Tijd bijtellen» kan alleen bij een sessie op tijd. Kies «Termijn wijzigen» — de nieuwe termijn vervangt de huidige.'],
+  DUUR_BOVEN_SESSIEGRENS: ['Технічний сеанс на час триває не довше 8 год. Для довшого оберіть «До виходу з облікового запису на сайті».', 'Een technische sessie op tijd duurt hoogstens 8 uur. Kies voor langer «Tot afmelden op de site».'],
   TECH_RUIMTES_V2_UIT: ['Нові простори для вас ще вимкнені (прапорець tech-ruimtes-v2).', 'De nieuwe ruimtes staan voor u nog uit (vlag tech-ruimtes-v2).'],
   TECH_RUIMTE_VEREIST: ['Це можна змінити лише в технічному просторі (не на паузі).', 'Dit kan alleen in de technische ruimte (niet gepauzeerd).'],
   SESSIE_VEREIST: ['Спершу увійдіть на сайт.', 'Meld u eerst aan op de site.'],
@@ -43,6 +44,11 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
   const [reden, setReden] = useState('');
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string } | null>(null);
   const [soort, setSoort] = useState<'vervangen' | 'bijtellen'>('vervangen');
+  // EENHEID-004 (В3): «Додати час» bestaat alleen bij een sessie die al op tijd loopt. Bij een sessie zonder klok vervangt «Змінити термін»
+  // haar (in dezelfde rij) en is er geen tweede keuze — zodat samenvatting, knop en waarschuwing nooit meer tegenstrijdig zijn.
+  const lopendModus = lopend ? s?.sessie?.modus ?? null : null;
+  const bijtellenMag = lopendModus === 'tijd';
+  const soortNu: 'vervangen' | 'bijtellen' = bijtellenMag ? soort : 'vervangen';
   const gekozen = lijst.find((x) => sleutel(x) === keuze && x.beschikbaar) ?? null;
   // Fix 28.10: status kan NA het openen binnenkomen (of na een vernieuwing) — kies dan alsnog de eerste beschikbare termijn.
   const eersteSleutel = eerste ? sleutel(eerste) : '';
@@ -52,22 +58,24 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
   const nu = Date.now();
   const eindVan = (x: Termijn) => (x.modus === 'tijd' && x.minuten ? nu + x.minuten * 60000 : null);
   const bezig = r.bezig === 'starten' || r.bezig === 'verlengen';
-  const redenNodig = !(lopend && gekozen?.modus === 'tijd');
+  // EENHEID-004: een lopende sessie wijzigt altijd in dezelfde rij (op tijd of zonder klok) — de reden van die sessie blijft gelden.
+  const redenNodig = !lopend;
   const redenOk = !redenNodig || reden.trim().length >= 3;
   const knopTekst = () => {
     if (bezig) return lopend ? (uk ? 'Змінюю термін…' : 'Termijn wijzigen…') : (uk ? 'Входжу…' : 'Bezig met openen…');
     if (!gekozen) return uk ? 'Оберіть термін' : 'Kies een termijn';
     if (!redenOk) return uk ? 'Вкажіть причину' : 'Geef een reden';
-    if (lopend) return soort === 'bijtellen' ? `${WOORDEN.bijtellen[taal]} · +${duurKort(gekozen.minuten ?? 0, taal)}` : `${WOORDEN.wijzigTermijn[taal]} · ${termijnNaam(gekozen.modus, taal, eindVan(gekozen))}`;
+    if (lopend) return soortNu === 'bijtellen' ? `${WOORDEN.bijtellen[taal]} · +${duurKort(gekozen.minuten ?? 0, taal)}` : `${WOORDEN.wijzigTermijn[taal]} · ${termijnNaam(gekozen.modus, taal, eindVan(gekozen))}`;
     return `${uk ? 'Підтвердити й увійти' : 'Bevestigen en openen'} · ${termijnNaam(gekozen.modus, taal, eindVan(gekozen))}`;
   };
   const doe = async () => {
     if (!gekozen || bezig || !redenOk) return;
     setMelding(null);
     try {
-      if (lopend && gekozen.modus === 'tijd') await verlengen(gekozen.minuten ?? 0, soort);
+      if (lopend && gekozen.modus === 'tijd') await verlengen(gekozen.minuten ?? 0, soortNu);
+      else if (lopend) await termijnWijzigen(gekozen.modus as 'tot-technisch-einde' | 'tot-site-uitloggen', reden.trim() || undefined);
       else await starten(gekozen.modus, reden.trim(), gekozen.minuten);
-      setMelding({ ok: true, tekst: uk ? 'Готово: технічний простір відкрито.' : 'Klaar: de technische ruimte is open.' });
+      setMelding({ ok: true, tekst: lopend ? (uk ? 'Готово: строк технічного сеансу змінено.' : 'Klaar: de termijn van de technische sessie is gewijzigd.') : (uk ? 'Готово: технічний простір відкрито.' : 'Klaar: de technische ruimte is open.') });
       window.setTimeout(sluit, 700);
     } catch (e) { setMelding({ ok: false, tekst: foutTekst(String((e as Error)?.message || 'FOUT'), uk) }); }
   };
@@ -104,11 +112,16 @@ export default function StartVenster({ taal, sluit }: { taal: Taal; sluit: () =>
           {tijden.some((x) => !x.beschikbaar) ? <small className='rs-reden' data-termijn-reden='tijd'>{uk ? 'Недоступно' : 'Niet beschikbaar'} ({tijden.filter((x) => !x.beschikbaar).map((x) => duurKort(x.minuten ?? 0, taal)).join(', ')}): {tijden.find((x) => !x.beschikbaar)?.reden?.[taal] ?? ''}</small> : null}
         </fieldset>
         <fieldset className='rs-groep'><legend><ShieldCheck className='rs-groep-icoon' aria-hidden='true' />{uk ? 'Без обмеження за часом' : 'Zonder tijdsgrens'}</legend>{open.map(kaart)}</fieldset>
-        {lopend && gekozen?.modus === 'tijd' ? (
+        {lopend && gekozen?.modus === 'tijd' && bijtellenMag ? (
           <div className='rs-soort' role='radiogroup' aria-label={uk ? 'Як змінити' : 'Hoe wijzigen'}>
-            <label><input type='radio' name='rs-soort' checked={soort === 'vervangen'} onChange={() => setSoort('vervangen')} data-rs-soort='vervangen' />{WOORDEN.wijzigTermijn[taal]} <small>{WOORDEN.wijzigUitleg[taal]}</small></label>
-            <label><input type='radio' name='rs-soort' checked={soort === 'bijtellen'} onChange={() => setSoort('bijtellen')} data-rs-soort='bijtellen' />{WOORDEN.bijtellen[taal]} <small>{uk ? 'Додається до поточного кінця.' : 'Komt bij het huidige einde.'}</small></label>
+            <label><input type='radio' name='rs-soort' checked={soortNu === 'vervangen'} onChange={() => setSoort('vervangen')} data-rs-soort='vervangen' />{WOORDEN.wijzigTermijn[taal]} <small>{WOORDEN.wijzigUitleg[taal]}</small></label>
+            <label><input type='radio' name='rs-soort' checked={soortNu === 'bijtellen'} onChange={() => setSoort('bijtellen')} data-rs-soort='bijtellen' />{WOORDEN.bijtellen[taal]} <small>{uk ? 'Додається до поточного кінця.' : 'Komt bij het huidige einde.'}</small></label>
           </div>
+        ) : null}
+        {lopend && gekozen?.modus === 'tijd' && !bijtellenMag ? (
+          <p className='rs-meta' data-rs-van-open='1'>{uk
+            ? `Зараз ваш сеанс без годинника («${termijnNaam(lopendModus as TermijnModus, 'uk')}»). Обраний строк замінить його: сеанс закінчиться сам ${termijnNaam('tijd', 'uk', eindVan(gekozen)).replace('На час ', '')}. Додати час до сеансу без годинника не можна — це зміна терміну.`
+            : `Uw sessie loopt nu zonder klok («${termijnNaam(lopendModus as TermijnModus, 'nl')}»). De gekozen termijn vervangt dat: de sessie stopt vanzelf ${termijnNaam('tijd', 'nl', eindVan(gekozen)).replace('Voor een tijd ', '')}. Tijd bijtellen bij een sessie zonder klok kan niet — dit is een termijnwijziging.`}</p>
         ) : null}
         {redenNodig ? (
           <div className='tech-veld'><label htmlFor='rs-reden'>{uk ? 'Причина та предмет роботи (від 3 символів)' : 'Reden en onderwerp (minstens 3 tekens)'}</label>

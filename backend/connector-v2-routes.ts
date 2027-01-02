@@ -17,9 +17,20 @@ import * as rs from './ruimte-scheiding';
 import * as tp from './tech-profiel';
 import { isEigenaar } from './tech-profiel';
 import * as kern from './tech-ruimtes-kern';
+import * as paneel from './agent-toegang-paneel';
+import { leesModusKeuze, modusNaarInvoer } from '../shared/agent-toegang-modus';
+import { AiInvoerFout } from '../shared/ai-delegatie';
 import { getPool } from '../server/platform/pg';
 
 const sys = () => getPool('systeem');
+
+/** Dienst «AI-koppelingen» in de technische gegevensruimte aan als ze uit staat (zelfde stap als «alles-aan»; bevroren blijft bevroren). */
+async function zorgVoorAiDienst(userId: string): Promise<void> {
+  const stand = await rs.standVan(userId, 'ai');
+  if (stand !== 'uit') return;
+  if (!(await rs.keuzeVan(userId))) await rs.keuzeZetten(userId, 'per_dienst', userId);
+  if ((await rs.standVan(userId, 'ai')) === 'uit') await rs.dienstZetten(userId, 'ai', 'verbind-eigen', { actorId: userId, stapOpGedaan: true });
+}
 import { sterkeMethoden } from './toegang-context';
 import { weigerCode, type RechtWeigering } from './api-recht';
 
@@ -187,6 +198,13 @@ export function v2Routes(deps: Deps) {
       const naam = agentNaam(r.slug);
       const v2Actief = await kern.v2Aan(userId);
       const isAan = actie === 'alles-aan' || actie === 'delegatie-aan' || actie === 'dienst-eigen' || actie === 'dienst-gedeeld';
+      // EENHEID-004 (В1): zonder expliciete termijn/regels nooit meer de stille standaard (60 min inactief) over de bewaarde regels
+      // van de eigenaar heen. Eerst de bestaande rij van deze verbinding/agent, dan de gekozen modus; anders (alleen als de site dat
+      // vraagt met modusVereist) 409 TOEGANG_MODUS_KIEZEN vóór elke wijziging, zodat de site de keuze toont.
+      const delegatieAan = (actie === 'alles-aan' || actie === 'delegatie-aan') && v2Actief;
+      const vidVoorAan = r.body.alleVerbindingen === true ? '*' : eigen.vid || `agent:${r.slug}`;
+      const inst = delegatieAan ? await paneel.instellingVoorAanzetten(userId, r.slug, vidVoorAan, r.body) : ({ soort: 'expliciet' } as const);
+      if (inst.soort === 'kiezen' && r.body.modusVereist === true) return deps.fail('TOEGANG_MODUS_KIEZEN', 409);
 
       try {
         if (isAan) {
@@ -219,16 +237,18 @@ export function v2Routes(deps: Deps) {
             // AI-TERMIJN-001: vroeger viel dit zonder actieve koppeling STIL terug op '*' = toestemming voor ALLE AI-verbindingen.
             // Nu: een opgegeven verbinding, anders de AGENT zelf ('agent:<slug>', geldt ook na herverbinden); '*' alleen bewust.
             // AGENTSCHEIDING-001: '*' uit het veld verbindingId telt niet meer (de pagina stuurde '*' zonder koppeling → stil alle AI's).
-            const vid = r.body.alleVerbindingen === true ? '*' : eigen.vid || `agent:${r.slug}`;
+            const vid = vidVoorAan;
+            const uitKeuze = inst.soort === 'gekozen' ? modusNaarInvoer(inst.keuze) : null;
             await kern.aiZetten(r.auth.user, sessie, {
               tabContext: tab,
               verbindingId: vid,
               naam: vid === '*' ? undefined : naam,
               ruimtes: ['prive', 'technisch'],
-              termijn: r.body.termijn ?? 'tot-account-uitloggen',
-              minuten: r.body.minuten,
-              eindOp: r.body.eindOp,
-              regels: r.body.regels,
+              ...(inst.soort === 'behouden'
+                ? { termijn: inst.termijn, eindOp: inst.eindOp ?? undefined, regels: inst.regels }
+                : uitKeuze
+                  ? { termijn: uitKeuze.termijn, minuten: uitKeuze.minuten ?? undefined, eindOp: uitKeuze.eindOp ?? undefined, regels: uitKeuze.regels }
+                  : { termijn: r.body.termijn ?? 'tot-account-uitloggen', minuten: r.body.minuten, eindOp: r.body.eindOp, regels: r.body.regels }),
               alleVerbindingen: vid === '*',
               activeerSessie: true,
             });
@@ -242,12 +262,61 @@ export function v2Routes(deps: Deps) {
         }
 
         meldLijstGewijzigd(userId);
-        await deps.audit(userId, 'owner.connector.v2.tech_actief', 'success', { agent: r.slug, client: naam, actie, ...(r.body.alleVerbindingen === true ? { alleVerbindingen: true } : {}) });
-        return deps.respond({ ok: true, actie });
+        await deps.audit(userId, 'owner.connector.v2.tech_actief', 'success', { agent: r.slug, client: naam, actie, ...(delegatieAan ? { instelling: inst.soort } : {}), ...(r.body.alleVerbindingen === true ? { alleVerbindingen: true } : {}) });
+        return deps.respond({ ok: true, actie, ...(delegatieAan ? { instelling: inst.soort } : {}) });
       } catch (err) {
         if (err instanceof rs.RuimteFout || err instanceof tp.TechFout) {
           return deps.fail(err.code, err.status);
         }
+        throw err;
+      }
+    }],
+
+    // EENHEID-004: één paneel «Доступ агента». Lezen: alle timers van deze agent + de levende uitkomst (zelfde beslissing als tools/list).
+    'POST /api/owner/connector-v2/toegang-overzicht': [async (ctx: any) => {
+      const r = await metAgent(ctx);
+      if ('fout' in r) return r.fout;
+      if (!isEigenaar(r.auth.user)) return deps.fail('OWNER_REQUIRED', 403);
+      const o = await paneel.toegangOverzicht(r.auth.user, r.auth.session?.id ? String(r.auth.session.id) : null, r.slug);
+      return deps.respond({ ok: true, overzicht: o });
+    }],
+
+    // EENHEID-004: de gekozen modus in één keer toepassen (delegatie + regels, aparte termijn van de agent, desgewenst de termijn
+    // van de technische sessie). Uitbreiden van technische toegang → altijd passkey (stap-op), journaal, melding, tools/list-signaal.
+    // `alleenBewaren: true` bewaart alleen de keuze (voor het eerste aanzetten) zonder iets aan te zetten — ook met passkey.
+    'POST /api/owner/connector-v2/toegang-modus': [async (ctx: any) => {
+      const r = await metAgent(ctx);
+      if ('fout' in r) return r.fout;
+      if (!isEigenaar(r.auth.user)) return deps.fail('OWNER_REQUIRED', 403);
+      const tab = String(r.body.tabContext ?? '');
+      if (!tp.TAB_RE.test(tab)) return deps.fail('TAB_ONGELDIG', 400);
+      let keuze;
+      try { keuze = leesModusKeuze(r.body); } catch (e) { if (e instanceof AiInvoerFout) return deps.fail(e.code, 400); throw e; }
+      const userId = r.auth.user.id;
+      const eigen = await eigenVerbinding(userId, r.slug, r.body.verbindingId);
+      if ('fout' in eigen) return deps.fail(eigen.fout, eigen.status);
+      const techSessie = r.body.techSessie === 'tot-afmelden' ? 'tot-afmelden' as const : 'behouden' as const;
+      const agentTermijn = r.body.agentTermijn === 'wissen' ? 'wissen' as const : 'behouden' as const;
+      const su = await deps.stepUp(ctx, r.auth);
+      if (su) return su;
+      const sessie: tp.Sessie | null = r.auth.session?.id
+        ? { id: String(r.auth.session.id), createdAt: Number(r.auth.session.createdAt) || 0, tabSessieId: r.auth.tabSession?.id ? String(r.auth.tabSession.id) : null }
+        : null;
+      try {
+        if (r.body.alleenBewaren === true) {
+          await paneel.bewaarGekozenModus(userId, r.slug, keuze, 'paneel');
+          await deps.audit(userId, 'owner.agent.toegang.modus_bewaard', 'success', { agent: r.slug, modus: keuze.modus, regels: keuze.regels });
+        } else {
+          if (!(await kern.v2Aan(userId))) return deps.fail('TECH_RUIMTES_V2_UIT', 409);
+          await zorgVoorAiDienst(userId);
+          await paneel.pasModusToe(r.auth.user, sessie, tab, r.slug, keuze, { techSessie, agentTermijn, verbindingId: eigen.vid });
+        }
+        meldLijstGewijzigd(userId);
+        const o = await paneel.toegangOverzicht(r.auth.user, sessie?.id ?? null, r.slug);
+        return deps.respond({ ok: true, overzicht: o });
+      } catch (err) {
+        if (err instanceof rs.RuimteFout || err instanceof tp.TechFout) return deps.fail(err.code, err.status);
+        if (err instanceof AiInvoerFout) return deps.fail(err.code, 400);
         throw err;
       }
     }],

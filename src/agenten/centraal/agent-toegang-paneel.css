@@ -1,0 +1,308 @@
+/* EENHEID-004 (01.01.2027): одна панель «Доступ агента» / «Toegang van de agent» та картки режимів (також у вікні підключення).
+   Лише змінні з src/ontwerp/tokens.css; без !important; без position: fixed. Вузький екран: одна колонка, жодної горизонтальної прокрутки. */
+.atp-paneel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-4);
+  padding: var(--ruimte-4);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-l);
+  min-width: 0;
+  scroll-margin-top: var(--ruimte-6);
+}
+.atp-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+.atp-kop h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--ruimte-2);
+  margin: 0;
+  font-size: calc(var(--tekst-basis) + 2px);
+}
+.atp-intro,
+.atp-noot,
+.atp-uitleg {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+  overflow-wrap: anywhere;
+}
+.atp-hoofd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-3) var(--ruimte-4);
+  border-radius: var(--straal-m);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.atp-hoofd.is-ja {
+  background: var(--ok-zacht);
+  border-color: var(--ok);
+}
+.atp-hoofd.is-nee {
+  background: var(--warn-zacht);
+  border-color: var(--warn);
+}
+.atp-hoofd-icoon {
+  display: inline-flex;
+  color: var(--text);
+}
+.atp-hoofd.is-ja .atp-hoofd-icoon { color: var(--ok); }
+.atp-hoofd.is-nee .atp-hoofd-icoon { color: var(--warn); }
+.atp-hoofd-tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atp-hoofd-tekst small { color: var(--muted); }
+.atp-blok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+.atp-blok h4 {
+  margin: 0;
+  font-size: var(--tekst-basis);
+}
+.atp-kiezer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-3);
+  min-width: 0;
+}
+.atp-kaarten {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+.atp-kaart {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ruimte-2);
+  min-height: var(--tik-hoogte);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+  font: inherit;
+}
+.atp-kaart:hover { border-color: var(--accent); }
+.atp-kaart:focus-visible,
+.atp-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.atp-kaart.is-gekozen {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--panel);
+}
+.atp-kaart-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+.atp-kaart-icoon {
+  display: inline-flex;
+  color: var(--accent);
+}
+.atp-kaart-zin {
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+  overflow-wrap: anywhere;
+}
+.atp-uitroep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--warn-zacht);
+  color: var(--warn);
+  font-weight: 700;
+  font-size: var(--tekst-mini);
+}
+.atp-tijd,
+.atp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+.atp-chip {
+  min-height: var(--tik-hoogte);
+  padding: var(--ruimte-1) var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--tekst-klein);
+  cursor: pointer;
+}
+.atp-chip[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText);
+}
+.atp-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.atp-chip.is-gevaar[aria-checked='true'] {
+  background: var(--warn-zacht);
+  border-color: var(--warn);
+  color: var(--text);
+}
+.atp-datum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  font-size: var(--tekst-klein);
+  min-width: 0;
+}
+.atp-datum input {
+  min-height: var(--tik-hoogte);
+  max-width: 100%;
+  padding: 0 var(--ruimte-2);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.atp-regels {
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  padding: var(--ruimte-2) var(--ruimte-3);
+  background: var(--surface);
+  min-width: 0;
+}
+.atp-regels > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: var(--tik-hoogte);
+  display: flex;
+  align-items: center;
+}
+.atp-regel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-2) 0;
+  min-width: 0;
+}
+.atp-regel-naam {
+  font-size: var(--tekst-klein);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.atp-risico ul {
+  margin: var(--ruimte-1) 0 0;
+  padding-inline-start: var(--ruimte-4);
+}
+.atp-fout {
+  margin: 0;
+  color: var(--fout);
+  font-size: var(--tekst-klein);
+}
+.atp-optie {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+  cursor: pointer;
+  min-width: 0;
+}
+.atp-optie input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.atp-optie span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atp-optie small { color: var(--muted); }
+.atp-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+.atp-knoppen .acs-knop { max-width: 100%; white-space: normal; text-align: center; }
+.atp-timers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.atp-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-1) var(--ruimte-3);
+  padding: var(--ruimte-2) var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-s);
+  background: var(--surface);
+  min-width: 0;
+}
+.atp-timer > b { flex: 0 1 auto; }
+.atp-timer > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+  overflow-wrap: anywhere;
+}
+.atp-timer.is-vroegst { border-color: var(--warn); }
+.atp-timer.is-blok { border-color: var(--fout); }
+.atp-samenvatting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ruimte-2);
+  min-width: 0;
+}
+.atp-samenvatting > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atp-kiezer.is-compact .atp-kaarten {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}

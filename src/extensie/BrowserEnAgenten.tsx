@@ -24,6 +24,7 @@ import AgentKleuren from '../agenten/AgentKleuren';
 import { DIAG_REGEL } from '../agenten/TabExtensie';
 import type { Agent } from '../agenten-gegevens';
 import { api } from '../platform/client';
+import { activeerTechMetModus, ModusKiezenNodig, MODUS_KIEZEN_TEKST } from '../agenten/toegang-activeren';
 import { foutTekst } from '../agenten/fouten';
 import { openTechVenster, profielVan, techActief, techBody, useTech } from '../tech/tech-opslag';
 import { sendToExtension } from '../extensie-toestand';
@@ -228,10 +229,12 @@ export default function BrowserEnAgenten({
   const activeerTechVoorAgent = async (slug: string, naam: string) => {
     setBezig(`tech:${slug}`); setMelding(null);
     try {
-      await api.post('/api/owner/connector-v2/activeer-tech', { ...body(), agent: slug, actie: 'alles-aan', naam });
+      // EENHEID-004: de gekozen toegangsmodus (of de bewaarde regels), nooit de stille standaard; zonder keuze opent het paneel.
+      await activeerTechMetModus(slug, { naam }, body());
       await herlaadAlles();
-      setMelding({ ok: true, tekst: tr(`Технічний простір дозволено для ${naam} на поточний сеанс.`, `Technische ruimte toegestaan voor ${naam} tijdens deze sessie.`) });
+      setMelding({ ok: true, tekst: tr(`Технічний простір дозволено для ${naam} за обраним режимом доступу.`, `Technische ruimte toegestaan voor ${naam} volgens de gekozen toegangsmodus.`) });
     } catch (e) {
+      if (e instanceof ModusKiezenNodig) { setMelding({ ok: false, tekst: tr(MODUS_KIEZEN_TEKST.uk, MODUS_KIEZEN_TEKST.nl) }); setBezig(''); return; }
       setMelding({ ok: false, tekst: foutTekst(e, tr, ['Не вдалося делегувати технічний сеанс', 'Technische sessie machtigen mislukt']) });
     }
     setBezig('');

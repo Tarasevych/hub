@@ -22,6 +22,8 @@ export const ruimtesApi = {
   /** RUIMTE-WEERGAVE-001: bewuste pauze (true) of doorgaan (false) van de hele technische sessie. Wisselen pauzeert niet meer. */
   pauzeren: (aan: boolean) => post<unknown>('pauzeren', { aan }).then(normaliseerStatus),
   verlengen: (minuten: number, soort: 'bijtellen' | 'vervangen') => post<unknown>('verlengen', { minuten, soort }).then(normaliseerStatus),
+  /** EENHEID-004 (В3): lopende sessie naar een termijn zonder klok, in dezelfde rij (AI-delegaties aan deze sessie blijven). */
+  termijn: (modus: 'tot-technisch-einde' | 'tot-site-uitloggen', reden?: string) => post<unknown>('termijn', { modus, ...(reden ? { reden } : {}) }).then(normaliseerStatus),
   beeindigen: () => post<unknown>('beeindigen').then(normaliseerStatus),
   /** Werker 1 (28.10): 200 {ruimte, eindTijd} | 401 | 403 {error, uitleg:{uk,nl}} — mag de technische ruimte nu gebruikt worden? */
   controle: () => post<{ ruimte: Ruimte; eindTijd: string | null }>('controle'),
