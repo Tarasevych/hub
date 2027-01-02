@@ -220,7 +220,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
       if (eigenaar && kanten.includes('beheer') && a.diagnose?.aiServiceState !== 'bevroren') {
         // EENHEID-004: de door de eigenaar gekozen modus (of de bewaarde regels); zonder keuze opent het paneel «Доступ агента».
         try {
-          await activeerTechMetModus(a.slug);
+          await activeerTechMetModus(a.slug, a.diagnose?.connectionGranted.grantId ? { verbindingId: a.diagnose.connectionGranted.grantId } : {});
           delen.push(tr('технічний доступ увімкнено за обраним режимом', 'technische toegang aangezet volgens de gekozen modus'));
         } catch (e) {
           if (!(e instanceof ModusKiezenNodig)) throw e;
@@ -247,7 +247,11 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
   const activeerTechSessieNu = () =>
     doe(
       '/api/owner/connector-v2/activeer-tech',
-      { actie: 'alles-aan', modusVereist: true },
+      {
+        actie: 'alles-aan',
+        modusVereist: true,
+        ...(a.diagnose?.connectionGranted.grantId ? { verbindingId: a.diagnose.connectionGranted.grantId } : {}),
+      },
       () => tr('Технічне делегування увімкнено за обраним вами режимом доступу — технічні інструменти вже доступні.', 'Technische delegatie ingeschakeld volgens de door u gekozen toegangsmodus — technische hulpmiddelen zijn nu beschikbaar.'),
     );
   const delegatieKnopLabel = tr('Увімкнути технічне делегування на цей сеанс', 'Technische delegatie voor deze sessie inschakelen');

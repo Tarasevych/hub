@@ -4,7 +4,7 @@
 //
 // Вибір режиму доступу за часом: ті самі картки в панелі «Доступ агента» і під час підключення агента. Ризиковані варіанти
 // позначено чесним попередженням, але не заборонено.
-import { useId } from 'react';
+import { useId, type ReactElement } from 'react';
 import { AlertTriangle, CalendarClock, Clock3, Infinity as Oneindig, LogOut, Wrench } from 'lucide-react';
 import {
   INACTIEF_PANEEL, MODUS_KAARTEN, TERMIJN_VAN_MODUS, TIJD_SNEL, zichtbareRegels,
@@ -14,7 +14,7 @@ import { AFMELDEN_NAAM, GEVAAR_UITLEG, PAUZE_NAAM, PAUZE_UITLEG, gevaren, inacti
 import './agent-toegang-paneel.css';
 
 type Taal = 'uk' | 'nl';
-const ICOON: Record<ToegangModus, JSX.Element> = {
+const ICOON: Record<ToegangModus, ReactElement> = {
   onbeperkt: <Oneindig size={18} aria-hidden='true' />,
   'tot-afmelden': <LogOut size={18} aria-hidden='true' />,
   tijd: <Clock3 size={18} aria-hidden='true' />,

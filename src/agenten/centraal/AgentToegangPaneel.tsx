@@ -79,7 +79,8 @@ export default function AgentToegangPaneel({ tr, slug, naam, grantId, beleidSleu
 
   const agentTimer = o?.timers.find((x) => x.soort === 'agent-termijn') ?? null;
   const beleidTimer = o?.timers.find((x) => x.soort === 'beleid') ?? null;
-  const vroegste = useMemo(() => (o ? vroegsteEinde(o.timers, nu) : null), [o, nu]);
+  // «Закінчиться найраніше» має сенс лише тоді, коли доступ зараз є.
+  const vroegste = useMemo(() => (o && o.technischNu ? vroegsteEinde(o.timers, nu) : null), [o, nu]);
   const sessieVoorstel = !!keuze && !!o && sessieKorterDanModus(keuze, o.techSessie, nu);
   const agentVoorstel = !!keuze && !!agentTimer && agentTermijnKorter(keuze, agentTimer.eindOp, nu);
   const keuzeEind = keuze?.modus === 'tijd' ? (keuze.eindOp ?? (keuze.minuten ? nu + keuze.minuten * 60_000 : null)) : null;

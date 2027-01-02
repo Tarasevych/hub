@@ -303,6 +303,27 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.atp-paneel [data-atp-beleid-eerder] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ruimte-2) var(--ruimte-3);
+}
+.atp-paneel [data-atp-beleid-eerder] > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.atp-paneel [data-atp-beleid-eerder] > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.atp-paneel [data-atp-beleid-eerder] > .acs-knoppen-rij {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  flex: 1 1 100%;
+}
 .atp-kiezer.is-compact .atp-kaarten {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
 }

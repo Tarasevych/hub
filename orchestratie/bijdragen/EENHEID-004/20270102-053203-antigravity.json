@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "EENHEID-004/20270102-053203-antigravity",
+  "taakId": "EENHEID-004",
+  "tijd": "2027-01-02T05:32:03.183Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено єдине налаштування доступу агента на #agent/<slug>/toegang (у класичному і центральному перегляді та функції agentUitPlek), збережено налаштовані правила делегування при повторному ввімкненні незалежно від передачі verbindingId чи нового надання OAuth, забезпечено перенесення рядків на екранах 360–390 px, а також перевірено 50/50 у eenheid-004-een-toegangspaneel, 16/16 базових регресійних наборів (606/606), браузерні сценарії Chrome, 9 статичних перевірок і виробничу збірку."
+  },
+  "waarom": {
+    "uk": "Усунено втрату попередньо збережених правил делегування при підключенні за іншим наданням або без verbindingId, узгоджено перехід до єдиної панелі #agent/<slug>/toegang з усіх карт агента й оновлено досьє фінальними результатами перевірок перед пакуванням випуску."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-004/20270102-033243-antigravity"
+  ],
+  "tak": "fix/eenheid-004-20270101-221500",
+  "pr": null,
+  "commits": [
+    "b6c27e82015a5a8bf3f1283994ff364f13b84c5d"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

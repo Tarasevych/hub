@@ -11,7 +11,7 @@ import { V2_GROEPEN, type GroepId } from '../shared/connector-v2/catalogus';
 import { isKant, isModus } from '../shared/connector-v2/rechten';
 import { vraagtSterkeBevestiging } from '../shared/connector-v2/massa';
 import * as v2 from './connector-v2';
-import { actieveKoppelingen, leesInstellingen, zetInstellingen } from './connector-v2-opslag';
+import { leesInstellingen, zetInstellingen } from './connector-v2-opslag';
 import { meldLijstGewijzigd } from './connector-v2-stroom';
 import * as rs from './ruimte-scheiding';
 import * as tp from './tech-profiel';

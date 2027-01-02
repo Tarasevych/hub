@@ -1,5 +1,6 @@
 // Читання адреси хаба «Підключення ШІ». Окремо від AgentenPagina.tsx: той файл тягне CSS, а тести — ні.
 // ORCH-001 етап 3 (31.10.2026): 'orch' = «Координація» — правила, задачі, черга й передачі всіх ШІ-агентів (src/agenten/TabOrch.tsx).
+import { isAgentSlug, type AgentSlug } from '../../shared/connector-v2/agenten';
 export type TabId = 'overzicht' | 'connectors' | 'agent' | 'ai' | 'extern' | 'orch' | 'extensie' | 'browser' | 'apparaten' | 'tokens' | 'toegang' | 'technisch' | 'journaal';
 export const TABS: TabId[] = ['overzicht', 'connectors', 'ai', 'extern', 'orch', 'extensie', 'browser', 'apparaten', 'tokens', 'toegang', 'technisch', 'journaal'];
 export const PLEKKEN: TabId[] = [...TABS, 'agent'];
@@ -36,3 +37,9 @@ export function ontgrendelDoel(search: string, vraag: URLSearchParams): '' | 'pr
   try { if (!k) k = new URLSearchParams(search).get('ontgrendelen') || ''; } catch { /* geen URL */ }
   return k === 'prive' || k === 'technisch' || k === '1' ? k : '';
 }
+/** '#agent/grok' → 'grok', '#agent/grok/toegang' → 'grok'; onbekende agent → null (dan blijft de hub op «Конектори»). */
+export const agentUitPlek = (tab: TabId, item: string): AgentSlug | null => {
+  if (tab !== 'agent') return null;
+  const eerste = item.split('/')[0] ?? '';
+  return isAgentSlug(eerste) ? eerste : null;
+};

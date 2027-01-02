@@ -48,7 +48,7 @@ import { combineer, useExtensieLiveToestand, type ExtensieLive } from '../extens
 import { ADMIN_HOSTS_TOEGESTAAN, PRIVE_HOSTS } from '../../shared/extensie-ontgrendeling';
 import { RECHT_UITLEG, foutTekst, isRechtFout } from './fouten';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
-import { isAgentSlug, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
+import { v2Agent } from '../../shared/connector-v2/agenten';
 import { WEIGER_UITLEG } from '../../shared/ai-toegang-diagnose';
 import AgentPagina from './AgentPagina';
 import BevestigingenPaneel from '../ai-bevestiging/BevestigingenPaneel';
@@ -60,18 +60,16 @@ import { wisAgentAnkers, zetAgentAnkers } from './anker-bron';
 import { useMobielVeilig } from '../mobiel-veilig/vlag';
 import { useVlag } from '../functievlag-lezen';
 import { AGENTEN_SYSTEEM_VLAG } from '../../shared/agenten-systeem-model';
-import { TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs, type TabId } from './agenten-hash';
+import { TABS, agentUitPlek, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs, type TabId } from './agenten-hash';
 
 const AgentenCentraalSysteem = lazy(() => import('./centraal/AgentenCentraalSysteem'));
-export { ALLEEN_TECHNISCH, OUDE_HASH, PLEKKEN, TABS, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs } from './agenten-hash';
+export { ALLEEN_TECHNISCH, OUDE_HASH, PLEKKEN, TABS, agentUitPlek, isBeleidHash, koppelVraag, leesHash, ontgrendelDoel, zichtbareTabs } from './agenten-hash';
 export type { HashPlek, TabId } from './agenten-hash';
 
 // «extern» (20.10.2026): de ANDERE richting — vreemde MCP-servers waar DEZE site zelf naartoe gaat
 // (backend/mcp-klant/*). Hoort hier, want dit tabblad gaat over wat de AI via ons kan; er komt geen pagina bij.
 // 'agent' (20.10.2026) = de plek van ÉÉN AI: #agent/<slug>. Hij staat NIET in de tabrij (er zijn zes agenten; een rij van
 // zestien tabbladen is juist de rommel waarover de eigenaar klaagde). Je komt er vanaf «Конектори» (de lijst met alle AI).
-/** '#agent/grok' → 'grok'; onbekende agent → null (dan blijft de hub op «Конектори»). */
-export const agentUitPlek = (tab: TabId, item: string): AgentSlug | null => (tab === 'agent' && isAgentSlug(item) ? item : null);
 const schrijf = (tab: TabId, item: string, push: boolean, vraag?: URLSearchParams) => {
   const q = vraag && [...vraag.keys()].length ? `?${vraag.toString()}` : '';
   const url = `${location.pathname}${location.search}#${tab}${item ? `/${encodeURIComponent(item).replace(/%3A/gi, ':')}` : ''}${q}`;

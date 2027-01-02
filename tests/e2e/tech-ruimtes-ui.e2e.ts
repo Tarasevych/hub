@@ -216,7 +216,8 @@ export async function main(): Promise<number> {
       // AI-TERMIJN-001: kaart per AI (geen <select> meer). Buiten de technische weergave: knop uit + reden.
       await page.waitForSelector('[data-ait-kaart]');
       check('AI: kaart voor Claude (MCP)', ((await page.textContent('[data-ait-kaart]')) || '').includes('Claude (MCP)'));
-      check('AI buiten technische weergave: knop uit + reden', await page.locator('[data-ait-wijzig]').first().isDisabled() && ((await page.textContent('[data-rt-ai-reden]')) || '').startsWith('Давати чи змінювати доступ ШІ можна лише в технічному просторі'), (await page.textContent('[data-rt-ai-reden]')) || '');
+      // EENHEID-004: de kaart toont alleen stand + samenvatting; termijn en regels wijzigen in het paneel «Доступ агента».
+      check('AI: kaart met link «Відкрити панель доступу агента», zonder eigen termijnknoppen', await page.locator('[data-ait-open-paneel]').count() >= 1 && await page.locator('[data-ait-wijzig]').count() === 0);
       await shot(page, 'toegang-ai-licht-1280');
       await page.keyboard.press('End');
       check('tabs: End → «Перемикачі функцій»', await page.locator('.rt-tabs [aria-selected=true]').textContent() === 'Перемикачі функцій');
@@ -281,11 +282,7 @@ export async function main(): Promise<number> {
       await page.waitForSelector('[data-tech-venster="toegang"]');
       await page.click('[data-rt-tab="ai"]');
       await page.waitForSelector('[data-ait-kaart]');
-      await page.click('[data-ait-wijzig]');
-      await page.click('[data-ait-termijn="tot-technisch-einde"]');
-      await page.click('[data-ait-opslaan]');
-      await page.waitForFunction(() => !!(window as any).__aiKlaar || /Збережено|Надано/.test(document.querySelector('[data-tech-venster="toegang"]')?.textContent || ''), undefined, { timeout: 5000 }).catch(() => undefined);
-      check('AI zetten (technisch actief): juiste body naar ai-zetten', ['ai-1', 'agent:claude'].includes(String(n.s.aiLaatst?.verbindingId)) && JSON.stringify([n.s.aiLaatst?.ruimtes, n.s.aiLaatst?.termijn]) === JSON.stringify([['prive', 'technisch'], 'tot-technisch-einde']), JSON.stringify(n.s.aiLaatst));
+      check('AI (technisch actief): kaart verwijst naar het paneel #agent/<slug>/toegang', /#agent\/[a-z]+\/toegang$/.test(String(await page.locator('[data-ait-open-paneel]').first().getAttribute('href'))));
       await page.click('[data-rt-tab="mensen"]');
       check('mensen-tab (magBeheren) toont helper', ((await page.textContent('[data-rt-paneel="mensen"]')) || '').includes('helper@example.org'));
       await shot(page, 'toegang-mensen-licht-1280');

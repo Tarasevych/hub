@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertTriangle, ArrowLeft, Check, ExternalLink, Fingerprint, KeyRound, Link2, Palette, Pause, Play, Plug, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Wrench, Zap } from 'lucide-react';
 import { api } from '../platform/client';
 import { sessionBody } from '../agenten-gegevens';
-import { activeerTechMetModus, ModusKiezenNodig, MODUS_KIEZEN_TEKST } from './toegang-activeren';
+import { activeerTechMetModus, ModusKiezenNodig, MODUS_KIEZEN_TEKST, TOEGANG_PANEEL_ANKER } from './toegang-activeren';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import type { Tr } from '../mcp-ui';
 import { agentUrl, oudAgentUrl, OUD_GEDEELD_URL, v2Agent, type AgentSlug } from '../../shared/connector-v2/agenten';
@@ -38,6 +38,7 @@ import { restTekst } from '../tech/ruimtes/teksten';
 import AgentKleuren from './AgentKleuren';
 import AgentLogo from './AgentLogo';
 import AgentVerbinden from './AgentVerbinden';
+import AgentToegangPaneel from './centraal/AgentToegangPaneel';
 import { ondertekenAgentBeleidInPlaats } from './beleid-ondertekenen';
 import TabTokens from './TabTokens';
 import { JournaalLijst } from './Journaal';
@@ -227,9 +228,9 @@ function AgentToegangGereedheid({
             </div>
             <div className='ag-diagnose-acties'>
               <button type='button' className='ag-knop' data-diagnose-actie='ai_termijn_venster'
-                title={tr('Відкриває «Доступ і терміни» → «Доступ ШІ»: точна дата чи швидкий термін, що робити при паузі, після скількох хвилин бездіяльності і при виході з облікового запису.', 'Opent «Toegang en termijnen» → «AI-toegang»: exacte datum of snelle termijn, wat er bij pauze gebeurt, na hoeveel minuten zonder activiteit en bij afmelden.')}
-                onClick={() => { try { localStorage.setItem('mr-ruimtes-tab', 'ai'); } catch { /* geen opslag */ } window.dispatchEvent(new CustomEvent('mr-ruimtes-tab', { detail: 'ai' })); openTechVenster('toegang'); }}>
-                <SlidersHorizontal size={14} aria-hidden='true' />{tr('Терміни й правила…', 'Termijnen en regels…')}
+                title={tr('Переходить до єдиної панелі «Доступ агента», де задаються режим, строк і правила доступу.', 'Opent het ene paneel «Toegang van de agent» waar modus, termijn en regels staan.')}
+                onClick={() => { location.hash = TOEGANG_PANEEL_ANKER(slug); document.querySelector<HTMLElement>(`[data-atp-paneel="${slug}"]`)?.scrollIntoView({ block: 'start' }); }}>
+                <SlidersHorizontal size={14} aria-hidden='true' />{tr('Відкрити панель доступу агента', 'Paneel met agenttoegang openen')}
               </button>
               {diag.aiSessionDelegationActive ? (
                 <button type='button' className='ag-knop' disabled={!!bezig} data-diagnose-actie='trek_ai_sessie_in'
@@ -900,6 +901,9 @@ export default function AgentPagina({ tr, slug, terug }: { tr: Tr; slug: AgentSl
             {tr(`Причина обмеження зараз: ${diag?.denialCode ?? poort?.code}.`, `Reden van huidige beperking: ${diag?.denialCode ?? poort?.code}.`)}{' '}
             {diag?.denialCode ? WEIGER_UITLEG[diag.denialCode][uk ? 'uk' : 'nl'] : ''}
           </p>
+        ) : null}
+        {(diag?.eigenaar ?? data?.account?.eigenaar) ? (
+          <AgentToegangPaneel tr={tr} slug={slug} naam={info.naam} grantId={diag?.connectionGranted.grantId ?? null} beleidSleutels={doelSleutels} onGewijzigd={() => void naWijziging()} />
         ) : null}
         {diag ? (
           <AgentToegangGereedheid tr={tr} uk={uk} slug={slug} naam={info.naam} diag={diag} kanten={kanten} doelSleutels={doelSleutels} naWijziging={naWijziging} />

@@ -22,7 +22,9 @@ import { WebSocket } from 'ws';
 import * as bk from '../../deploy/goedkeuring/ai-beleid-kern.mjs';
 import { vergeetCache } from '../../backend/ai-beleid';
 import { _resetToegangMeldingGeheugen, diagnoseVoorAgent } from '../../backend/ai-toegang-diagnose';
+import { bewaarGekozenModus } from '../../backend/agent-toegang-paneel';
 import * as v2 from '../../backend/connector-v2';
+import { leesModusKeuze } from '../../shared/agent-toegang-modus';
 import * as v2st from '../../backend/connector-v2-opslag';
 import { koppelingBewaren, koppelingWissen, verzegel } from '../../backend/github-koppeling-opslag';
 import * as c from '../../backend/mcp-connector';
@@ -673,6 +675,7 @@ export async function main(): Promise<number> {
       await apiPost('mcp.tarasevych.com', 'mcp', '/api/owner/hub/tech/ruimtes/ai-zetten', {
         verbindingId: cur.grantId, ruimtes: ['prive'], termijn: 'tot-site-uitloggen',
       });
+      await bewaarGekozenModus(uid, 'cursor', leesModusKeuze({ modus: 'technische-sessie' }), 'paneel');
 
       const profielMap = join(werk, 'chrome-profiel');
       chromeProc = spawn(chromePad, [

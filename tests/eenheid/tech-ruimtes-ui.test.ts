@@ -7,15 +7,16 @@ import { andere, AI_TERMIJNEN, eersteBeschikbare, restTekst, standTekst, tabVanR
 export async function main(): Promise<number> {
   const { check, einde } = checker('tech-ruimtes-ui');
   const eind = new Date(2026, 9, 27, 18, 40).getTime();
-  check('termijn tijd UA exact «На час (до 18:40)»', termijnNaam('tijd', 'uk', eind) === 'На час (до 18:40)', termijnNaam('tijd', 'uk', eind));
-  check('termijn tijd NL «Voor een tijd (tot 18:40)»', termijnNaam('tijd', 'nl', eind) === 'Voor een tijd (tot 18:40)');
+  const nu = eind - 65 * 60000;
+  check('termijn tijd UA exact «На час (до 18:40)»', termijnNaam('tijd', 'uk', eind, nu) === 'На час (до 18:40)', termijnNaam('tijd', 'uk', eind, nu));
+  check('termijn tijd NL «Voor een tijd (tot 18:40)»', termijnNaam('tijd', 'nl', eind, nu) === 'Voor een tijd (tot 18:40)');
+  check('termijn tijd met andere dag noemt de datum', /\d{2}\.\d{2}\.\d{4}/.test(termijnNaam('tijd', 'uk', eind + 365 * 86400_000, nu)));
   check('termijn tot-technisch-einde UA exact', termijnNaam('tot-technisch-einde', 'uk') === 'До завершення технічного сеансу');
   check('termijn tot-site-uitloggen UA exact', termijnNaam('tot-site-uitloggen', 'uk') === 'До виходу з облікового запису на сайті');
   check('NL-namen aanwezig', termijnNaam('tot-technisch-einde', 'nl').startsWith('Tot het einde') && termijnNaam('tot-site-uitloggen', 'nl').includes('site'));
-  check('uitleg tijd noemt eindtijd en «вхід на сайт лишається»', termijnUitleg('tijd', 'uk', eind).includes('18:40') && termijnUitleg('tijd', 'uk', eind).includes('вхід на сайт лишається'));
+  check('uitleg tijd noemt eindtijd en «вхід на сайт лишається»', termijnUitleg('tijd', 'uk', eind, nu).includes('18:40') && termijnUitleg('tijd', 'uk', eind, nu).includes('вхід на сайт лишається'));
   check('uitleg tot-site-uitloggen: pauze ≠ einde', termijnUitleg('tot-site-uitloggen', 'uk').includes('на паузу'));
   check('uurMinuut 24-uurs', uurMinuut(new Date(2026, 0, 1, 7, 5).getTime(), 'nl') === '07:05');
-  const nu = eind - 65 * 60000;
   check('restTekst «ще 1 год 5 хв»', restTekst(eind, nu, 'uk') === 'ще 1 год 5 хв', String(restTekst(eind, nu, 'uk')));
   check('restTekst NL «nog 1 u 5 min»', restTekst(eind, nu, 'nl') === 'nog 1 u 5 min');
   check('restTekst zonder eind → null', restTekst(null, nu, 'uk') === null);

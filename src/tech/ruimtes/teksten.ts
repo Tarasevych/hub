@@ -19,16 +19,16 @@ export function eindMoment(ms: number, taal: Taal, nu = Date.now()): string {
 }
 
 /** Exacte namen van de drie termijnen. «tijd» met eindtijd → «На час (до HH:MM)», of met datum als het einde niet vandaag is. */
-export function termijnNaam(modus: TermijnModus, taal: Taal, eindTijd?: number | null): string {
-  if (modus === 'tijd') return eindTijd ? (taal === 'uk' ? `На час (до ${eindMoment(eindTijd, taal)})` : `Voor een tijd (tot ${eindMoment(eindTijd, taal)})`) : (taal === 'uk' ? 'На час' : 'Voor een tijd');
+export function termijnNaam(modus: TermijnModus, taal: Taal, eindTijd?: number | null, nu = Date.now()): string {
+  if (modus === 'tijd') return eindTijd ? (taal === 'uk' ? `На час (до ${eindMoment(eindTijd, taal, nu)})` : `Voor een tijd (tot ${eindMoment(eindTijd, taal, nu)})`) : (taal === 'uk' ? 'На час' : 'Voor een tijd');
   if (modus === 'tot-technisch-einde') return taal === 'uk' ? 'До завершення технічного сеансу' : 'Tot het einde van de technische sessie';
   return taal === 'uk' ? 'До виходу з облікового запису на сайті' : 'Tot afmelden van het account op de site';
 }
 /** Eén regel uitleg per termijn (onder de keuze). */
-export function termijnUitleg(modus: TermijnModus, taal: Taal, eindTijd?: number | null): string {
+export function termijnUitleg(modus: TermijnModus, taal: Taal, eindTijd?: number | null, nu = Date.now()): string {
   if (modus === 'tijd') return taal === 'uk'
-    ? `Технічний сеанс завершиться сам${eindTijd ? (eindMoment(eindTijd, taal) === uurMinuut(eindTijd, taal) ? ` о ${uurMinuut(eindTijd, taal)}` : ` ${eindMoment(eindTijd, taal)}`) : ''}. Ваш вхід на сайт лишається.`
-    : `De technische sessie stopt vanzelf${eindTijd ? ` ${eindMoment(eindTijd, taal) === uurMinuut(eindTijd, taal) ? 'om' : 'op'} ${eindMoment(eindTijd, taal)}` : ''}. U blijft aangemeld op de site.`;
+    ? `Технічний сеанс завершиться сам${eindTijd ? (eindMoment(eindTijd, taal, nu) === uurMinuut(eindTijd, taal) ? ` о ${uurMinuut(eindTijd, taal)}` : ` ${eindMoment(eindTijd, taal, nu)}`) : ''}. Ваш вхід на сайт лишається.`
+    : `De technische sessie stopt vanzelf${eindTijd ? ` ${eindMoment(eindTijd, taal, nu) === uurMinuut(eindTijd, taal) ? 'om' : 'op'} ${eindMoment(eindTijd, taal, nu)}` : ''}. U blijft aangemeld op de site.`;
   if (modus === 'tot-technisch-einde') return taal === 'uk'
     ? 'Діє, доки ви не натиснете «Завершити технічний сеанс». Вихід з облікового запису на сайті теж його завершує.'
     : 'Geldt tot u op «Technische sessie beëindigen» klikt. Afmelden op de site beëindigt hem ook.';

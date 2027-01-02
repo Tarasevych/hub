@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "taakId": "EENHEID-004",
+  "datum": "2027-01-02",
+  "taal": "uk",
+  "titel": "EENHEID-004 · Єдина панель «Доступ агента» з вибором режиму доступу за часом, вибір режиму під час підключення агента та усунення вад В1–В3 (кнопка затирала правила, активність рахувалася лише для технічних викликів, суперечливе вікно «Змінити термін»)",
+  "opdracht": "Поверх живої версії 20270101-172500 (c174d2becb0c01fae359c98c8f7c4da9fd7ad7e1, завершальна службова фіксація c8dfdef954f25ab63578aa52db37e3cbb028abeb) зібрати всі налаштування доступу агента в одну панель на сторінці агента (#agent/<slug>/toegang), дати власникові самому обирати режим доступу за часом (у панелі та під час підключення агента) без мовчазних типових значень, узгодити одним збереженням з одним підтвердженням ключем доступу всі таймери, що вимикають технічний доступ (делегування ШІ, окремий строк агента, за бажанням строк технічного сеансу), показувати таймер підписаної політики з кнопкою «Підписати на місці», в інших місцях залишити лише підсумок і посилання, та усунути підтверджені вади В1 (POST /api/owner/connector-v2/activeer-tech затирав збережені правила типовими 60 хв), В2 (активність для правила бездіяльності рахувалася лише для технічних викликів) і В3 (суперечливе вікно «Змінити термін» технічного сеансу) без змін у deploy/, package.json, package-lock.json, .github/workflows/ і без міграцій бази даних.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/eenheid-004-20270101-221500",
+    "basisCommit": "c8dfdef954f25ab63578aa52db37e3cbb028abeb",
+    "basisVersie": "20270101-172500",
+    "geinstalleerdeBasis": "c174d2becb0c01fae359c98c8f7c4da9fd7ad7e1",
+    "geinstalleerdeVersie": "20270101-172500",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Звірка живої основи https://hub.tarasevych.com/api/version (20270101-172500 @ c174d2becb0c), робоче дерево EENHEID-004 від c8dfdef95, orch levende-basis, begin і taak-start.",
+      "resultaat": "Підтверджено, що c174d2becb0c — предок c8dfdef95; створено ізольоване робоче дерево T:\\mijn-ruimte\\ontwikkeling\\EENHEID-004 на гілці fix/eenheid-004-20270101-221500, оновлено офлайн-резерв orchestratie/geinstalleerd.json до живої версії; orchestratie/beleid.json не змінювався, бо входить до відбитка правил regels.lock.json."
+    },
+    {
+      "stap": "2) Дослідження чотирьох незалежних таймерів і відтворення вад В1–В3 у коді (backend/connector-v2-routes.ts, backend/ai-delegatie-kern.ts, backend/connector-v2.ts, src/tech/ruimtes/StartVenster.tsx, migrations/0115_tech_ruimtes_v2.sql).",
+      "resultaat": "В1: activeer-tech без regels підставляв STANDAARD_REGELS (60 хв) і ON CONFLICT DO UPDATE перезаписував правила власника. В2: dk.gebruikt викликався лише в технічній гілці v2Roep. В3: підпис «На час (до 22:00)» показував лише годину (рік пізніше — та сама година), «Змінити термін» для сеансу без годинника падав кодом NIET_OP_TIJD з текстом про «Додати час», а обмеження бази CHECK tech_ruimte_sessies_tijd (8 год) робило довші строки на час недосяжними."
+    },
+    {
+      "stap": "3) Чиста модель режимів і таймерів shared/agent-toegang-modus.ts та серверна частина backend/agent-toegang-paneel.ts із маршрутами toegang-overzicht і toegang-modus.",
+      "resultaat": "Чотири режими з явними видимими правилами, зворотне відображення делегування в режим, розрахунок найранішого закінчення й ланки, що блокує; маршрут застосування режиму з обов’язковим підтвердженням ключем доступу, журналом owner.agent.toegang.modus, сповіщенням і сигналом tools/list, через наявні kern.aiZetten, новий kern.termijnOpenMaken (зміна строку сеансу в тому самому рядку) і bewaarAgentInstellingen; обраний режим зберігається в app.records (agent_toegang_modus_v1) без міграції."
+    },
+    {
+      "stap": "4) Інтерфейс: AgentToegangPaneel.tsx і ToegangModusKiezer.tsx, якір #agent/<slug>/toegang, блок режиму у вікні підключення (KoppelStappenplan.tsx), спільний помічник toegang-activeren.ts для всіх кнопок увімкнення делегування, підсумок і посилання в ToegangPagina/AiToegangKaart, «15. Налаштування», «6. Дозволи» та admin.tarasevych.com/ai.",
+      "resultaat": "Одна панель із головним рядком стану, картками режимів, додатковими правилами, пропозиціями змінити строк технічного сеансу й зняти окремий строк агента, попередженням про таймер політики з кнопкою підпису на місці, однією кнопкою збереження та підсумками п’яти таймерів; зняті всі власні елементи зміни строку з інших сторінок."
+    },
+    {
+      "stap": "5) Перевірки на прихованій PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY, статичні сторожі, перевірка типів, складання, знімки екрана на локальному стенді.",
+      "resultaat": "Дивіться розділ controles."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Не змінювати CHECK tech_ruimte_sessies_tijd (міграція 0115) і не додавати міграцій; строки технічного сеансу на час понад 8 год показуються недоступними з поясненням, а для довшого доступу пропонується «До виходу з облікового запису на сайті».",
+      "reden": "Правило випуску дозволяє лише адитивні міграції без DROP; обмеження бази — це чинна межа схеми, тож чесніше показати її, ніж пропонувати строк, який падає (раніше ще й після завершення поточного сеансу)."
+    },
+    {
+      "besluit": "Зберігати вибір режиму в app.records (tbl agent_toegang_modus_v1, id <user>:<agent>, owner_id обчислюється з data.userId).",
+      "reden": "Обходиться без міграції, ізоляція за власником забезпечується наявним стовпцем owner_id, запис робить лише маршрут із підтвердженням ключем доступу."
+    },
+    {
+      "besluit": "activeer-tech без явних правил спершу бере наявний рядок делегування (навіть знятий), далі обраний режим; якщо сайт надсилає modusVereist і вибору немає — 409 TOEGANG_MODUS_KIEZEN ще до будь-якої зміни.",
+      "reden": "Кнопка більше ніколи не повертає мовчазні 60 хв; старі клієнти й інші виклики без modusVereist зберігають попередню поведінку, а всі кнопки сайту переведено на modusVereist."
+    },
+    {
+      "besluit": "Активністю для правила бездіяльності вважається будь-який виклик агента через з’єднувач (tools/call, resources/read, prompts/get); запис не частіше разу на хвилину.",
+      "reden": "Рішення власника; прострочене делегування знімається ще до цього місця (levendeRuimte → beoordeelEnRuim), тож активність не може оживити вже зняте."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/agent-toegang-modus.ts, backend/agent-toegang-paneel.ts, src/agenten/centraal/AgentToegangPaneel.tsx, src/agenten/centraal/ToegangModusKiezer.tsx, src/agenten/centraal/agent-toegang-paneel.css, src/agenten/toegang-activeren.ts",
+      "omschrijving": "Модель режимів і таймерів, серверний огляд і застосування режиму, єдина панель доступу агента, картки режимів і спільний помічник кнопок увімкнення делегування."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/connector-v2-routes.ts, backend/connector-v2.ts, backend/tech-ruimtes-kern.ts, backend/tech-ruimtes.ts, backend/mcp-connector-routes.ts, shared/ai-delegatie.ts, shared/ruimte-toegang.ts, shared/stap-op-acties.ts, shared/stap-op-beschrijving.ts, shared/beheer-journaal.ts",
+      "omschrijving": "В1 у activeer-tech (зі збереженням правил через усі ідентифікатори надання та без передачі verbindingId), маршрути toegang-overzicht і toegang-modus, В2 в обробнику повідомлень з’єднувача, В3 на сервері (заміна строку в тому самому рядку, маршрут ruimtes/termijn, зрозумілий код DUUR_BOVEN_SESSIEGRENS), збереження режиму з вікна згоди, описи вікна підтвердження та назви дій журналу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/centraal/AgentDetailCentraal.tsx, src/agenten/centraal/AgentenCentraalSysteem.tsx, src/connector-v2/ConnectorsTab.tsx, src/connector-v2/KoppelStappenplan.tsx, src/agenten/AgentPagina.tsx, src/agenten/AgentenPagina.tsx, src/agenten/agenten-hash.ts, src/extensie/BrowserEnAgenten.tsx, src/tech/ruimtes/AiToegangKaart.tsx, src/tech/ruimtes/ToegangPagina.tsx, src/tech/ruimtes/StartVenster.tsx, src/tech/ruimtes/teksten.ts, src/tech/ruimtes-api.ts, src/tech/ruimtes/ruimtes-opslag.ts, src/BeheerAiBeleidWeergave.tsx, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Панель першою в «3. Стан» і у класичній картці агента, витягнута функція agentUitPlek і якір #agent/<slug>/toegang, перенесення блоку налаштування строку туди замість окремого вікна делегування, блок режиму у вікні підключення, підсумок і посилання замість власних кнопок строку, виправлене вікно «Змінити термін» (В3), заповнення й оновлення каталогу пошуку."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-004-een-toegangspaneel.test.ts, tests/eenheid/tech-ruimtes-ui.test.ts, tests/eenheid/mcp-toegang-diagnose-20261101.test.ts, tests/e2e/tech-ruimtes-ui.e2e.ts, orchestratie/taken/EENHEID-004.json, orchestratie/bijdragen/EENHEID-004/20270102-033243-antigravity.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/geinstalleerd.json",
+      "omschrijving": "Цільовий набір перевірок, узгоджені перевірки вікон та маршрутів і записи координації."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs eenheid-004-een-toegangspaneel.test.ts (ізольована PostgreSQL 18.6, FORCE ROW LEVEL SECURITY)",
+      "resultaat": "50/50 перевірок: В1 (правила «ніколи» не змінюються повторним activeer-tech, зокрема без передачі verbindingId; 409 TOEGANG_MODUS_KIEZEN до будь-якої зміни), В2 (приватний tools/call і resources/read оновлюють laatst_gebruikt_op, через 61 хв лише з приватними викликами правило 60 хв не знімає), «Без обмежень» (48 год без викликів — доступ є, після виходу — за правилом «вихід»), маршрут toegang-modus (STEP_UP_REQUIRED без ключа, журнал, узгоджений стан таймерів), найраніше закінчення для кожного таймера, В3 (дата в підписі, «Додати час» лише для сеансу на час, заміна строку в тому самому рядку, DUUR_BOVEN_SESSIEGRENS), статична перевірка відсутності власних елементів зміни строку в інших місцях і переходу #agent/<slug>/toegang."
+    },
+    {
+      "opdracht": "Повна регресійна серія та браузерні перевірки Chrome на ізольованій PostgreSQL 18.6 (18 наборів поверх цільового)",
+      "resultaat": "16 із 16 базових наборів без відхилень (606/606 перевірок: tech-ruimtes-ui 38/38, eenheid-001 20/20, eenheid-002 34/34, eenheid-003 26/26, ai-delegatie 52/52, connector-v2 50/50, connector-levende-rechten 42/42, agenten-001 44/44, agent-verbinden 94/94, ai-beleid 41/41, stap-op-omschrijving 20/20, uitrol-recent-v3 24/24, meldingen-ecosysteem-kern 19/19, meldingen-ecosysteem-ui 10/10, orch-kern 78/78, orch-levende-basis 14/14); ai-kluis-een-plek-20261101: 32/33 (браузерні сценарії Chrome Deel 1.1e, 1.2a–c, 1.3, 1.4, 2.1–2.7 усі OK з 0 помилок консолі; єдине відхилення — перевірка POSIX-прав 0700 у Windows NTFS); mcp-toegang-diagnose-20261101: 34/44 (Scenario 12a, 12c, 12d, 12e — 238/238 інструментів у Chrome, 12f — 0 помилок сторінки усі OK; 10 давніх перевірок каталогу порівнюють лічильники 166/107/273/170 до EENHEID-001 проти фактичних 170/111/281/168 без регресії відносно базової гілки)."
+    },
+    {
+      "opdracht": "Статичні аудити, перевірка типів, виробнича збірка та знімки екрана панелі (360/390/1440 px, uk/nl, світла й темна теми)",
+      "resultaat": "Усі 9 статичних перевірок пройдені (zoek-ui-catalogus 3452 елементи, meldingen-register-controle 765 кодів / 971 напис / 0 overig, stap-op-register-controle 146, vlaggen-bestuur-controle 98, plaatsing-controle 3/215, l002-audit, kleur-contrast-controle 5402 пар, klant-servergrens-controle, vaardigheden/valideer 15/281); 15 знімків екрана переглянуті без горизонтального переповнення; npm run typecheck:server (0 помилок), клієнтський tsc --noEmit (0 помилок у змінених файлах, 135 загалом проти 137 на основі), npm run build завершено чисто."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    ".agents/skills/movnyi-zakon/SKILL.md",
+    ".agents/skills/mijn-ruimte-agent-platform/SKILL.md",
+    ".agents/skills/uitgave-voorbereiden/SKILL.md",
+    ".agents/skills/uiterlijk-van-schermafdruk-herstellen/SKILL.md",
+    "shared/ai-delegatie.ts",
+    "backend/ai-delegatie-kern.ts",
+    "backend/tech-ruimtes-kern.ts",
+    "backend/connector-v2-routes.ts",
+    "backend/connector-v2.ts",
+    "backend/agenten-systeem.ts",
+    "backend/ai-beleid.ts",
+    "shared/ai-beleid/model.ts",
+    "migrations/0115_tech_ruimtes_v2.sql"
+  ],
+  "beperkingen": [
+    "Строк технічного сеансу на час обмежено 8 год чинним обмеженням бази (міграція 0115); довші варіанти показано недоступними з поясненням — для довшого доступу служить «До виходу з облікового запису на сайті».",
+    "Знімки екрана зроблено на локальному стенді з реальними компонентами й стилями та підставною тестовою мережевою відповіддю (без *.tarasevych.com), а не на живому сайті.",
+    "Наскрізну перевірку tests/e2e/tech-ruimtes-ui.e2e.ts (раніше натискала старі кнопки [data-ait-wijzig]) переписано на нову картку з посиланням на панель, але в цьому середовищі вона не запускалася (потрібні Playwright і тестовий центр сертифікації).",
+    "Випуск оприлюднюється лише конвеєром B-031 і не встановлюється на сервер; встановлення — лише власником ключем доступу."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі перевірки виконано на локальній прихованій PostgreSQL 18.6 (127.0.0.1:54329) з одноразовими даними; знімки екрана — на знеособлених тестових даних без реальних адрес, ключів чи листів."
+  }
+}

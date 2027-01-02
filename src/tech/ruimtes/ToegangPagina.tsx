@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { Venster } from '../../platform/vensters';
-import { ruimtesApi, type Ruimte, type RuimtesToegang, type ToegangRegel } from '../ruimtes-api';
+import { ruimtesApi, type RuimtesToegang, type ToegangRegel } from '../ruimtes-api';
 import { AI_TERMIJNEN, RUIMTE_NAAM, TABBLADEN, WOORDEN, tabVanRegel, termijnNaam, uurMinuut, type TabId, type Taal } from './teksten';
 import { useRuimtes } from './ruimtes-opslag';
 import { openTechVenster, techSnelkoppelingenZetten } from '../tech-opslag';

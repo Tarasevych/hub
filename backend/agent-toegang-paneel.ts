@@ -55,7 +55,16 @@ export type ActiveerInstelling =
 export async function instellingVoorAanzetten(userId: string, slug: AgentSlug, vid: string, body: Record<string, unknown>): Promise<ActiveerInstelling> {
   if (body.termijn !== undefined || body.regels !== undefined) return { soort: 'expliciet' };
   const lijst = await dk.alle(userId);
-  const eigen = lijst.find((d) => d.verbindingId === vid) ?? lijst.find((d) => d.verbindingId === `agent:${slug}`) ?? null;
+  const agentTokens = (await sys().query(
+    'SELECT id::text AS id FROM app.mcp_oauth_tokens WHERE user_id = $1 AND agent = $2 ORDER BY created_at DESC LIMIT 20',
+    [userId, slug],
+  ).catch(() => ({ rows: [] as any[] }))).rows.map((r) => String(r.id));
+  const kandidaten = [
+    lijst.find((d) => d.verbindingId === vid),
+    lijst.find((d) => d.verbindingId === `agent:${slug}`),
+    ...agentTokens.map((id) => lijst.find((d) => d.verbindingId === id)),
+  ].filter((d): d is NonNullable<typeof d> => Boolean(d));
+  const eigen = kandidaten.find((d) => d.technisch) ?? kandidaten[0] ?? null;
   const nu = Date.now();
   // Alleen een rij die ooit technisch was (ook ingetrokken) draagt een keuze van de eigenaar; een rij «alleen privé» niet.
   if (eigen && eigen.technisch && !(eigen.termijn === 'tijd' && (eigen.eindOp === null || eigen.eindOp <= nu + 15 * 60_000))) {
