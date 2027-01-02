@@ -439,7 +439,7 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
   --gm-ok: var(--ok);
   --gm-warn: var(--warn);
   --gm-bad: var(--fout);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
 
   --vm-ok: var(--ok);
   --vm-ok-bg: var(--ok-zacht);

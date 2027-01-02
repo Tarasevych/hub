@@ -339,16 +339,9 @@ a.gh-item:hover{background:var(--soft)}
   --gh-mq-code-bg: color-mix(in srgb, var(--bg) 70%, var(--panel) 30%);
   --gh-mq-goot-bg: color-mix(in srgb, var(--bg) 82%, var(--surface) 18%);
   --gh-mq-kop-gloed: var(--panel);
-  --panel: var(--panel);
-  --surface: var(--surface);
   --soft: var(--mq-oppervlak-zacht);
-  --line: var(--line);
-  --text: var(--text);
   --ink: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: rgba(var(--mq-accent-rgb), 0.14);
   color: var(--text);
 }
@@ -384,16 +377,9 @@ a.gh-item:hover{background:var(--soft)}
   --gh-mq-kop-gloed: none;
   --gh-mq-code-bg: var(--panel);
   --gh-mq-goot-bg: var(--surface);
-  --panel: var(--panel);
-  --surface: var(--surface);
   --soft: var(--mq-oppervlak-zacht);
-  --line: var(--line);
-  --text: var(--text);
   --ink: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: var(--mq-oppervlak-hover);
   color: var(--text);
 }

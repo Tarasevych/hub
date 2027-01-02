@@ -2,6 +2,7 @@
 // (app.audit_toevoegen); hier: toevoegen met verzoekgegevens uit de context, lezen (nieuwste eerst, filters,
 // cursor), ketencontrole en verwijderen via de beheerfunctie. Alles via de systeemrol: de app-rol mag alleen
 // toevoegen, niet lezen.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHmac } from 'node:crypto';
 import { getPool } from './pg';
 import { huidigeContext, type VerzoekContext } from './context';
@@ -43,14 +44,16 @@ const ctxSchoon = (v: unknown): AuditContextVelden => {
 };
 type ContextBron = (c: VerzoekContext & { tab: string; actor: string }) => Promise<AuditContextVelden>;
 let contextBron: ContextBron | null = null;
+const inContextBron = new AsyncLocalStorage<boolean>();
 /** De backend levert het actieve technisch profiel van (actor, tabblad); platform kent backend/tech-profiel niet. */
 export function zetAuditContextBron(f: ContextBron | null): void { contextBron = f; }
 async function contextVoor(c: VerzoekContext | undefined, actor: string | null): Promise<AuditContextVelden> {
   if (!c) return {};
   const vast: AuditContextVelden = c.namens ? { namens: c.namens } : {};
-  if (!contextBron || !c.tab || !actor || actor !== c.actor) return vast;
-  // Één opzoeking per verzoek; een fout in de bron mag een auditregel nooit tegenhouden.
-  c.auditCtx ??= contextBron({ ...c, tab: c.tab, actor }).then((x) => ctxSchoon(x) as Record<string, string>, () => ({}));
+  const tab = c.tab;
+  if (!contextBron || !tab || !actor || actor !== c.actor || inContextBron.getStore()) return vast;
+  // Één opzoeking per verzoek; herintreding vanuit contextBron zelf (bv. owner.tech.toegekend / owner.tech.beeindigd) slaat over om geen kringwacht op c.auditCtx te veroorzaken.
+  c.auditCtx ??= inContextBron.run(true, () => contextBron!({ ...c, tab, actor })).then((x) => ctxSchoon(x) as Record<string, string>, () => ({}));
   return { ...ctxSchoon(await c.auditCtx), ...vast };
 }
 

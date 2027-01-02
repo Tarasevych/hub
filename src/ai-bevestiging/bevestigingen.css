@@ -52,16 +52,8 @@
   .chat-approvals:has(.hub-goedkeuring),
   .hub-confirm:has(button[data-ai-geen-actie])
 ) {
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: color-mix(in srgb, var(--surface) 84%, var(--text) 9%);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --focus: var(--accent);
 }
@@ -280,16 +272,8 @@
   .chat-approvals:has(.hub-goedkeuring),
   .hub-confirm:has(button[data-ai-geen-actie])
 ) {
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: var(--mq-oppervlak-hover);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: var(--mq-oppervlak-hover);
   --focus: var(--accent);
 }

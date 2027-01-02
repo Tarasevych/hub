@@ -473,10 +473,7 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
 .canonical-chrome [data-eigen-kleur='ja']>.canonical-service-main-row>.canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
 .canonical-chrome .canonical-local-page-button[data-eigen-kleur='ja'] :is(.menu-lucide-glyph, .lucide){color:var(--a-item,var(--a,var(--accent)))}
 .canonical-chrome .menu-start-tegel[data-eigen-kleur='ja'] .menu-lucide-glyph{color:var(--a,var(--accent))}
-/* Ingeklapt is alleen het icoon zichtbaar: een gekleurde stip bij het icoon maakt het verschil ook dan duidelijk (en bij een
-   monochroom icoon of hoog contrast). Alleen voor de snelbalk en voor zelf gekozen kleuren — niet voor het hele menu. */
-.canonical-chrome:not(.sidebar-expanded) .menu-snelbalk .canonical-menu-icon-slot::after,
-.canonical-chrome:not(.sidebar-expanded) [data-eigen-kleur='ja'] .canonical-menu-icon-slot::after{content:'';position:absolute;right:-2px;bottom:-2px;width:6px;height:6px;border-radius:50%;background:var(--a,var(--accent));box-shadow:0 0 0 2px var(--panel)}
+/* Прибрано декоративну кольорову крапку ::after біля іконок швидкого доступу: вона маскувалася під непрочитане сповіщення, тоді як акцент і без крапки видно на самій іконці. */
 
 /* Bewerker «Швидкий доступ» (SnelleToegangEditor): één rij per knop, alles met gewone knoppen en keuzelijsten (telefoon + toetsenbord). */
 .menu-snel-lijst{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}

@@ -235,7 +235,9 @@ export default function Diagnostiek({ lang, sourceOrigin, tabContext, techniek }
         {([['fout', som.fout], ['let-op', som['let-op']], ['ok', som.ok], ['onbekend', som.onbekend], ['nooit', som.nooit]] as Array<[Stand | 'nooit', number]>).map(([s, n]) => (
           <div key={s} data-stand={s} data-adg-teller={s}><b>{n}</b><span>{tekstUit(lang, STAND_TEKST[s])}</span></div>
         ))}
-        <i className='adg-balk' aria-hidden='true'>{(['ok', 'let-op', 'fout', 'onbekend', 'nooit'] as const).map((s) => (som[s] ? <u key={s} style={{ flex: som[s], background: STAND_KLEUR[s], opacity: s === 'nooit' ? 0.35 : 1 }} /> : null))}</i>
+        {(som.ok + som['let-op'] + som.fout > 0) && (
+          <i className='adg-balk' aria-hidden='true'>{(['ok', 'let-op', 'fout', 'onbekend', 'nooit'] as const).map((s) => (som[s] ? <u key={s} style={{ flex: som[s], background: STAND_KLEUR[s], opacity: s === 'nooit' ? 0.35 : 1 }} /> : null))}</i>
+        )}
       </div>
 
       {aandachtBlok}

@@ -24,8 +24,8 @@
 .aiz .aiz-zoek input{width:100%;min-height:44px;padding:8px 40px 8px 38px;border-radius:12px}
 .aiz .aiz-wis{position:absolute;right:4px;min-height:36px;min-width:36px;padding:0;border:0;background:transparent;border-radius:9px}
 .aiz-sorteer{position:relative;display:flex;align-items:center}
-.aiz-sorteer>svg{position:absolute;left:11px;color:var(--aib-zacht);pointer-events:none}
-.aiz .aiz-sorteer select{min-height:44px;padding-left:34px;border-radius:12px}
+.aiz-sorteer>svg{position:absolute;left:11px;color:var(--aib-zacht);pointer-events:none;z-index:1}
+.canonical-chrome .aiz .aiz-sorteer select:not([multiple]):not([size]){min-height:44px;padding-left:36px;border-radius:12px}
 .aiz-chips{display:flex;flex-wrap:wrap;gap:6px}
 .aiz .aiz-chip{min-height:38px;padding:5px 12px;border-radius:999px;font-weight:600;font-size:.9rem}
 .aiz .aiz-chip b{display:inline-grid;place-items:center;min-width:22px;padding:0 6px;border-radius:999px;background:var(--aib-vlak);border:1px solid var(--aib-rand);font-size:.78rem}

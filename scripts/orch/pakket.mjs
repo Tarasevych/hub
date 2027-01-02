@@ -338,7 +338,86 @@ export function toetsLevendeBasisVoorPakket(basis, { url, verplicht = true } = {
 }
 
 const GENERIEKE_AUTEUR = /^(власник|eigenaar|owner|admin|administrator|адміністратор|user|користувач|gebruiker|автор|auteur|author|невідомо|onbekend|unknown)$/i;
-const ALLEEN_FAMILIE = /^(claude|grok|gpt|gemini|cursor|copilot|llama|mistral|ai|llm|onbekend|unknown|невідомо)$/i;
+const ALLEEN_FAMILIE = /^(claude|grok|gpt|gemini|cursor|copilot|autoclaw|openclaw|zhipu|llama|mistral|ai|llm|onbekend|unknown|невідомо)$/i;
+const ROLLEN_MANIFEST = ['ontwikkeling', 'controle', 'testen', 'verpakken', 'auteur'];
+const MANIFEST_STRIKT_VANAF = '20261106-000000';
+const mStr = (x, max = 4000) => (typeof x === 'string' ? x.replace(/\0/g, '').trim().slice(0, max) : '');
+const mLijst = (x) => (Array.isArray(x) ? x.map((y) => mStr(y, 1000)).filter(Boolean).slice(0, 60) : []);
+
+/** Перевіряє UITROL-MANIFEST.json за тими самими правилами, що й shared/uitrol-manifest.ts (valideerManifest), до збирання та під час pakket-controleer. */
+export function controleerUitrolManifestVorm(ruw, versie) {
+  const z = [];
+  let j = ruw;
+  if (typeof ruw === 'string') {
+    try { j = JSON.parse(ruw); } catch {
+      return [fout('MANIFEST_ONGELDIG', 'UITROL-MANIFEST.json не є дійсним JSON', 'UITROL-MANIFEST.json is geen geldige JSON')];
+    }
+  }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) {
+    return [fout('MANIFEST_ONGELDIG', 'UITROL-MANIFEST.json має бути JSON-об’єктом', 'UITROL-MANIFEST.json moet een JSON-object zijn')];
+  }
+  const mf = (veld, uk, nl) => z.push(fout('MANIFEST_ONGELDIG', `UITROL-MANIFEST.${veld}: ${uk}`, `UITROL-MANIFEST.${veld}: ${nl}`));
+  if (j.schema !== 1) mf('schema', 'має бути 1', 'moet 1 zijn');
+  if (mStr(j.versie) !== versie) mf('versie', `має дорівнювати ${versie || '—'}`, `moet gelijk zijn aan ${versie || '—'}`);
+  const strikt = VERSIE.test(versie) && versie >= MANIFEST_STRIKT_VANAF;
+  const aangemaakt = mStr(j.aangemaakt, 40);
+  if (!aangemaakt || Number.isNaN(Date.parse(aangemaakt))) mf('aangemaakt', 'очікується дата ISO 8601', 'ISO 8601-datum verwacht');
+  const herkomst = mStr(j.herkomst, 500);
+  if (herkomst.length < 5) mf('herkomst', 'мінімум 5 символів (репозиторій/гілка/база)', 'minstens 5 tekens (repo/branch/basis)');
+  const mAuteur = mStr(j.auteur, 200);
+  if (mAuteur.length < 3) mf('auteur', 'ім’я автора випуску (мінімум 3 символи)', 'naam van de auteur (minstens 3 tekens)');
+  else if (strikt && GENERIEKE_AUTEUR.test(mAuteur)) mf('auteur', 'загальний псевдонім заборонено — вкажіть справжнє ім’я або адресу облікового запису', 'alias verboden — geef een echte naam of e-mailadres');
+  if (typeof j.zonderAi !== 'boolean') mf('zonderAi', 'вкажіть булеве значення true або false', 'geef boolean true of false op');
+  const ruweD = Array.isArray(j.deelnemers) ? j.deelnemers.slice(0, 30) : [];
+  if (!Array.isArray(j.deelnemers) || !ruweD.length) mf('deelnemers', 'потрібен непорожній список учасників', 'niet-lege lijst deelnemers vereist');
+  let aiAantal = 0;
+  let mensMetOntw = false;
+  ruweD.forEach((d, i) => {
+    const p = `deelnemers[${i}]`;
+    const soort = d?.soort === 'ai' ? 'ai' : d?.soort === 'mens' ? 'mens' : null;
+    if (!soort) mf(`${p}.soort`, 'має бути «ai» або «mens»', 'moet «ai» of «mens» zijn');
+    const naam = mStr(d?.naam, 80);
+    if (!naam) mf(`${p}.naam`, 'відсутнє ім’я учасника', 'naam ontbreekt');
+    else if (strikt && soort === 'mens' && GENERIEKE_AUTEUR.test(naam)) mf(`${p}.naam`, `псевдонім «${naam}» заборонено`, `alias «${naam}» is verboden`);
+    const rollen = (Array.isArray(d?.rollen) ? d.rollen : []).filter((r) => ROLLEN_MANIFEST.includes(r));
+    if (!rollen.length) mf(`${p}.rollen`, `потрібна хоча б одна роль із ${ROLLEN_MANIFEST.join(', ')}`, `minstens één rol uit ${ROLLEN_MANIFEST.join(', ')} vereist`);
+    if (soort === 'mens' && rollen.includes('ontwikkeling')) mensMetOntw = true;
+    if (soort === 'ai') {
+      aiAantal += 1;
+      const plat = mStr(d?.platform, 80);
+      const tl = mStr(d?.tool, 80);
+      if (!plat || (strikt && /^(onbekend|unknown|невідомо)$/i.test(plat))) mf(`${p}.platform`, 'вкажіть платформу агента', 'geef het platform van de agent');
+      if (!tl || (strikt && /^(onbekend|unknown|невідомо)$/i.test(tl))) mf(`${p}.tool`, 'вкажіть інструмент агента', 'geef de tool van de agent');
+      const md = d?.model ?? {};
+      const mid = mStr(md.id, 120) || null;
+      if (strikt) {
+        if (md.bron !== 'omgeving' && md.bron !== 'auteur') mf(`${p}.model.bron`, 'вкажіть «omgeving» або «auteur»', 'geef «omgeving» of «auteur»');
+        if (!mid || ALLEEN_FAMILIE.test(mid)) mf(`${p}.model.id`, 'вкажіть конкретну модель ШІ', 'geef een concrete model-id');
+      }
+    }
+  });
+  if (j.zonderAi === true && aiAantal > 0) mf('zonderAi', 'zonderAi=true, але є ШІ-агенти', 'zonderAi=true, maar AI-agenten aanwezig');
+  if (j.zonderAi === false && aiAantal === 0 && ruweD.length > 0) mf('zonderAi', 'немає жодного ШІ-агента — вкажіть deelnemer або "zonderAi": true', 'geen AI-agent — voeg AI-deelnemer toe of zet "zonderAi": true');
+  if (j.zonderAi === true && !mensMetOntw) mf('deelnemers', 'для випуску без ШІ потрібна людина з роллю «ontwikkeling»', 'mens met rol «ontwikkeling» vereist bij zonderAi=true');
+  const beschrijving = {};
+  for (const t of ['uk', 'nl']) {
+    const b = j.beschrijving?.[t];
+    const be = {
+      titel: mStr(b?.titel, 200),
+      samenvatting: mStr(b?.samenvatting, 4000),
+      wijzigingen: mLijst(b?.wijzigingen),
+      fixes: mLijst(b?.fixes),
+      beperkingen: mLijst(b?.beperkingen),
+    };
+    if (be.titel.length < 3) mf(`beschrijving.${t}.titel`, `заголовок випуску (${t}) має бути ≥ 3 символи`, `titel (${t}) moet minstens 3 tekens zijn`);
+    if (be.samenvatting.length < 20) mf(`beschrijving.${t}.samenvatting`, `підсумок (${t}) має бути ≥ 20 символів`, `samenvatting (${t}) moet minstens 20 tekens zijn`);
+    if (t === 'uk' && be.samenvatting && !/[\u0400-\u04FF]/.test(be.samenvatting)) mf('beschrijving.uk.samenvatting', 'український підсумок має містити кирилицю', 'Oekraïense samenvatting moet Cyrillisch bevatten');
+    beschrijving[t] = be;
+  }
+  const lenKey = (t) => [beschrijving[t].wijzigingen.length, beschrijving[t].fixes.length, beschrijving[t].beperkingen.length].join('/');
+  if (lenKey('uk') !== lenKey('nl')) mf('beschrijving', `переліки uk і nl мають збігатися за кількістю пунктів (${lenKey('uk')} vs ${lenKey('nl')})`, `lijsten uk en nl moeten even lang zijn (${lenKey('uk')} vs ${lenKey('nl')})`);
+  return z;
+}
 // TRACE-001: dezelfde takvorm als de site en de rootcontrole; integratie is geen taak-tak.
 const ONTWIKKEL_TAK = /^(functie|herstel|controle|feature|fix|audit|release)\/[a-z0-9]+(?:-[a-z0-9]+)*-\d{8}-\d{6}$/;
 
@@ -555,16 +634,27 @@ export function maakOverdrachtPakket(o) {
     z.push(...vw.zaken);
     let manifestBron = o.manifestPad ? resolve(o.manifestPad) : null;
     if (manifestBron) {
+      let m;
       try {
-        const m = JSON.parse(readFileSync(manifestBron, 'utf8'));
-        m.versie = versie;
-        if (typeof m.aangemaakt !== 'string' || !m.aangemaakt.trim() || Number.isNaN(Date.parse(m.aangemaakt))) {
-          m.aangemaakt = typeof nu === 'string' && !Number.isNaN(Date.parse(nu)) ? nu : new Date().toISOString();
-        }
-        if (typeof m.herkomst !== 'string' || m.herkomst.trim().length < 5) {
-          m.herkomst = `git: ${tak}@${head} (basis ${basis.versie} @ ${basis.commit.slice(0, 12)})`;
-        }
-        if (bijdragen.length) {
+        m = JSON.parse(readFileSync(manifestBron, 'utf8'));
+      } catch {
+        return { zaken: [fout('MANIFEST_ONGELDIG', 'UITROL-MANIFEST.json не є дійсним JSON', 'UITROL-MANIFEST.json is geen geldige JSON')] };
+      }
+      if (!m || typeof m !== 'object' || Array.isArray(m)) {
+        return { zaken: [fout('MANIFEST_ONGELDIG', 'UITROL-MANIFEST.json має бути JSON-об’єктом', 'UITROL-MANIFEST.json moet een JSON-object zijn')] };
+      }
+      m.schema ??= 1;
+      m.versie = versie;
+      if (typeof m.aangemaakt !== 'string' || !m.aangemaakt.trim() || Number.isNaN(Date.parse(m.aangemaakt))) {
+        m.aangemaakt = typeof nu === 'string' && !Number.isNaN(Date.parse(nu)) ? nu : new Date().toISOString();
+      }
+      if (typeof m.herkomst !== 'string' || m.herkomst.trim().length < 5) {
+        m.herkomst = `git: ${tak}@${head} (basis ${basis.versie} @ ${basis.commit.slice(0, 12)})`;
+      }
+      if (typeof m.auteur !== 'string' || !m.auteur.trim()) m.auteur = auteur;
+      if (typeof m.zonderAi !== 'boolean') m.zonderAi = false;
+      if (bijdragen.length) {
+        try {
           const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
           for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
           if (!Array.isArray(m.bijdragen)) {
@@ -584,9 +674,13 @@ export function maakOverdrachtPakket(o) {
             while (l.length && !past(l)) l = l.slice(0, -1);
             if (l.length) m.verwijzingen = l;
           }
-        }
-        manifestBron = join(werk, 'UITROL-MANIFEST.json'); writeFileSync(manifestBron, `${JSON.stringify(m, null, 2)}\n`);
-      } catch { z.push(waarsch('BIJDRAGEN_MANIFEST', 'облік авторства не вдалося додати до UITROL-MANIFEST.json — маніфест лишився як був', 'auteurschap niet aan het manifest toegevoegd')); }
+        } catch { z.push(waarsch('BIJDRAGEN_MANIFEST', 'облік авторства не вдалося додати до UITROL-MANIFEST.json — маніфест лишився як був', 'auteurschap niet aan het manifest toegevoegd')); }
+      }
+      const vormFouten = controleerUitrolManifestVorm(m, versie);
+      if (vormFouten.length) return { zaken: [...z, ...vormFouten] };
+      manifestBron = join(werk, 'UITROL-MANIFEST.json'); writeFileSync(manifestBron, `${JSON.stringify(m, null, 2)}\n`);
+    } else if (VERSIE.test(versie) && versie >= '20261101-000000') {
+      return { zaken: [...z, fout('MANIFEST_ONTBREEKT', 'встановіть --manifest <шлях до UITROL-MANIFEST.json> (обов’язково для версії ≥ 20261101-000000)', 'MANIFEST ontbreekt (verplicht voor versie >= 20261101-000000)')] };
     }
     if (manifestBron) env.MANIFEST = manifestBron;
     if (o.testresultatenPad) env.TESTRESULTATEN_BESTAND = resolve(o.testresultatenPad);
@@ -925,6 +1019,9 @@ export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd
     if (od.pakket?.bronCommit && bc !== od.pakket.bronCommit) z.push(fout('BRON_COMMIT_VERSCHILT', `BRON-COMMIT в архіві (${bc.slice(0, 12)}) ≠ ORCH-OVERDRACHT (${od.pakket.bronCommit.slice(0, 12)})`, `BRON-COMMIT in archief ≠ ORCH-OVERDRACHT`));
     const ag = (lees('AGENT') ?? '').trim();
     if (ag !== od.agent) z.push(fout('AGENT_VERSCHILT', `AGENT в архіві (${ag || '—'}) ≠ ${od.agent}`, `AGENT in archief (${ag || '—'}) ≠ ${od.agent}`));
+    const mRuw = lees('UITROL-MANIFEST.json');
+    if (mRuw !== null) z.push(...controleerUitrolManifestVorm(mRuw, g.versie));
+    else if (g.versie >= '20261101-000000') z.push(fout('MANIFEST_ONTBREEKT', 'в архіві немає UITROL-MANIFEST.json (обов’язково для версії ≥ 20261101-000000)', 'UITROL-MANIFEST.json ontbreekt in het archief'));
     const basis = leesBasisBestand(lees('UITROL-BASIS'));
     z.push(...controleerBasis(basis, geinstalleerd ?? null, g.versie));
     // UITROL-BASIS = встановлена база; в ORCH-OVERDRACHT це installatie (пакети до цього поля: basisVersie/basisCommit).

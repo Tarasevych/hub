@@ -133,10 +133,11 @@ export async function main(): Promise<number> {
   const css = readFileSync('src/menu-v2.css', 'utf8'), chrome = readFileSync('src/CanoniekOmlijsting.tsx', 'utf8');
   check('CanonicalChrome markeert een zelf gekozen kleur (data-eigen-kleur) en gebruikt de kleur van de RIJ, niet alleen die van de dienst',
     /data-eigen-kleur=\{eigenKleur\(/.test(chrome) && /data-accent=\{r\?\.accent\|\|DIENST_ACCENT\[item\.id/.test(chrome));
-  check('CSS: snelle toegang en zelf gekozen kleuren zijn altijd te zien (niet alleen bij aanwijzen) en ook ingeklapt',
+  check('CSS: snelle toegang en zelf gekozen kleuren zijn altijd te zien (ook ingeklapt) zonder misleidende decoratieve stip',
     /\.menu-snelbalk \.canonical-service-button \.menu-lucide-glyph\{color:var\(--a/.test(css)
     && /\[data-eigen-kleur='ja'\]>\.canonical-service-main-row>\.canonical-service-button \.menu-lucide-glyph\{color:var\(--a/.test(css)
-    && /:not\(\.sidebar-expanded\) \.menu-snelbalk \.canonical-menu-icon-slot::after/.test(css));
+    && !/\.menu-snelbalk \.canonical-menu-icon-slot::after/.test(css)
+    && !/\[data-eigen-kleur='ja'\] \.canonical-menu-icon-slot::after/.test(css));
   check('CSS: de kleurregels staan buiten [data-icoon-stijl], dus ze gelden in «klassiek» én «kleur»',
     !/data-icoon-stijl[^\n]*menu-snelbalk/.test(css) && !/data-icoon-stijl[^\n]*data-eigen-kleur/.test(css));
 

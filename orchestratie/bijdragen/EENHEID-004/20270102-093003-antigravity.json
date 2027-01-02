@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "EENHEID-004/20270102-093003-antigravity",
+  "taakId": "EENHEID-004",
+  "tijd": "2027-01-02T09:30:03.219Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity Desktop (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунено взаємне блокування повторного входження в server/platform/audit.ts (AsyncLocalStorage), додано обов’язкову перевірку маніфесту в scripts/orch/pakket.mjs (MANIFEST_ONTBREEKT), розподілено 5 інструментів у shared/ai-beleid/catalogus.ts та виправлено 8 візуальних, контрастних, темових і прокруткових вад інтерфейсу зі знімків власника."
+  },
+  "waarom": {
+    "uk": "Попередній випуск 20270102-053251 було відхилено передперевіркою сервера через відсутність manifest.json; під час перевірок також виявлено взаємне блокування contextVoor під час активації технічного доступу й підтверджено візуальні вади зі знімків власника."
+  },
+  "bouwtVoortOp": [
+    "EENHEID-004/20270102-033243-antigravity"
+  ],
+  "tak": "fix/eenheid-004-20270101-221500",
+  "pr": null,
+  "commits": [
+    "f236b4a8b79a6f9996c2df0957de3acd6cf95975",
+    "337fc04000f2fb02ffec0fc1462d67972191f64d",
+    "b6c27e82015a5a8bf3f1283994ff364f13b84c5d"
+  ]
+}

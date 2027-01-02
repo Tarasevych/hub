@@ -263,6 +263,26 @@ export const TOOL_CAPABILITY: Readonly<Record<string, string>> = {
   klimop_dubbel_schrijven: 'deploy.status', klimop_dubbel_logboek: 'deploy.status',
   klimop_quorum_attest: 'deploy.status', klimop_quorum_logboek: 'deploy.status',
   admin_list_access: 'server.read', dashboard_usage: 'server.read', server_status: 'server.read', server_releases: 'server.read',
+  // EENHEID-004: групування решти публічних інструментів конектора, щоб на екрані /ai не висів перелік сирих назв.
+  afstemming_lezen: 'server.read',
+  agenten_mogelijkheden_lezen: 'site.read', agenten_samenwerking_lezen: 'site.read',
+  agenten_automatisering_beheren: 'board.write', agenten_samenwerking_starten: 'board.write',
+  calendar_check_beschikbaarheid: 'calendar.read',
+  cloud_eigen_lezen: 'drive.read', cloud_eigen_bestand_beheren: 'drive.write', cloud_eigen_map_beheren: 'drive.write',
+  crm_lezen: 'site.read', crm_schrijven: 'board.write',
+  foto_bibliotheek_zoeken: 'photos.read', foto_album_beheren: 'drive.write', foto_item_bijwerken: 'drive.write',
+  geheugen_lezen: 'site.read', geheugen_schrijven: 'board.write',
+  github_issue_detail: 'github.read', github_pull_detail: 'github.read', github_release_notes_context: 'github.read',
+  github_prepare_release: 'github.write', github_review_pull: 'github.write',
+  huis_gebeurtenissen_lezen: 'site.read', huis_overzicht_lezen: 'site.read', huis_woningen_lezen: 'site.read',
+  kennis_mijn_ruimte_zoeken: 'site.read', kennis_mijn_ruimte_opslaan: 'board.write',
+  koppelingen_lezen: 'site.read', koppelingen_beheren: 'apps.deploy',
+  mail_thread_overzicht: 'mail.read',
+  meldingen_overzicht_lezen: 'site.read',
+  notities_lezen: 'board.read', notities_schrijven: 'board.write',
+  taken_lezen: 'board.read', taken_schrijven: 'board.write', taken_overdragen: 'board.write',
+  tg_centrum_lezen: 'site.read', tg_centrum_post: 'board.write', tg_centrum_sync: 'board.write',
+  zoek_globaal: 'site.read',
 };
 
 export function stripToolPrefix(tool: string): string {

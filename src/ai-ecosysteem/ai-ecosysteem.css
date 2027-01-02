@@ -244,14 +244,7 @@
   background: var(--soft, #f8fafc);
 }
 :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
-
-  --panel: var(--panel);
-  --surface: var(--surface);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   color: var(--text);
 }
 p.aiw-nog-niet.aie-mq-laden {
@@ -506,14 +499,7 @@ p.aiw-nog-niet.aie-mq-laden {
   max-width: 58ch;
 }
 :is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
-  --panel: var(--panel);
-  --surface: var(--surface);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
 }
 .aie-container .aie-kop.aie-mq-held-kop {
   padding: 10px 16px;

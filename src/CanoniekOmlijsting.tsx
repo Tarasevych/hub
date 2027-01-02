@@ -344,8 +344,50 @@ export default function CanonicalChrome({lang,theme,current,items,tabs,activeTab
  useEffect(()=>{if(techStatus.geladen&&techNuActief)wisTechZijbalkCooldown();const r=effectieveMenuRuimte;zijbalkRuimte(r);weergaveRuimte(r);werkstaatRuimte(r)},[effectieveMenuRuimte,techStatus.geladen,techNuActief]);
  const werkstaatContinuiteitAan=useVlag(WERKSTAAT_VLAG,true),werkstaatDeel=useWerkstaatDeel();
  useEffect(()=>{if(!werkstaatContinuiteitAan||signedOut)return;const srv=werkstaatDeel.submenus;if(!srv||!Object.keys(srv).length)return;setSubmenuPreferences(vorige=>{let veranderd=false;const volgende:SubmenuPreferences={...vorige};for(const id of parentIds){const entry=srv[id];if(entry&&typeof entry.open==='boolean'&&volgende[id]!==entry.open){volgende[id]=entry.open;veranderd=true}}if(veranderd)writeSubmenuPreferences(volgende);return veranderd?volgende:vorige})},[werkstaatContinuiteitAan,signedOut,werkstaatDeel.submenus]);
+ const eersteMontageRef=useRef(true);
  const hersteldPlekRef=useRef('');
- useEffect(()=>{if(!werkstaatContinuiteitAan||signedOut||typeof window==='undefined')return;const padNu=`${location.pathname}${location.search}`;const sleutel=`${current}|${padNu}`;if(hersteldPlekRef.current!==sleutel){hersteldPlekRef.current=sleutel;const lp=werkstaatDeel.laatstePlek;if(lp&&lp.dienst===current&&lp.pad===padNu&&lp.scrollY>24&&!location.hash){const ws=workspaceRef.current;const huidigY=Math.max(ws?.scrollTop||0,window.scrollY||0);if(huidigY<=8){window.requestAnimationFrame(()=>{if(ws&&ws.scrollHeight>ws.clientHeight+16)ws.scrollTo({top:lp.scrollY,behavior:'auto'});else window.scrollTo({top:lp.scrollY,behavior:'auto'})})}}}let timer:number|undefined;const noteer=()=>{window.clearTimeout(timer);timer=window.setTimeout(()=>{const ws=workspaceRef.current;const scrollY=Math.max(ws?.scrollTop||0,window.scrollY||0);zetWerkstaatLaatstePlek({dienst:current,pad:`${location.pathname}${location.search}`,scrollY,anker:location.hash||undefined})},900)};noteer();const wsEl=workspaceRef.current;wsEl?.addEventListener('scroll',noteer,{passive:true});window.addEventListener('scroll',noteer,{passive:true});return()=>{window.clearTimeout(timer);wsEl?.removeEventListener('scroll',noteer);window.removeEventListener('scroll',noteer)}},[werkstaatContinuiteitAan,signedOut,current,activeTab]);
+ useEffect(()=>{
+  if(!werkstaatContinuiteitAan||signedOut||typeof window==='undefined')return;
+  const padNu=`${location.pathname}${location.search}`;
+  const sleutel=`${current}|${padNu}`;
+  if(hersteldPlekRef.current!==sleutel){
+   const wasEersteMontage=eersteMontageRef.current;
+   eersteMontageRef.current=false;
+   hersteldPlekRef.current=sleutel;
+   const ws=workspaceRef.current;
+   const lp=werkstaatDeel.laatstePlek;
+   if(wasEersteMontage&&lp&&lp.dienst===current&&lp.pad===padNu&&lp.scrollY>24&&!location.hash){
+    const huidigY=Math.max(ws?.scrollTop||0,window.scrollY||0);
+    if(huidigY<=8){
+     window.requestAnimationFrame(()=>{
+      if(ws&&ws.scrollHeight>ws.clientHeight+16)ws.scrollTo({top:lp.scrollY,behavior:'auto'});
+      else window.scrollTo({top:lp.scrollY,behavior:'auto'});
+     });
+    }
+   }else if(!location.hash){
+    if(ws&&ws.scrollTop>0)ws.scrollTo({top:0,behavior:'auto'});
+    if(window.scrollY>0)window.scrollTo({top:0,behavior:'auto'});
+   }
+  }
+  let timer:number|undefined;
+  const noteer=()=>{
+   window.clearTimeout(timer);
+   timer=window.setTimeout(()=>{
+    const ws=workspaceRef.current;
+    const scrollY=Math.max(ws?.scrollTop||0,window.scrollY||0);
+    zetWerkstaatLaatstePlek({dienst:current,pad:`${location.pathname}${location.search}`,scrollY,anker:location.hash||undefined});
+   },900);
+  };
+  noteer();
+  const wsEl=workspaceRef.current;
+  wsEl?.addEventListener('scroll',noteer,{passive:true});
+  window.addEventListener('scroll',noteer,{passive:true});
+  return()=>{
+   window.clearTimeout(timer);
+   wsEl?.removeEventListener('scroll',noteer);
+   window.removeEventListener('scroll',noteer);
+  };
+ },[werkstaatContinuiteitAan,signedOut,current,activeTab]);
  const toegestaan=useMemo(()=>Array.from(new Set([...entries.map(e=>e.id as string),...normalizeMenuPreferences(items).filter(p=>{const c=MENU_CATALOG.find(e=>e.id===p.id);return !!c&&!c.planned&&(p.id!=='connect'||connectFamilieAan)}).map(p=>p.id as string)])).filter(d=>!(d==='connect'&&!connectFamilieAan)&&(d===current||dienstToegestaan(d,rechten,techProfiel))),[entries,items,rechten,techProfiel,current,connectFamilieAan]);
  // Etap 3: in «простий» staan de onderdelen van «розширений» (mcp.*) niet in het menu; eigen kopieën blijven (zelf geplaatst).
  const wModus=huidigeModus(useWeergave());

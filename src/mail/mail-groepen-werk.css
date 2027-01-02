@@ -3272,7 +3272,7 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]) body :is(
   --nav-hover: var(--mq-oppervlak-hover);
 }
 
-html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(
+html.palet-klassiek-wit[data-maquette-stijl="klassiek"]:not(.theme-dark):not(.donker) body :is(
   .google-mail-workspace,
   .mail-sidebar-navigation,
   .mail-zijbalk-navigatie,
@@ -3317,7 +3317,7 @@ html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(
   --focus: var(--mq-accent);
 }
 
-html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body :is(
+html.palet-klassiek-zwart[data-maquette-stijl="klassiek"]:is(.theme-dark, .donker) body :is(
   .google-mail-workspace,
   .mail-sidebar-navigation,
   .mail-zijbalk-navigatie,

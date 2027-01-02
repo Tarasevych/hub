@@ -55,17 +55,8 @@ body :is(
   .tsv-cloud-m10,
   .tsv-cloud-accounts
 ) {
-  --bg: var(--bg);
-  --panel: var(--panel);
-  --surface: var(--surface);
-  --surface2: var(--surface2, var(--surface));
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
   --canonical-accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --nav-hover: var(--mq-oppervlak-hover);
   --nav-active: var(--mq-oppervlak-hover);
   --focus: var(--accent);

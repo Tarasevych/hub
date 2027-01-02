@@ -342,15 +342,8 @@
 .zk-kaart.bron-huis .zk-kaart-ic,.zk-groep-sectie.cat-huis .zk-groep-ic{color:var(--text);background:var(--surface2)}
 .zk-kaart.bron-social .zk-kaart-ic,.zk-groep-sectie.cat-social .zk-groep-ic{color:color-mix(in srgb,var(--accent) 60%,var(--info));background:color-mix(in srgb,var(--accent-soft) 60%,var(--info-zacht))}
 :is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) {
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: color-mix(in srgb, var(--surface) 82%, var(--text) 10%);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --focus: var(--accent);
   color: var(--text);
@@ -390,15 +383,8 @@
   color: var(--text);
 }
 :is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) {
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: var(--mq-oppervlak-hover);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --accent-soft: var(--mq-oppervlak-hover);
   --focus: var(--accent);
   color: var(--text);

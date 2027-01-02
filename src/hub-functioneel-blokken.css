@@ -1360,15 +1360,7 @@
   --hub-err: var(--fout);
   --hub-info: var(--info);
   --hub-off: var(--muted);
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: var(--mq-oppervlak-hover);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --faint: var(--faint);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
   --accent-soft: var(--mq-oppervlak-hover);
   --focus: var(--accent);
 }

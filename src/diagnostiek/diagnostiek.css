@@ -418,28 +418,14 @@
   box-shadow: inset 0 1px 0 transparent;
 }
 :is(.adg-root, .admin-diagnostics, .admin-diagnostics-loading, .bvs, .bev) {
-  color-scheme: light;
-}
-:is(.adg-root, .admin-diagnostics, .admin-diagnostics-loading, .bvs, .bev) {
-  color-scheme: dark;
-}
-:is(.adg-root, .admin-diagnostics, .admin-diagnostics-loading, .bvs, .bev) {
-
+  color-scheme: inherit;
   --adg-ok: var(--ok);
   --adg-warn: var(--warn);
   --adg-err: var(--fout);
   --adg-unk: var(--faint);
   --adg-r: var(--mq-straal-kaart);
-
-  --panel: var(--panel);
-  --surface: var(--surface);
   --surface2: var(--surface);
-  --line: var(--line);
-  --text: var(--text);
-  --muted: var(--muted);
-  --accent: var(--accent);
-  --accentText: var(--accentText, var(--text-on-accent));
-  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText);
   --warning: var(--warn);
   --danger: var(--fout);
   --warning-bg: var(--warn-zacht);

@@ -38,6 +38,10 @@
     {
       "stap": "5) Перевірки на прихованій PostgreSQL 18.6 під FORCE ROW LEVEL SECURITY, статичні сторожі, перевірка типів, складання, знімки екрана на локальному стенді.",
       "resultaat": "Дивіться розділ controles."
+    },
+    {
+      "stap": "6) Друга хвиля виправлень (повторний випуск замість відхиленого 20270102-053251): усунуто взаємне блокування повторного входження в server/platform/audit.ts (AsyncLocalStorage у contextVoor), додано обов’язкову перевірку наявності маніфесту в scripts/orch/pakket.mjs (MANIFEST_ONTBREEKT для версій від 20261101-000000), згруповано 5 інструментів у shared/ai-beleid/catalogus.ts і виправлено 8 візуальних, контрастних, темових і прокруткових вад інтерфейсу зі знімків власника.",
+      "resultaat": "Усі 9 пов’язаних наборів на PostgreSQL 18.6 пройшли 321/321 (57/57 у цільовому eenheid-004-een-toegangspaneel), 12 екранів у справжньому Chrome (1440/390/360 px) пройшли 15/15 без зовнішніх запитів і помилок, перевірка типізації та збірка (4446 модулів) завершилися з кодом 0."
     }
   ],
   "keuzes": [
@@ -78,9 +82,26 @@
       "soort": "toegevoegd",
       "pad": "tests/eenheid/eenheid-004-een-toegangspaneel.test.ts, tests/eenheid/tech-ruimtes-ui.test.ts, tests/eenheid/mcp-toegang-diagnose-20261101.test.ts, tests/e2e/tech-ruimtes-ui.e2e.ts, orchestratie/taken/EENHEID-004.json, orchestratie/bijdragen/EENHEID-004/20270102-033243-antigravity.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/geinstalleerd.json",
       "omschrijving": "Цільовий набір перевірок, узгоджені перевірки вікон та маршрутів і записи координації."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/platform/audit.ts, scripts/orch/pakket.mjs, shared/ai-beleid/catalogus.ts, src/CanoniekOmlijsting.tsx, src/VerenigdDienstApp.tsx, src/diagnostiek/Diagnostiek.tsx, src/ai-beleid.css, src/ai-bevestiging/bevestigingen.css, src/ai-ecosysteem/ai-ecosysteem.css, src/beheer-console.css, src/canoniek-omlijsting.css, src/diagnostiek/diagnostiek.css, src/geheimen/geheimen.css, src/github-weergave.css, src/google-suite-media.css, src/hub-functioneel-blokken.css, src/mail/mail-groepen-werk.css, src/mail/mail-kern.css, src/menu-v2.css, src/verenigd-dienst-inhoud.css, src/zoek/zoek.css, tests/eenheid/eenheid-004-een-toegangspaneel.test.ts, tests/eenheid/menu-per-profiel-20261019.test.ts",
+      "omschrijving": "Друга хвиля EENHEID-004: захист contextVoor від повторного входження (AsyncLocalStorage), заборона пакування без маніфесту (MANIFEST_ONTBREEKT), розподіл 5 інструментів у каталозі ШІ, усунення крапки на кнопці швидкого меню, виправлення воріт доступу, темної док-панелі Пошти в palet-klassiek-wit, сітки єдиного входу, карток діагностики, скидання прокрутки на SPA-переходах та контрасту й відступів адміністративних сторінок."
     }
   ],
   "controles": [
+    {
+      "opdracht": "Фінальна перевірка 9 пов’язаних наборів на ізольованій PostgreSQL 18.6 (127.0.0.1:54329, FORCE ROW LEVEL SECURITY) після останніх правок",
+      "resultaat": "321/321 перевірок (9/9 наборів успішно, 0 невдалих): eenheid-003-gereedheid-taal-begeleiding 26/26, eenheid-004-een-toegangspaneel 57/57 (разом із перевіркою відсутності взаємного блокування в contextVoor), vlag-001-pakket 12/12, menu-per-profiel-20261019 42/42, menu-v2 35/35, uitrol-manifest 25/25, ai-beleid 41/41, agent-namens 45/45, tech-ruimtes-ui 38/38."
+    },
+    {
+      "opdracht": "Жива браузерна перевірка у Google Chrome (eenheid-004-visueel-bewijs.ts, 12 знімків на 1440 / 390 / 360 px)",
+      "resultaat": "15/15 перевірок успішно, 0 зовнішніх запитів поза *.tarasevych.com, 0 помилок консолі/сторінки/5xx; усі 12 знімків переглянуто вручну (швидке меню без крапки, ворота технічного доступу й родинні ворота, док-панель Пошти в theme-dark і palet-klassiek-wit, двоколонкова сітка /sso й компактні перемикачі, картки /diagnostiek, scrollTop=0 на переході до /rollen, admin/ai на 1440/390/360 px без попереджень, перекриття значків і горизонтальної прокрутки)."
+    },
+    {
+      "opdracht": "Статичні аудити, перевірка типізації сервера та виробнича збірка після змін",
+      "resultaat": "npm run typecheck:server (0 помилок), npm run build (4446 модулів, 31 технічний і 1069 відкритих пакетів, розширення 0.9.8, серверна збірка), node scripts/orch.mjs controleer та behoud завершені з кодом 0; у захищених шляхах SEC-PAKKET-001 (deploy/, package.json, package-lock.json, .github/workflows/, orchestratie/beleid.json) 0 змін; усі 23 змінені файли мають LF без BOM."
+    },
     {
       "opdracht": "node scripts/eenheidstests.mjs eenheid-004-een-toegangspaneel.test.ts (ізольована PostgreSQL 18.6, FORCE ROW LEVEL SECURITY)",
       "resultaat": "50/50 перевірок: В1 (правила «ніколи» не змінюються повторним activeer-tech, зокрема без передачі verbindingId; 409 TOEGANG_MODUS_KIEZEN до будь-якої зміни), В2 (приватний tools/call і resources/read оновлюють laatst_gebruikt_op, через 61 хв лише з приватними викликами правило 60 хв не знімає), «Без обмежень» (48 год без викликів — доступ є, після виходу — за правилом «вихід»), маршрут toegang-modus (STEP_UP_REQUIRED без ключа, журнал, узгоджений стан таймерів), найраніше закінчення для кожного таймера, В3 (дата в підписі, «Додати час» лише для сеансу на час, заміна строку в тому самому рядку, DUUR_BOVEN_SESSIEGRENS), статична перевірка відсутності власних елементів зміни строку в інших місцях і переходу #agent/<slug>/toegang."
@@ -112,8 +133,8 @@
   ],
   "beperkingen": [
     "Строк технічного сеансу на час обмежено 8 год чинним обмеженням бази (міграція 0115); довші варіанти показано недоступними з поясненням — для довшого доступу служить «До виходу з облікового запису на сайті».",
-    "Знімки екрана зроблено на локальному стенді з реальними компонентами й стилями та підставною тестовою мережевою відповіддю (без *.tarasevych.com), а не на живому сайті.",
-    "Наскрізну перевірку tests/e2e/tech-ruimtes-ui.e2e.ts (раніше натискала старі кнопки [data-ait-wijzig]) переписано на нову картку з посиланням на панель, але в цьому середовищі вона не запускалася (потрібні Playwright і тестовий центр сертифікації).",
+    "12 фінальних знімків екрана знято в справжньому Google Chrome проти локальної виробничої збірки та ізольованої PostgreSQL 18.6 (0 звернень до *.tarasevych.com), не на живому сервері.",
+    "Повні набори uitrol-voorcontrole (/usr/bin/tar на Linux) та orch-pakket-20261031 (/bin/bash MSYS із косими рисками Windows) мають середовищні обмеження на Windows; їхню логіку додатково перевірено пакуванням і оглядом архіву .tar.gz через WSL Ubuntu-26.04 GNU tar.",
     "Випуск оприлюднюється лише конвеєром B-031 і не встановлюється на сервер; встановлення — лише власником ключем доступу."
   ],
   "privacy": {

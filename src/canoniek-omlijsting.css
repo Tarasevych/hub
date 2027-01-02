@@ -149,6 +149,22 @@ button[aria-busy="true"]{cursor:progress;opacity:.72;pointer-events:none}
     height:calc(100% - var(--tech-band-h,0px));
   }
 }
+@media (min-width: 641px){
+  /* Настільна маска під верхнім пошуком/аватаром/дзвіночком (Δ = 0px біля дзвіночка): прокручений текст плавно ховається за фоном під панеллю. */
+  .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']):not([data-dock='boven']):not(:has(.mr-sign-in)) > .canonical-topbar{
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    z-index:155;
+    height:max(68px,calc(var(--plaats-boven-onder,58px) + 10px));
+    pointer-events:none;
+    background:linear-gradient(180deg,var(--bg) 62%,color-mix(in srgb,var(--bg) 82%,transparent) 86%,transparent 100%);
+  }
+  .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']):not([data-dock='boven']):not(:has(.mr-sign-in)) > .canonical-topbar > *{
+    pointer-events:auto;
+  }
+}
 @media (max-width: 640px) and (prefers-reduced-motion:reduce){
   .canonical-chrome .canonical-topbar,
   .canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar,

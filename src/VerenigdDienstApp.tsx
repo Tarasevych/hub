@@ -1052,33 +1052,37 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       return <AfstemmingWissel lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()}/>;
     }
     if(state!=='authorized'||!user)return gate();
+    {const poort=beheerPoort();if(poort)return poort}
     if(service!=='identity'&&!dienstToegestaan(service,accountRechten(user),techActief(tech))){
       return (
         <section className='service-gate access-gate' data-dienst-toegang-geweigerd={service}>
-          <LockKeyhole/>
+          <span className='access-gate-icoon' aria-hidden='true'><LockKeyhole/></span>
           <h1>{tr('Доступ до цієї служби не відкрито','Toegang tot deze dienst is niet vrijgegeven')}</h1>
-          <strong>{user.name}</strong>
-          <small>{user.email}</small>
+          <div className='access-gate-identiteit'>
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+          </div>
           <p>
             {tr(
               'Для вашого родинного облікового запису відкрито лише погоджені власником служби. Ви завжди можете користуватися дозволеними службами та керувати своїм профілем у Налаштуваннях ID.',
               'Voor uw gezinsaccount zijn uitsluitend de door de eigenaar goedgekeurde diensten geopend. U kunt altijd uw toegestane diensten gebruiken en uw profiel beheren in ID-instellingen.',
             )}
           </p>
-          {connectVlag&&dienstToegestaan('connect',accountRechten(user),techActief(tech))&&(
-            <button type='button' onClick={()=>navigate('connect','overview')}>
-              <Wifi/>
-              {tr('Перейти в родинний Connect','Naar gezins-Connect')}
+          <div className='access-gate-acties'>
+            {connectVlag&&dienstToegestaan('connect',accountRechten(user),techActief(tech))&&(
+              <button type='button' onClick={()=>navigate('connect','overview')}>
+                <Wifi aria-hidden='true'/>
+                <span>{tr('Перейти в родинний Connect','Naar gezins-Connect')}</span>
+              </button>
+            )}
+            <button type='button' className='signed-out-add-account' onClick={()=>navigate('identity','account')}>
+              <KeyRound aria-hidden='true'/>
+              <span>{tr('Відкрити Налаштування ID','ID-instellingen openen')}</span>
             </button>
-          )}
-          <button type='button' className='signed-out-add-account' onClick={()=>navigate('identity','account')}>
-            <KeyRound/>
-            {tr('Відкрити Налаштування ID','ID-instellingen openen')}
-          </button>
+          </div>
         </section>
       );
     }
-    {const poort=beheerPoort();if(poort)return poort}
     if(service==='ai')return <AIServiceView tab={tab} tr={tr} userName={user.name} workspaceName={workspaces[0]?.name||tr('Особистий простір','Persoonlijke ruimte')} eigenaar={user.role==='owner'}/>;
     if(service==='mail')return mail();
     if(service==='cloud')return <CloudFunctionalView lang={lang} tab={tab} userEmail={user.email} sourceOrigin={sourceOrigin} tabContext={tabContext()} onFocusChange={setCloudFocus} onNavigateTab={id=>{setTab(id);writeLocalTab(service,id,lang)}}/>;

@@ -8,7 +8,8 @@
 //  plus: «Без обмежень за часом», de route toegang-modus (passkey, journaal, samenhangende stand), «vroegste einde» per timer en
 //  statische controle dat andere plekken alleen nog een samenvatting met link tonen.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 import { beoordeel, type DelegatieFeit, type SessieFeit } from '../../shared/ai-delegatie';
 import {
@@ -125,6 +126,59 @@ export async function main(): Promise<number> {
     && /<AgentToegangPaneel /.test(klassiekAgent) && /ai_termijn_venster/.test(delegatieRij)
     && /TOEGANG_PANEEL_ANKER/.test(delegatieRij) && !/openTechVenster\('toegang'\)/.test(delegatieRij));
 
+  // EENHEID-004 виправлення UI, тем, маніфесту, брами та каталогу ШІ
+  const walkCss = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) out.push(...walkCss(p));
+      else if (e.name.endsWith('.css')) out.push(p);
+    }
+    return out;
+  };
+  let cssCycles = 0;
+  for (const cf of walkCss('src')) {
+    for (const regel of readFileSync(cf, 'utf8').split('\n')) {
+      for (const m of regel.matchAll(/(--[a-zA-Z0-9_-]+)\s*:\s*([^;}]*)/g)) {
+        const esc = m[1].replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+        if (new RegExp(`var\\(\\s*${esc}(?![a-zA-Z0-9_-])`).test(m[2])) cssCycles += 1;
+      }
+    }
+  }
+  const beheerCss = readFileSync('src/beheer-console.css', 'utf8');
+  check('CSS: жодних циклічних самопосилань (--x: var(--x)) і невидимого --accentText: var(--accent) у beheer-console.css',
+    cssCycles === 0 && !/--accentText\s*:\s*var\(--accent\)/.test(beheerCss), `cycles=${cssCycles}`);
+  check('admin SSO та форми: checkbox/radio не розтягуються правилом .admin-section input, а картки SSO мають 2-колонкову сітку',
+    /\.admin-section input:not\(\[type='checkbox'\]\):not\(\[type='radio'\]\)/.test(beheerCss)
+    && /\.admin-key-add input:not\(\[type='checkbox'\]\):not\(\[type='radio'\]\)/.test(beheerCss)
+    && /\.admin-section \.amv-tegels\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,340px\),1fr\)\)/.test(beheerCss));
+  const aiCatalogusRes = await (await import('../../backend/ai-beleid')).catalogus();
+  check('admin.*/ai: усі публічні інструменти конектора розподілені за групами політики (0 незгрупованих)',
+    aiCatalogusRes.zonderGroep.length === 0, JSON.stringify(aiCatalogusRes.zonderGroep));
+  const appBron = readFileSync('src/VerenigdDienstApp.tsx', 'utf8');
+  const posAuth = appBron.indexOf("if(state!=='authorized'||!user)return gate();");
+  const posBeheer = appBron.indexOf('{const poort=beheerPoort();if(poort)return poort}', posAuth);
+  const posFamilie = appBron.indexOf("if(service!=='identity'&&!dienstToegestaan(", posAuth);
+  check('VerenigdDienstApp: beheerPoort перевіряється ДО родинної брами й брама має оформлення .service-gate.access-gate',
+    posAuth > 0 && posBeheer > posAuth && posFamilie > posBeheer
+    && /\.service-gate\.access-gate\{/.test(readFileSync('src/verenigd-dienst-inhoud.css', 'utf8')));
+  check('mail .dock-paneel показує підписи й лічильники тек, а palet-klassiek-wit не форсує світлу тему в dark-режимі',
+    /\.dock-paneel \.mail-sidebar-navigation[^\n]*\.canonical-local-label\{display:block/.test(readFileSync('src/mail/mail-kern.css', 'utf8'))
+    && /html\.palet-klassiek-wit\[data-maquette-stijl="klassiek"\]:not\(\.theme-dark\)/.test(readFileSync('src/mail/mail-groepen-werk.css', 'utf8')));
+  const { controleerUitrolManifestVorm } = await import('../../scripts/orch/pakket.mjs');
+  const geldigeManifest = {
+    schema: 1, versie: '20270102-100000', aangemaakt: '2027-01-02T10:00:00Z',
+    herkomst: 'git: fix/eenheid-004@abc (basis 20270101-172500)', auteur: 'Павло Тарасевич', zonderAi: false,
+    deelnemers: [{ soort: 'ai', naam: 'antigravity', platform: 'Google Antigravity', tool: 'AGY', model: { id: 'gpt-5', versie: '1', bron: 'omgeving' }, rollen: ['ontwikkeling'] }],
+    beschrijving: {
+      uk: { titel: 'Виправлення UI', samenvatting: 'Повний опис виправлень інтерфейсу та маніфесту українською мовою.', wijzigingen: ['Оновлення стилів'], fixes: ['Маніфест'], beperkingen: [] },
+      nl: { titel: 'UI-herstel', samenvatting: 'Volledige beschrijving van UI-herstel en manifest in het Nederlands.', wijzigingen: ['Stijlherstel'], fixes: ['Manifest'], beperkingen: [] },
+    },
+  };
+  check('scripts/orch/pakket.mjs: controleerUitrolManifestVorm відхиляє неповний маніфест і пропускає валідний',
+    controleerUitrolManifestVorm({ schema: 1, versie: '20270102-100000', titel: 'x' }, '20270102-100000').length > 0
+    && controleerUitrolManifestVorm(geldigeManifest, '20270102-100000').length === 0);
+
   if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_SYSTEM) { console.log('OVERGESLAGEN eenheid-004 (database): geen DATABASE_URL'); return einde(); }
 
   // ================================================================== 2. database + router (PostgreSQL 18.6)
@@ -133,7 +187,8 @@ export async function main(): Promise<number> {
   const { handler } = await import('../../backend/index');
   const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const { totpStapOpVastleggen } = await import('../../backend/stap-op');
-  const { alsSysteem } = await import('../../server/platform/context');
+  const { alsSysteem, metVerzoek, zetGebruiker } = await import('../../server/platform/context');
+  const { auditToevoegen } = await import('../../server/platform/audit');
   const k = await import('../../backend/tech-ruimtes-kern');
   const dk = await import('../../backend/ai-delegatie-kern');
   const c = await import('../../backend/mcp-connector');
@@ -182,6 +237,7 @@ export async function main(): Promise<number> {
 
   // Gedeelde staat vastleggen en in finally terugzetten (zoals ai-delegatie-20261115).
   const vlagVoor = (await pool.query(`SELECT aan, gebruikers FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'`)).rows[0] as { aan: boolean; gebruikers: string[] } | undefined;
+  const profVoor = (await pool.query('SELECT 1 FROM app.tech_profielen WHERE user_id = $1', [uid])).rows.length > 0;
   const techVoor = (await pool.query('SELECT id::text AS id FROM app.tech_ruimte_sessies WHERE user_id = $1 AND beeindigd_op IS NULL', [uid])).rows.map((r) => String(r.id));
   const techAlle = (await pool.query('SELECT id::text AS id FROM app.tech_ruimte_sessies WHERE user_id = $1', [uid])).rows.map((r) => String(r.id));
   const siteVoor = (await pool.query(`SELECT id FROM app.records WHERE tbl = 'owner_service_sessions_v1' AND data->>'userId' = $1 AND NOT (data ? 'revokedAt')`, [uid])).rows.map((r) => String(r.id));
@@ -199,6 +255,7 @@ export async function main(): Promise<number> {
     await pool.query(`UPDATE app.records SET data = jsonb_set(data, '{revokedAt}', to_jsonb((extract(epoch FROM now()) * 1000)::bigint)) WHERE tbl = 'owner_service_sessions_v1' AND data->>'userId' = $1 AND NOT (id = ANY($2)) AND NOT (data ? 'revokedAt')`, [uid, siteAlle]);
     await pool.query(`UPDATE app.records SET data = data - 'revokedAt' WHERE tbl = 'owner_service_sessions_v1' AND id = ANY($1)`, [siteVoor]);
     if (vlagVoor) await pool.query(`UPDATE app.feature_flags SET aan = $1, gebruikers = $2 WHERE sleutel = 'tech-ruimtes-v2'`, [vlagVoor.aan, vlagVoor.gebruikers]);
+    if (!profVoor) await pool.query('DELETE FROM app.tech_profielen WHERE user_id = $1', [uid]).catch(() => undefined);
     k._vlagCacheLeeg();
   };
   await pool.query(`UPDATE app.feature_flags SET aan = true, gebruikers = $1 WHERE sleutel = 'tech-ruimtes-v2'`, [[uid]]); k._vlagCacheLeeg();
@@ -207,6 +264,16 @@ export async function main(): Promise<number> {
   await pool.query(`UPDATE app.records SET data = jsonb_set(data, '{revokedAt}', to_jsonb((extract(epoch FROM now()) * 1000)::bigint)) WHERE tbl = 'owner_service_sessions_v1' AND data->>'userId' = $1`, [uid]);
   try {
     const sMcp = await sessie('mcp.tarasevych.com', 'mcp'); const tMcp = tab();
+    await pool.query('DELETE FROM app.tech_profielen WHERE user_id = $1', [uid]).catch(() => undefined);
+    const auditReentry = await Promise.race([
+      metVerzoek('POST /api/owner/tech/test-audit-reentry', async () => {
+        zetGebruiker(uid, 'mcp', tMcp, sMcp.id);
+        return auditToevoegen({ ownerId: uid, actorId: uid, action: 'owner.agent.toegang.reentry_test', type: 'beveiliging', details: {} });
+      }),
+      new Promise<null>((r) => setTimeout(() => r(null), 5000)),
+    ]);
+    check('audit contextVoor: geen deadlock bij herintredende auditToevoegen tijdens contextBron (profielVan)',
+      !!auditReentry && typeof auditReentry.seq === 'number' && auditReentry.seq > 0, JSON.stringify(auditReentry));
     const { token, grantId } = await koppel();
     check('opzet: echte OAuth-koppeling van Claude (privé + technisch)', grantId.length === 36 && token.length > 10);
 
