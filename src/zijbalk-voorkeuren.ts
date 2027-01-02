@@ -26,7 +26,11 @@ export const ZIJBALK_SLEUTEL = 'tsv-zijbalk-v2';
 const SLEUTEL = (scope: string) => `${ZIJBALK_SLEUTEL}:${scope || 'anon'}`;
 const SCOPE_HINT = 'tsv-zijbalk-scope';
 
-/** HERSTEL-001: очищує власну назву пункту меню; якщо записано стандартну назву з MENU_CATALOG / вкладок будь-якою з обох мов (uk/nl), повертає undefined, щоб при перемиканні мови завжди показувалася рідна назва. */
+const OUDE_TAB_STANDAARD_NAMEN = new Set([
+  'Конвеєри CI', 'Підключення до API', 'API-доступ', 'Додатки та OAuth', 'Google', 'Google Drive',
+]);
+
+/** HERSTEL-001 + EENHEID-006: очищує власну назву пункту меню; якщо записано стандартну (або застарілу типову) назву з MENU_CATALOG / вкладок будь-якою з обох мов (uk/nl), повертає undefined, щоб при перемиканні мови завжди показувалася рідна назва. */
 export function schoonZijbalkEigenNaam(sleutelOfId: string, eigenNaam: unknown): string | undefined {
   if (typeof eigenNaam !== 'string') return undefined;
   const schoon = eigenNaam.trim().slice(0, 80);
@@ -34,7 +38,13 @@ export function schoonZijbalkEigenNaam(sleutelOfId: string, eigenNaam: unknown):
   const { item } = itemVanSleutel(sleutelOfId);
   const ontleedItem = ontleed(item);
   if (ontleedItem?.soort === 'pagina' && ontleedItem.pagina) {
-    if (schoon === serviceTabLabel(ontleedItem.pagina, 'uk') || schoon === serviceTabLabel(ontleedItem.pagina, 'nl')) return undefined;
+    if (
+      OUDE_TAB_STANDAARD_NAMEN.has(schoon)
+      || schoon === serviceTabLabel(ontleedItem.pagina, 'uk', ontleedItem.dienst)
+      || schoon === serviceTabLabel(ontleedItem.pagina, 'nl', ontleedItem.dienst)
+      || schoon === serviceTabLabel(ontleedItem.pagina, 'uk')
+      || schoon === serviceTabLabel(ontleedItem.pagina, 'nl')
+    ) return undefined;
     return schoon;
   }
   const dienstId = ontleedItem?.dienst || item;
@@ -349,7 +359,7 @@ export function zijbalkItemNaam(sleutelOfId: string, lang: 'uk' | 'nl', eigenNaa
   if (gekozen) return gekozen;
   const { item } = itemVanSleutel(sleutelOfId);
   const ontleedItem = ontleed(item);
-  if (ontleedItem?.soort === 'pagina' && ontleedItem.pagina) return serviceTabLabel(ontleedItem.pagina, lang);
+  if (ontleedItem?.soort === 'pagina' && ontleedItem.pagina) return serviceTabLabel(ontleedItem.pagina, lang, ontleedItem.dienst);
   const dienstId = (ontleedItem?.dienst || item) as MenuItemId;
   if (oppervlak === 'technisch' && TECH_NAAM[lang][dienstId]) return TECH_NAAM[lang][dienstId]!;
   return MENU_CATALOG.find((entry) => entry.id === dienstId)?.[lang] || dienstId;

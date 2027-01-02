@@ -40,7 +40,7 @@ type T = (uk: string, nl: string) => string;
 export const DIENST_LABELS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
   hub: ['Головна', 'Startpagina'], identity: ['Особа й вхід', 'Identiteit en inloggen'], ai: ['Помічник ШІ', 'AI-assistent'],
   mail: ['Пошта', 'Post'], cloud: ['Хмара', 'Cloud'], github: ['Код (GitHub)', 'Code (GitHub)'], crm: ['Клієнти', 'Klanten'],
-  huis: ['Дім', 'Huis'], connect: ['Родинний зв’язок (Connect)', 'Gezinsverbinding (Connect)'], api: ['Програмний доступ (API)', 'Programmatoegang (API)'], admin: ['Керування', 'Beheer'],
+  huis: ['Дім', 'Huis'], connect: ['Родинний зв’язок', 'Gezinsverbinding'], api: ['Програмні інтеграції', 'Programmatoegang (API)'], admin: ['Керування', 'Beheer'],
   mcp: ['З’єднання помічників (MCP)', 'Koppelingen voor assistenten (MCP)'], gedeeld_map: ['Спільна тека', 'Gedeelde map'], vitrine: ['Вітрина', 'Etalage'],
 });
 export const dienstLabel = (d: string, t: T) => { const p = DIENST_LABELS[d]; return p ? t(p[0], p[1]) : d; };

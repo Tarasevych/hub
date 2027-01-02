@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "taakId": "EENHEID-006",
+  "datum": "2027-01-02",
+  "taal": "uk",
+  "titel": "EENHEID-006 · Усунення англійських назв і латинських літер у меню, вкладках і спливних підказках сайту",
+  "opdracht": "Поверх живої версії 20270102-112717 (d7c5abdcccf4f5788eaf93f83f06040eaf5aa119) прибрати неперекладені англійські підписи й літери-замінники з українськомовної та узгодженої нідерландськомовної версій меню, спливних підказок доку, підменю служб, технічної смуги, каталогу робочого стола, пошукового реєстру й службових сторінок без змін у захищеному периметрі та зі збереженням вимкненого прапорця connect-familie-v1.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/eenheid-006-20270102-150500",
+    "basisCommit": "d7c5abdcccf4f5788eaf93f83f06040eaf5aa119",
+    "basisVersie": "20270102-112717",
+    "geinstalleerdeBasis": "d7c5abdcccf4f5788eaf93f83f06040eaf5aa119",
+    "geinstalleerdeVersie": "20270102-112717",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "tijdlijn": [
+    {
+      "stap": "1) Діагностика й вирівнювання головних пунктів меню, перемикача вузлів, каталогу робочого стола та смуги завантаження.",
+      "resultaat": "Уніфіковано службу connect як «Родинний зв’язок» / «Gezinsverbinding» та api як «Програмні інтеграції» / «API en integraties» у MENU_CATALOG, DIENST_DEF, HostSchakelaar, MENU_ICON_OPTIONS, STROOK_NAMEN, DIENST_LAAD_NAAM, index.html, Start.tsx і службових описах."
+    },
+    {
+      "stap": "2) Локалізація підменю сервісів і очищення застарілих збережених назв у профілях користувачів.",
+      "resultaat": "Оновлено serviceTabLabel, передано context-аргумент dienst у paginaRegel, MenuIndelingInstellingen та zijbalkItemNaam, а також додано скидання старих збережених назв («Connect», «API та інтеграції», «API», «Конвеєри CI», «Підключення до API», «API-доступ», «Додатки та OAuth», «Google Drive»)."
+    },
+    {
+      "stap": "3) Прибирання латинських літер-замінників марок до завантаження офіційних SVG.",
+      "resultaat": "У MenuGlyph та Merk прибрано текстові монограми G, M, 1D і DB на користь порожнього слоту очікування merk-wacht із пріоритетом офіційного SVG."
+    },
+    {
+      "stap": "4) Очищення службових сторінок і перегенерація пошукового каталогу.",
+      "resultaat": "Замінено «Connect» і «Налаштування ID» у App.tsx, VerenigdDienstApp.tsx, VerbindenFamiliePagina.tsx, HuisPagina.tsx, BeveiligingSessiesPaneel.tsx, shared/foutuitleg.ts, shared/vlaggen.ts, shared/weigering-tekst.ts, ApiPlatformWeergave.tsx і shared/integraties-detail.ts; перезібрано shared/zoek-ui-knoppen.generated.ts (3452 елементи)."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Зберегти сторонні назви брендів і протоколів (GitHub, Google, Microsoft, OneDrive, Dropbox, SSH) та внутрішні ідентифікатори маршрутів (connect, api, oauth, webhooks), змінюючи лише видимі підписи інтерфейсу.",
+      "reden": "Забезпечує зворотну сумісність адрес, тестів маршрутизації й доменної моделі без зайвого ламання API."
+    },
+    {
+      "besluit": "Розширити очищення в herkenStandaardMenuNaam та schoonZijbalkEigenNaam застарілими типовими назвами з попередньої версії.",
+      "reden": "Автоматично показує оновлені українські підписи навіть тим обліковим записам, де старі назви «Connect» чи «API та інтеграції» збереглися в БД або локальному сховищі браузера."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/menu-voorkeuren.tsx, src/merk/Merk.tsx, shared/werkblad-register.ts, src/extensie/HostSchakelaar.tsx, src/dienst-tab-labels.ts, src/MenuIndelingInstellingen.tsx, src/zijbalk-voorkeuren.ts, src/tech/strook-voorkeur.ts, src/tech/TechLaag.tsx, src/navigatie-snel.ts, index.html, src/werkblad/onderdelen/Start.tsx",
+      "omschrijving": "Уніфіковано назви пунктів меню, спливних підказок, підменю, технічної смуги, капсули завантаження й слоту очікування знаків марок."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/App.tsx, src/VerenigdDienstApp.tsx, src/verbinden/VerbindenFamiliePagina.tsx, src/huis/HuisPagina.tsx, src/BeveiligingSessiesPaneel.tsx, src/ApiPlatformWeergave.tsx, src/domeinen/eigen-domein-stand-client.ts, shared/foutuitleg.ts, shared/vlaggen.ts, shared/weigering-tekst.ts, shared/integraties-detail.ts, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Прибрано англійські підписи на службових сторінках, виправлено одрук «в журналі Родинного зв’язку» і перезібрано пошуковий каталог."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/eenheid-006-menu-zonder-engels.test.ts, orchestratie/taken/EENHEID-006.json, orchestratie/ontwikkelarchieven/EENHEID-006.json",
+      "omschrijving": "Додано регресійні перевірки українських назв, скидання застарілих імен і слоту очікування знаків марок разом із документацією оркестрації."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server та npm run build після фінальних правок коду",
+      "resultaat": "Завершено з кодом виходу 0: 0 помилок типізації сервера, Vite зібрав 4446 модулів (31 технічний і 1069 відкритих пакетів), 0 помилок у всіх статичних перевірках і build:server."
+    },
+    {
+      "opdracht": "Контрольний прогін 13 профільних регресійних наборів (node scripts/eenheidstests.mjs)",
+      "resultaat": "13/13 успішні (350/350 перевірок): eenheid-006-menu-zonder-engels (10/10), herstel-001-laad-kapsel (6/6), menu-v2 (35/35), werkblad-register-20261027 (38/38), herstel-001-crm-subdomein-en-route (21/21), ai-hub (58/58), strook-menu (26/26), strook-voorkeur (38/38), merk-een-register-20261116 (12/12), foutuitleg-20261019 (41/41), extui-001-20261116 (37/37), verbinden-familie-20261230 (16/16), verbinden-herstel-20261230 (12/12)."
+    },
+    {
+      "opdracht": "Жива перевірка у Google Chrome (T:\\mijn-ruimte\\tijdelijke-bestanden\\eenheid-006-chrome-bewijs.mjs)",
+      "resultaat": "7/7 перевірок успішні (1440 px і 390 px, світла й темна теми, uk/nl, account і technisch, 0 зовнішніх мережевих звернень, усі 7 знімків екрана перевірено візуально)."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "C:\\Users\\t\\.gemini\\config\\plugins\\mijn-ruimte\\skills\\movnyi-zakon\\SKILL.md",
+    "src/menu-voorkeuren.tsx",
+    "src/dienst-tab-labels.ts",
+    "src/merk/Merk.tsx",
+    "src/App.tsx"
+  ],
+  "beperkingen": [
+    "Набори audit-004-cyclus-1 (10/11: падіння 3b на незміненому src/InstellingencentrumWeergave.tsx) і consolidatie-001-laag1-dekking / consolidatie-001-laag3-combinaties мають попередні розбіжності основи (зокрема Windows POSIX/python3 у L1-G4, L1-G18-01 2.0.1 vs 1.8.0 та L3-C16 TAB_SLUG від CONNECT-001), жодна з яких не викликана EENHEID-006.",
+    "Прапорець connect-familie-v1 лишається вимкненим; захищені файли розгортання та робочий сервер 10.77.0.10 не змінювалися."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Усі перевірки виконано локально без реальних паролів, ключів доступу чи звернень до зовнішніх вузлів *.tarasevych.com."
+  }
+}

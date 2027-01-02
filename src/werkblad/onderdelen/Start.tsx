@@ -52,7 +52,7 @@ const TEGELS: Tegel[] = [
   { id: 'mcp', uk: 'Дошка', nl: 'Bord', icon: 'cable', open: (a) => a.dienst('mcp', 'board') },
   { id: 'huis', uk: 'Розумний будинок', nl: 'Slim huis', icon: 'house', open: (a) => a.dienst('huis', 'overview') },
   { id: 'identity', uk: 'Налаштування', nl: 'Instellingen', icon: 'settings', open: (a) => a.dienst('identity', 'personalization') },
-  { id: 'api', uk: 'API та інтеграції', nl: 'API en integraties', icon: 'network', open: (a) => a.dienst('api', 'access') },
+  { id: 'api', uk: 'Програмні інтеграції', nl: 'API en integraties', icon: 'network', open: (a) => a.dienst('api', 'access') },
   { id: 'admin', uk: 'Адміністрування', nl: 'Beheer', icon: 'shield', open: (a) => a.dienst('admin', 'overview') },
 ];
 export function SnelToegang({ lang, acties, techProfiel, apiPlatform, eigenaar, ownerUserId, zichtbaar }: WidgetProps) {

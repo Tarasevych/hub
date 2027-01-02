@@ -94,13 +94,13 @@ const DIENST_NAMEN: Readonly<Record<string, [string, string]>> = Object.freeze({
   cloud: ['Диск (cloud)', 'Schijf (cloud)'],
   github: ['GitHub (github)', 'GitHub (github)'],
   huis: ['Дім (huis)', 'Huis (huis)'],
-  connect: ['Connect (connect)', 'Connect (connect)'],
+  connect: ['Родинний зв’язок (connect)', 'Gezinsverbinding (connect)'],
   identity: ['Вхід (id)', 'Aanmelden (id)'],
   id: ['Вхід (id)', 'Aanmelden (id)'],
   ai: ['Агенти (ai)', 'Agenten (ai)'],
   admin: ['Адміністрування (admin)', 'Beheer (admin)'],
   mcp: ['Конектор (mcp)', 'Connector (mcp)'],
-  api: ['API (api)', 'API (api)'],
+  api: ['Програмні інтеграції (api)', 'API (api)'],
 });
 /** Dienst uit een hostnaam, zonder de canonical-runtime (die bestaat in een test niet). Onbekend → 'hub'. (geëxporteerd uit ./dienst-hostnaam) */
 export const dienstNaam = (lang: Lang, dienst: string): string => {

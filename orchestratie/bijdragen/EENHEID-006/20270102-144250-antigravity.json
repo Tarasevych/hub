@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "EENHEID-006/20270102-144250-antigravity",
+  "taakId": "EENHEID-006",
+  "tijd": "2027-01-02T14:42:50.180Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Antigravity Desktop",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Проведено повну перевірку типізації, збірки, 13 регресійних тестів і 7 сценаріїв Google Chrome з оглядом знімків",
+    "nl": "Volledige controle van typecheck, bouw, 13 regressiesuites en 7 Chrome-scenarios uitgevoerd"
+  },
+  "waarom": {
+    "uk": "Незалежне підтвердження якості, відсутності англіцизмів, LF-формату і збереження захищеного периметра",
+    "nl": "Bevestigen van zuivere vertaling, LF-einden en geen wijzigingen aan beschermde bestanden"
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "EENHEID-005"
+    }
+  ],
+  "tak": "fix/eenheid-006-20270102-150500",
+  "pr": null,
+  "commits": [
+    "5ea53ca83fd24e2c7675abab0412abeb0de6d0a7"
+  ]
+}

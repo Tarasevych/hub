@@ -198,15 +198,15 @@ const ROL_NAAM: Record<ConnectRol, readonly [string, string]> = {
 };
 
 const DIENST_NAAM: Record<ConnectToegestaneDienst, readonly [string, string]> = {
-  connect: ['Connect', 'Connect'],
-  identity: ['ID (обліковий запис)', 'ID (account)'],
-  hub: ['Головна (Hub)', 'Start (Hub)'],
-  huis: ['Дім (huis.)', 'Huis (huis.)'],
+  connect: ['Родинний зв’язок', 'Gezinsverbinding'],
+  identity: ['Обліковий запис', 'Account'],
+  hub: ['Мій простір', 'Mijn ruimte'],
+  huis: ['Розумний будинок', 'Slim huis'],
   mail: ['Пошта', 'E-mail'],
   cloud: ['Хмара', 'Cloud'],
   ai: ['ШІ-простір', 'AI-ruimte'],
   github: ['GitHub', 'GitHub'],
-  crm: ['Контакти й угоди (CRM)', 'Klantrelaties (CRM)'],
+  crm: ['Клієнтські взаємини', 'Klantrelatiebeheer'],
 };
 
 const TAB_DEFINITIES: ReadonlyArray<{ id: ConnectTabId; label: readonly [string, string]; icoon: typeof Wifi }> = [
@@ -311,7 +311,7 @@ export default function VerbindenFamiliePagina({
     };
   }, []);
 
-  // Збереження вибраного ?periode=YYYY-MM в адресі під час перемикання вкладок Connect.
+  // Збереження вибраного ?periode=YYYY-MM в адресі під час перемикання вкладок Родинного зв’язку.
   useEffect(() => {
     if (typeof location === 'undefined' || !PERIODE_PATROON.test(periodeSleutel)) return;
     const huidigInUrl = new URLSearchParams(location.search).get('periode') || '';
@@ -396,8 +396,8 @@ export default function VerbindenFamiliePagina({
         if (code === 'CONNECT_UIT') {
           setFoutMelding(
             tr(
-              'Службу Connect зараз вимкнено в перемикачах можливостей.',
-              'De dienst Connect staat momenteel uit in de functieschakelaars.',
+              'Службу «Родинний зв’язок» зараз вимкнено в перемикачах можливостей.',
+              'De dienst Gezinsverbinding staat momenteel uit in de functieschakelaars.',
             ),
           );
         } else {
@@ -685,12 +685,12 @@ export default function VerbindenFamiliePagina({
         sourceOrigin,
         toegangId: item.id,
         id: item.id,
-        reden: tr('Відкликано в кабінеті Connect', 'Ingetrokken in Connect-overzicht'),
+        reden: tr('Відкликано в кабінеті «Родинний зв’язок»', 'Ingetrokken in overzicht Gezinsverbinding'),
       });
       setOkMelding(
         tr(
-          `Доступ Connect для «${item.apparaatNaam}» відкликано. Інші пристрої та вебсеанси ID не змінено.`,
-          `Connect-toegang voor «${item.apparaatNaam}» is ingetrokken. Andere apparaten en ID-websessies zijn ongewijzigd.`,
+          `Доступ для «${item.apparaatNaam}» у Родинному зв’язку відкликано. Інші пристрої та вебсеанси облікового запису не змінено.`,
+          `Toegang tot Gezinsverbinding voor «${item.apparaatNaam}» is ingetrokken. Andere apparaten en websessies zijn ongewijzigd.`,
         ),
       );
       await laadOverzicht(true);
@@ -793,8 +793,8 @@ export default function VerbindenFamiliePagina({
       });
       setOkMelding(
         tr(
-          `Родинний доступ Connect для «${lid.uitnodigingEmail || lid.userId}» відкликано.`,
-          `Gezins-Connect-toegang voor «${lid.uitnodigingEmail || lid.userId}» is ingetrokken.`,
+          `Доступ у Родинному зв’язку для «${lid.uitnodigingEmail || lid.userId}» відкликано.`,
+          `Toegang tot Gezinsverbinding voor «${lid.uitnodigingEmail || lid.userId}» is ingetrokken.`,
         ),
       );
       await laadOverzicht(true);
@@ -866,13 +866,13 @@ export default function VerbindenFamiliePagina({
       setBevestigUittreden(false);
       setOkMelding(
         tr(
-          'Ви вийшли з родинного Connect. Обліковий запис Мій простір збережено без змін.',
-          'U bent uit gezins-Connect gestapt. Uw Mijn Ruimte-account blijft ongewijzigd.',
+          'Ви вийшли з Родинного зв’язку. Обліковий запис «Мій простір» збережено без змін.',
+          'U bent uit Gezinsverbinding gestapt. Uw account in Mijn Ruimte blijft ongewijzigd.',
         ),
       );
       await laadOverzicht(true);
     } catch {
-      setFoutMelding(tr('Не вдалося завершити вихід із Connect.', 'Uittreden uit Connect is mislukt.'));
+      setFoutMelding(tr('Не вдалося завершити вихід із Родинного зв’язку.', 'Uittreden uit Gezinsverbinding is mislukt.'));
     } finally {
       setBezigActie('');
     }
@@ -935,8 +935,8 @@ export default function VerbindenFamiliePagina({
       });
       setOkMelding(
         tr(
-          'Вузол поставлено на паузу й синхронізовано з журналом Connect.',
-          'Het knooppunt is gepauzeerd en met het Connect-logboek gesynchroniseerd.',
+          'Вузол поставлено на паузу й синхронізовано з журналом Родинного зв’язку.',
+          'Het knooppunt is gepauzeerd en met het logboek van Gezinsverbinding gesynchroniseerd.',
         ),
       );
       await laadOverzicht(true);
@@ -1096,12 +1096,12 @@ export default function VerbindenFamiliePagina({
                   'Gedeelde-poortmodus actief: individueel intrekken van één apparaat is niet beschikbaar en eerlijk verborgen.',
                 ),
           doen: tr(
-            'Додайте пристрій (наприклад, Телефон А чи Телефон Б), оновіть ключ або відкличте доступ Connect без виходу з вебсеансу ID.',
-            'Voeg een apparaat toe (bv. Telefoon A of Telefoon B), roteer een sleutel of trek Connect-toegang in zonder uw ID-websessie te sluiten.',
+            'Додайте пристрій (наприклад, Телефон А чи Телефон Б), оновіть ключ або відкличте доступ без виходу з вебсеансу облікового запису.',
+            'Voeg een apparaat toe (bv. Telefoon A of Telefoon B), roteer een sleutel of trek apparaattoegang in zonder uw websessie te sluiten.',
           ),
           terug: {
-            tekst: tr('Повернутися до огляду Connect або перейти у вебсеанси ID.', 'Keer terug naar het Connect-overzicht of open uw ID-websessies.'),
-            knop: tr('До огляду Connect', 'Naar Connect-overzicht'),
+            tekst: tr('Повернутися до огляду Родинного зв’язку або перейти у вебсеанси облікового запису.', 'Keer terug naar het overzicht van Gezinsverbinding of open uw websessies.'),
+            knop: tr('До огляду Родинного зв’язку', 'Naar overzicht Gezinsverbinding'),
             actie: () => wisselTab('overview'),
           },
         };
@@ -1112,8 +1112,8 @@ export default function VerbindenFamiliePagina({
             `Uw rol: ${ROL_NAAM[rol][lang === 'uk' ? 0 : 1]}. De platformvergoeding bedraagt 0 %, een betaalkaart is niet nodig.`,
           ),
           doen: tr(
-            'Прийміть запрошення, налаштуйте окремі добровільні згоди й дозволені служби родичів, вивантажте дані в ID або вийдіть із Connect без видалення профілю.',
-            'Aanvaard een uitnodiging, beheer vrijwillige toestemmingen en toegestane diensten per gezinslid, exporteer gegevens in ID of stap uit Connect zonder uw account te wissen.',
+            'Прийміть запрошення, налаштуйте окремі добровільні згоди й дозволені служби родичів, вивантажте дані або вийдіть із Родинного зв’язку без видалення профілю.',
+            'Aanvaard een uitnodiging, beheer vrijwillige toestemmingen en toegestane diensten per gezinslid, exporteer gegevens of stap uit Gezinsverbinding zonder uw account te wissen.',
           ),
           terug: {
             tekst: tr('Вивантаження особистих даних виконується в налаштуваннях ID.', 'Het exporteren van persoonsgegevens gebeurt in uw ID-accountinstellingen.'),
@@ -1193,8 +1193,8 @@ export default function VerbindenFamiliePagina({
             'Controleer de UTC-tijdstippen en redenen van pauzes, de gescheiden registratie van actiefverlies en dienststoringen, en de pilootpoorten.',
           ),
           terug: {
-            tekst: tr('Повернутися до огляду родинного кабінету Connect.', 'Terugkeren naar het gezinsoverzicht van Connect.'),
-            knop: tr('До огляду Connect', 'Naar Connect-overzicht'),
+            tekst: tr('Повернутися до огляду родинного кабінету «Родинний зв’язок».', 'Terugkeren naar het gezinsoverzicht van Gezinsverbinding.'),
+            knop: tr('До огляду Родинного зв’язку', 'Naar overzicht Gezinsverbinding'),
             actie: () => wisselTab('overview'),
           },
         };
@@ -1230,7 +1230,7 @@ export default function VerbindenFamiliePagina({
         'Een sponsor ziet uitsluitend de samenvatting van de gesponsorde lijn, het periodequotum en 0 % platformvergoeding, zonder toegang tot gezinsapparaten of knooppuntbeheer.',
       )}
       actie={{
-        label: tr('Повернутися до огляду Connect', 'Terug naar Connect-overzicht'),
+        label: tr('Повернутися до огляду Родинного зв’язку', 'Terug naar overzicht Gezinsverbinding'),
         onClick: () => wisselTab('overview'),
       }}
       data-connect-rol-grens='sponsor'
@@ -1301,7 +1301,7 @@ export default function VerbindenFamiliePagina({
             <div className='vf-sectie-kop'>
               <h2>
                 <Smartphone aria-hidden='true' />
-                {tr('Швидкі дії в Connect', 'Snelle acties in Connect')}
+                {tr('Швидкі дії в Родинному зв’язку', 'Snelle acties in Gezinsverbinding')}
               </h2>
               <span className='pil pil-stil'>
                 {overzicht?.motor.individualRevocation
@@ -1639,7 +1639,7 @@ export default function VerbindenFamiliePagina({
                             onClick={() => void trekApparaatToegangIn(item)}
                             data-connect-toegang-intrekken={item.id}
                           >
-                            <span>{tr('Відкликати доступ Connect', 'Connect-toegang intrekken')}</span>
+                            <span>{tr('Відкликати доступ пристрою', 'Toegang tot Gezinsverbinding intrekken')}</span>
                           </button>
                         ) : null}
                       </div>
@@ -1700,7 +1700,7 @@ export default function VerbindenFamiliePagina({
               data-connect-toestemming-relais='1'
             />
             <span className='vf-toestemming-tekst'>
-              <strong>{tr('Транзитне пересилання Connect для родини', 'Connect-relais voor het gezin')}</strong>
+              <strong>{tr('Транзитне пересилання для родини', 'Gezinsrelais voor het huishouden')}</strong>
               <small>
                 {tr(
                   'Типово вимкнено. Вмикайте лише якщо ваш домашній тариф провайдера дозволяє вхідні з’єднання, зі збереженням пріоритету оселі.',
@@ -1770,13 +1770,13 @@ export default function VerbindenFamiliePagina({
                 />
               </label>
               <label className='vf-veld'>
-                <span>{tr('Вузька роль у Connect', 'Afgebakende rol in Connect')}</span>
+                <span>{tr('Вузька роль у Родинному зв’язку', 'Afgebakende rol in Gezinsverbinding')}</span>
                 <select
                   value={uitnodigRol}
                   onChange={(e) => wisselUitnodigRol(e.target.value as ConnectRol)}
                   data-connect-uitnodig-rol='1'
                 >
-                  <option value='familie'>{tr('Член родини (лише пристрої та квота Connect)', 'Gezinslid (alleen Connect-apparaten en quotum)')}</option>
+                  <option value='familie'>{tr('Член родини (лише пристрої та квота)', 'Gezinslid (alleen apparaten en quotum van Gezinsverbinding)')}</option>
                   <option value='gastheer'>{tr('Господар вузла (пауза та обладнання дому)', 'Gastheer van knooppunt (pauze en thuisactief)')}</option>
                   <option value='sponsor'>{tr('Спонсор лінії (лише ліміт оплати лінії, 0 % комісії)', 'Lijnsponsor (alleen lijnlimiet, 0 % vergoeding)')}</option>
                   <option value='operator'>{tr('Оператор зміни (знеособлений стан без секретів)', 'Dienstenoperator (geanonimiseerde status zonder geheimen)')}</option>
@@ -1799,8 +1799,8 @@ export default function VerbindenFamiliePagina({
               <div className='vf-veld' data-connect-uitnodig-diensten='1'>
                 <span>
                   {tr(
-                    'Дозволені служби платформи (Connect та ID завжди включено)',
-                    'Toegestane platformdiensten (Connect en ID altijd inbegrepen)',
+                    'Дозволені служби платформи («Родинний зв’язок» і налаштування завжди включено)',
+                    'Toegestane platformdiensten (Gezinsverbinding en accountinstellingen altijd inbegrepen)',
                   )}
                 </span>
                 <div className='vf-snel-keuzes'>
@@ -1873,7 +1873,7 @@ export default function VerbindenFamiliePagina({
           >
             <div className='vf-formulier-rij'>
               <label className='vf-veld'>
-                <span>{tr('Код запрошення Connect', 'Connect-uitnodigingscode')}</span>
+                <span>{tr('Код родинного запрошення', 'Uitnodigingscode Gezinsverbinding')}</span>
                 <input
                   value={aanvaardCode}
                   placeholder={tr('Вставте одноразовий код', 'Plak de eenmalige code')}
@@ -1999,8 +1999,8 @@ export default function VerbindenFamiliePagina({
         </div>
         <p className='vf-uitleg'>
           {tr(
-            'Повне вивантаження особистих даних (JSON або ZIP із таблицями та строками зберігання залишкових записів) виконується локально на сторінці облікового запису ID без автоматичного копіювання у Хмару. Добровільний вихід із Connect скасовує участь і згоди, не видаляючи ваш обліковий запис Мій простір.',
-            'Een volledige export van uw persoonsgegevens (JSON of ZIP inclusief bewaartermijnen van restregistraties) start u lokaal op uw ID-accountpagina zonder automatische kopie naar Cloud. Vrijwillig uit Connect stappen trekt uw deelname en toestemmingen in zonder uw Mijn Ruimte-account te verwijderen.',
+            'Повне вивантаження особистих даних (JSON або ZIP із таблицями та строками зберігання залишкових записів) виконується локально на сторінці облікового запису без автоматичного копіювання у Хмару. Добровільний вихід із Родинного зв’язку скасовує участь і згоди, не видаляючи ваш обліковий запис «Мій простір».',
+            'Een volledige export van uw persoonsgegevens (JSON of ZIP inclusief bewaartermijnen van restregistraties) start u lokaal op uw accountpagina zonder automatische kopie naar Cloud. Vrijwillig uit Gezinsverbinding stappen trekt uw deelname en toestemmingen in zonder uw account in Mijn Ruimte te verwijderen.',
           )}
         </p>
         <div className='knoppen'>
@@ -2010,7 +2010,7 @@ export default function VerbindenFamiliePagina({
             data-connect-naar-id-export='1'
           >
             <Download aria-hidden='true' />
-            <span>{tr('Вивантажити особисті дані в ID', 'Persoonsgegevens exporteren in ID')}</span>
+            <span>{tr('Вивантажити особисті дані', 'Persoonsgegevens exporteren')}</span>
           </a>
           {!bevestigUittreden ? (
             <button
@@ -2021,7 +2021,7 @@ export default function VerbindenFamiliePagina({
               data-connect-uittreden-open='1'
             >
               <LogOut aria-hidden='true' />
-              <span>{tr('Вийти з родинного Connect', 'Uit gezins-Connect stappen')}</span>
+              <span>{tr('Вийти з Родинного зв’язку', 'Uit Gezinsverbinding stappen')}</span>
             </button>
           ) : (
             <>
@@ -2033,7 +2033,7 @@ export default function VerbindenFamiliePagina({
                 data-connect-uittreden='1'
               >
                 <LogOut aria-hidden='true' />
-                <span>{tr('Підтвердити вихід із Connect', 'Uittreden uit Connect bevestigen')}</span>
+                <span>{tr('Підтвердити вихід із Родинного зв’язку', 'Uittreden uit Gezinsverbinding bevestigen')}</span>
               </button>
               <button
                 type='button'
@@ -2303,7 +2303,7 @@ export default function VerbindenFamiliePagina({
             </button>
             <button type='button' className='knop knop-secundair' onClick={() => wisselTab('overview')}>
               <ArrowLeft aria-hidden='true' />
-              <span>{tr('До огляду Connect', 'Naar Connect-overzicht')}</span>
+              <span>{tr('До огляду Родинного зв’язку', 'Naar overzicht Gezinsverbinding')}</span>
             </button>
           </div>
         </section>
@@ -2746,7 +2746,7 @@ export default function VerbindenFamiliePagina({
         id='vf-kop'
         dienst='verbindingen'
         lang={lang}
-        titelVoor='Connect'
+        titelVoor={tr('Родинний зв’язок', 'Gezinsverbinding')}
         titelCursief={tr('для родини', 'voor het gezin')}
         statistieken={kopStatistieken}
         primair={
@@ -2794,13 +2794,13 @@ export default function VerbindenFamiliePagina({
           </label>
           <IcoonActieKnop
             icoon={<RefreshCw size={15} aria-hidden='true' />}
-            label={tr('Оновити дані Connect', 'Connect-gegevens verversen')}
+            label={tr('Оновити дані', 'Gegevens van Gezinsverbinding verversen')}
             onClick={() => void laadOverzicht(false)}
           />
         </div>
       </div>
 
-      <nav className='vf-tabbalk' aria-label={tr('Розділи служби Connect', 'Onderdelen van Connect')}>
+      <nav className='vf-tabbalk' aria-label={tr('Розділи Родинного зв’язку', 'Onderdelen van Gezinsverbinding')}>
         {zichtbareTabs.map((item) => {
           const Icoon = item.icoon;
           const actief = item.id === huidigeTab;

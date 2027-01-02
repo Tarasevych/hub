@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "EENHEID-006/20270102-144246-antigravity",
+  "taakId": "EENHEID-006",
+  "tijd": "2027-01-02T14:42:46.805Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Antigravity Desktop",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Замінено зайві англійські назви меню, підказок доку, підменю, технічної смуги й службових сторінок на українські, прибрано літери-замінники марок і додано скидання старих збережених назв",
+    "nl": "Onnodige Engelse benamingen in menu, dock-tooltips, submenu-tabbladen, technische strook en servicepagina vervangen en merk-wachtslots in MenuGlyph en Merk toegepast"
+  },
+  "waarom": {
+    "uk": "Виявлено англійську підказку Connect та латинські літери марок замість рідних назв і векторних знаків у меню",
+    "nl": "Nederlandse en Oekraiense menuweergave toonden Engelse termen zoals Connect en letter-monogrammen"
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "EENHEID-005"
+    }
+  ],
+  "tak": "fix/eenheid-006-20270102-150500",
+  "pr": null,
+  "commits": [
+    "5ea53ca83fd24e2c7675abab0412abeb0de6d0a7"
+  ]
+}

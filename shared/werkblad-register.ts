@@ -70,13 +70,13 @@ export const DIENST_DEF: Record<typeof DIENST_IDS[number], DienstDef> = {
   github: { titel: { uk: 'GitHub', nl: 'GitHub' }, icoon: 'github', doel: 'github', tab: 'overview' },
   crm: { titel: { uk: 'Клієнтські взаємини', nl: 'Klantrelatiebeheer' }, icoon: 'relaties', doel: 'crm', tab: 'overview' },
   huis: { titel: { uk: 'Розумний будинок', nl: 'Slim huis' }, icoon: 'house', doel: 'huis', tab: 'overview' },
-  connect: { titel: { uk: 'Connect', nl: 'Connect' }, icoon: 'verbind', doel: 'connect', tab: 'overview' },
+  connect: { titel: { uk: 'Родинний зв’язок', nl: 'Gezinsverbinding' }, icoon: 'verbind', doel: 'connect', tab: 'overview' },
   mcp: { titel: { uk: 'Міст ШІ → сайт', nl: 'Brug AI → site' }, icoon: 'cable', doel: 'mcp', tab: 'agents' },
   tasks: { titel: { uk: 'Завдання', nl: 'Taken' }, icoon: 'tasks', doel: 'hub', tab: 'tasks' },
   calendar: { titel: { uk: 'Календар', nl: 'Agenda' }, icoon: 'calendar', doel: 'hub', tab: 'calendar' },
   notes: { titel: { uk: 'Нотатки', nl: 'Notities' }, icoon: 'notes', doel: 'hub', tab: 'notes' },
   identity: { titel: { uk: 'Налаштування', nl: 'Instellingen' }, icoon: 'settings', doel: 'identity', tab: 'personalization' },
-  api: { titel: { uk: 'API та інтеграції', nl: 'API en integraties' }, icoon: 'network', doel: 'api', tab: 'access' },
+  api: { titel: { uk: 'Програмні інтеграції', nl: 'API en integraties' }, icoon: 'network', doel: 'api', tab: 'access' },
   admin: { titel: { uk: 'Адміністрування', nl: 'Beheer' }, icoon: 'shield', doel: 'admin', tab: 'overview' },
   social: { titel: { uk: 'Соціальні мережі', nl: 'Sociale netwerken' }, icoon: 'share', doel: 'identity', tab: 'netwerken' },
 };
@@ -129,7 +129,7 @@ function dienstRegel(d: typeof DIENST_IDS[number]): RegisterRegel {
 function paginaRegel(d: string, p: string): RegisterRegel {
   const dienstTitel = DIENST_DEF[d as keyof typeof DIENST_DEF]?.titel ?? { uk: d, nl: d };
   const tech = TECH_DIENST(d) || isBeheerPagina(d, p);
-  const titel = { uk: serviceTabLabel(p, 'uk'), nl: serviceTabLabel(p, 'nl') };
+  const titel = { uk: serviceTabLabel(p, 'uk', d), nl: serviceTabLabel(p, 'nl', d) };
   return {
     id: `pg:${d}/${p}`, kind: 'shortcut', dienst: d, route: `${d}/${p}`, titel, icoon: paginaIcoon(d, p),
     categorie: tech ? 'technisch' : 'pagina', ruimtes: BEIDE, ...(tech ? { techDeur: true } : {}), beschikbaarheid: 'ready',

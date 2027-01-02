@@ -20,10 +20,10 @@ const DIENSTEN: Readonly<Record<string, DienstInfo>> = {
   'github.tarasevych.com': { dienst: 'github', icoon: Github, uk: 'GitHub', nl: 'GitHub' },
   'crm.tarasevych.com': { dienst: 'crm', icoon: Handshake, uk: 'Клієнтські взаємини', nl: 'Klantrelatiebeheer' },
   'huis.tarasevych.com': { dienst: 'huis', icoon: HousePlug, uk: 'Розумний будинок', nl: 'Slim huis' },
-  'connect.tarasevych.com': { dienst: 'connect', icoon: Wifi, uk: 'Connect', nl: 'Connect' },
+  'connect.tarasevych.com': { dienst: 'connect', icoon: Wifi, uk: 'Родинний зв’язок', nl: 'Gezinsverbinding' },
   'mcp.tarasevych.com': { dienst: 'mcp', icoon: Cable, uk: 'Міст ШІ → сайт', nl: 'Brug AI → site' },
   'admin.tarasevych.com': { dienst: 'admin', icoon: ShieldCheck, uk: 'Адміністрування', nl: 'Beheer' },
-  'api.tarasevych.com': { dienst: 'api', icoon: Network, uk: 'API та інтеграції', nl: 'API en integraties' },
+  'api.tarasevych.com': { dienst: 'api', icoon: Network, uk: 'Програмні інтеграції', nl: 'API en integraties' },
 };
 /** Сайти ШІ: справжній знак виробника з бази логотипів (src/merk). Microsoft Copilot — власний ключ, до його появи знак Microsoft. */
 const AI_SITES: Readonly<Record<string, { merk: string; naam: string; terugval?: string }>> = {

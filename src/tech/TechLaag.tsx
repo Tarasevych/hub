@@ -284,7 +284,7 @@ export default function TechLaag() {
   const bandMenu = actief && t.activatie ? [
     groep('naar', uk ? 'Розділи' : 'Onderdelen', [
       { k: 'beheer', icoon: <ShieldCheck aria-hidden='true' />, naam: uk ? 'Адміністрування' : 'Beheer', uitleg: uk ? 'Користувачі, оновлення, журнал' : 'Gebruikers, updates, logboek', doe: () => naar('admin', 'overview'), hier: hier('admin', 'overview'), url: adres('admin', 'overview') },
-      { k: 'api', icoon: <Network aria-hidden='true' />, naam: 'API', uitleg: uk ? 'Ключі, OAuth, вебхуки' : 'Sleutels, OAuth, webhooks', doe: () => naar('api', 'access'), hier: hier('api', 'access'), url: adres('api', 'access') },
+      { k: 'api', icoon: <Network aria-hidden='true' />, naam: uk ? 'Програмний доступ' : 'API', uitleg: uk ? 'Ключі, авторизація, вебвиклики' : 'Sleutels, OAuth, webhooks', doe: () => naar('api', 'access'), hier: hier('api', 'access'), url: adres('api', 'access') },
       { k: 'uitrol', icoon: <Rocket aria-hidden='true' />, naam: uk ? 'Розгортання' : 'Uitrol', uitleg: uk ? 'Випуски й стан сервера' : 'Releases en serverstand', doe: () => naar('mcp', 'dashboard'), hier: hier('mcp', 'dashboard'), url: adres('mcp', 'dashboard') },
       { k: 'ai-beleid', icoon: <Bot aria-hidden='true' />, naam: uk ? 'Доступ ШІ' : 'AI-toegang', uitleg: uk ? 'Що можуть агенти ШІ' : 'Wat AI-agents mogen', doe: () => naar('admin', 'ai'), hier: hier('admin', 'ai'), url: adres('admin', 'ai') },
       { k: 'account', icoon: <Home aria-hidden='true' />, naam: uk ? 'Обліковий запис' : 'Account', uitleg: uk ? 'Ваш простір (клієнтський)' : 'Uw ruimte (klantprofiel)', doe: () => naar('hub', 'overview'), hier: hier('hub', 'overview'), url: adres('hub', 'overview') },

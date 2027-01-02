@@ -183,6 +183,11 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
     );
   }
 
+  // EENHEID-006: офіційний знак має пріоритет над нейтральною плашкою — доки таблиця src/merk/officieel вантажиться, не блимаємо літерою-монограмою.
+  if (terugval === undefined && sleutel && OFFICIEEL_SLEUTELS.has(sleutel) && !officieelGeladen()) {
+    return <span ref={(el) => { elRef.current = el; }} {...a11y} className={`${klasse} merk-wacht`} data-merk='wacht' data-merk-naam={sleutel} style={{ ...maatStijl, borderRadius: maat ? Math.round(maat * (vorm === 'rond' ? 0.5 : 0.28)) : undefined }} />;
+  }
+
   if (gevonden?.neutraal) {
     // NEUTRALE PLAAT: geen nagetekend logo maar de beginletters van de naam op de merktoon — voor elk zulk merk dezelfde vorm.
     // Doos 48 (niet 24): zo is de lettergrootte in de eigen eenheden ≥ 12 en leest geen enkele meting «te kleine letter» uit het attribuut.

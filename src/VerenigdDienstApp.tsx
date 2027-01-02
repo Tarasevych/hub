@@ -373,10 +373,10 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       github:['GitHub — Мій простір','GitHub — Mijn Ruimte'],
       crm:['Клієнтські взаємини — Мій простір','Klantrelatiebeheer — Mijn Ruimte'],
       huis:['Розумний будинок — Мій простір','Slim huis — Mijn Ruimte'],
-      connect:['Connect — Мій простір','Connect — Mijn Ruimte'],
+      connect:['Родинний зв’язок — Мій простір','Gezinsverbinding — Mijn Ruimte'],
       mcp:['Міст ШІ — Мій простір','Brug AI — Mijn Ruimte'],
       identity:['Налаштування — Мій простір','Instellingen — Mijn Ruimte'],
-      api:['API та інтеграції — Мій простір','API en integraties — Mijn Ruimte'],
+      api:['Програмні інтеграції — Мій простір','API en integraties — Mijn Ruimte'],
       admin:['Адміністрування — Мій простір','Beheer — Mijn Ruimte'],
     };
     const aanmeld=service==='identity'&&state==='signed_out'&&(location.pathname||'/')==='/';
@@ -394,10 +394,10 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
     github:tr('GitHub та код','GitHub en code'),
     crm:tr('Клієнтські взаємини','Klantrelatiebeheer'),
     huis:tr('Розумний будинок','Slim huis'),
-    connect:tr('Connect','Connect'),
+    connect:tr('Родинний зв’язок','Gezinsverbinding'),
     mcp:tr('Міст ШІ → сайт','Brug AI → site'),
     identity:tr('Налаштування','Instellingen'),
-    api:tr('API та інтеграції','API en integraties'),
+    api:tr('Програмні інтеграції','API en integraties'),
     admin:tr('Адміністрування','Beheer'),
   };
   const weergave=useWeergave();
@@ -917,12 +917,12 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       setConnectAanvaardCode('');
       await vlaggenVernieuwen().catch(()=>undefined);
       await bootstrap();
-      say('Запрошення до родинного Connect прийнято. Простір відкрито.','De gezinsuitnodiging voor Connect is aanvaard. De ruimte is geopend.');
+      say('Запрошення до Родинного зв’язку прийнято. Простір відкрито.','De gezinsuitnodiging voor Gezinsverbinding is aanvaard. De ruimte is geopend.');
       if(service!=='connect'){
         navigate('connect','overview',false);
       }
     }catch{
-      say('Код запрошення Connect недійсний, прострочений або призначений для іншої електронної адреси.','De Connect-uitnodigingscode is ongeldig, verlopen of bestemd voor een ander e-mailadres.');
+      say('Код запрошення Родинного зв’язку недійсний, прострочений або призначений для іншої електронної адреси.','De uitnodigingscode voor Gezinsverbinding is ongeldig, verlopen of bestemd voor een ander e-mailadres.');
     }finally{
       setConnectAanvaardBezig(false);
     }
@@ -997,11 +997,11 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
               void aanvaardConnectUitnodiging();
             }}
           >
-            <strong>{tr('Маєте код родинного запрошення Connect?','Hebt u een Connect-gezinsuitnodigingscode?')}</strong>
-            <small>{tr('Введіть одноразовий код від власника родини, щоб підтвердити участь і відкрити кабінет Connect.','Voer de eenmalige code van de gezinseigenaar in om uw deelname te bevestigen en Connect te openen.')}</small>
+            <strong>{tr('Маєте код родинного запрошення?','Hebt u een gezinsuitnodigingscode?')}</strong>
+            <small>{tr('Введіть одноразовий код від власника родини, щоб підтвердити участь і відкрити кабінет Родинного зв’язку.','Voer de eenmalige code van de gezinseigenaar in om uw deelname te bevestigen en Gezinsverbinding te openen.')}</small>
             <input
               value={connectAanvaardCode}
-              aria-label={tr('Код запрошення Connect','Connect-uitnodigingscode')}
+              aria-label={tr('Код родинного запрошення','Uitnodigingscode voor Gezinsverbinding')}
               placeholder={tr('Вставте одноразовий код','Plak de eenmalige code')}
               onChange={e=>setConnectAanvaardCode(e.target.value)}
               data-connect-aanvaard-invoer='1'
@@ -1064,20 +1064,20 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
           </div>
           <p>
             {tr(
-              'Для вашого родинного облікового запису відкрито лише погоджені власником служби. Ви завжди можете користуватися дозволеними службами та керувати своїм профілем у Налаштуваннях ID.',
-              'Voor uw gezinsaccount zijn uitsluitend de door de eigenaar goedgekeurde diensten geopend. U kunt altijd uw toegestane diensten gebruiken en uw profiel beheren in ID-instellingen.',
+              'Для вашого родинного облікового запису відкрито лише погоджені власником служби. Ви завжди можете користуватися дозволеними службами та керувати своїм профілем у налаштуваннях облікового запису.',
+              'Voor uw gezinsaccount zijn uitsluitend de door de eigenaar goedgekeurde diensten geopend. U kunt altijd uw toegestane diensten gebruiken en uw profiel beheren in uw accountinstellingen.',
             )}
           </p>
           <div className='access-gate-acties'>
             {connectVlag&&dienstToegestaan('connect',accountRechten(user),techActief(tech))&&(
               <button type='button' onClick={()=>navigate('connect','overview')}>
                 <Wifi aria-hidden='true'/>
-                <span>{tr('Перейти в родинний Connect','Naar gezins-Connect')}</span>
+                <span>{tr('Перейти в Родинний зв’язок','Naar Gezinsverbinding')}</span>
               </button>
             )}
             <button type='button' className='signed-out-add-account' onClick={()=>navigate('identity','account')}>
               <KeyRound aria-hidden='true'/>
-              <span>{tr('Відкрити Налаштування ID','ID-instellingen openen')}</span>
+              <span>{tr('Відкрити налаштування облікового запису','Accountinstellingen openen')}</span>
             </button>
           </div>
         </section>
@@ -1121,7 +1121,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
           <ProductEmptyState
             icon={Wifi}
             title={names.connect}
-            description={tr('Родинний кабінет Connect наразі вимкнено в перемикачах можливостей.','Het gezinsoverzicht van Connect staat momenteel uit in de functieschakelaars.')}
+            description={tr('Кабінет Родинного зв’язку наразі вимкнено в перемикачах можливостей.','Gezinsverbinding staat momenteel uit in de functieschakelaars.')}
           />
         );
       }

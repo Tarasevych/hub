@@ -38,7 +38,7 @@ export const STROOK_NAMEN: Readonly<Record<string, { uk: string; nl: string }>> 
   wissel: { uk: 'Перемикання простору', nl: 'Ruimte wisselen' },
   uit: { uk: 'Вийти з технічного', nl: 'Technisch verlaten' },
   beheer: { uk: 'Адміністрування', nl: 'Beheer' },
-  api: { uk: 'API', nl: 'API' },
+  api: { uk: 'Програмний доступ', nl: 'API' },
   uitrol: { uk: 'Розгортання', nl: 'Uitrol' },
   'ai-beleid': { uk: 'Доступ ШІ', nl: 'AI-toegang' },
   account: { uk: 'Обліковий запис', nl: 'Account' },

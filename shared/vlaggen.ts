@@ -1672,7 +1672,7 @@ const VLAG_META: Record<string, VlagMeta> = {
     status: 'experimenteel',
   },
   'connect-familie-v1': {
-    functie: ['Родинний зв’язок Connect', 'Gezinsverbinding Connect'],
+    functie: ['Родинний зв’язок', 'Gezinsverbinding'],
     groep: 'schil',
     status: 'experimenteel',
   },

@@ -197,8 +197,8 @@ const VAST: Readonly<Record<string, WeigeringRegel>> = Object.freeze({
   DIENST_TOEGANG_GEWEIGERD: {
     uk: 'Доступ до цієї служби не відкрито для вашого родинного облікового запису. Нічого не змінено.',
     nl: 'Toegang tot deze dienst is niet vrijgegeven voor uw gezinsaccount. Er is niets gewijzigd.',
-    doenUk: 'Перейдіть до дозволеної служби (наприклад Connect або Налаштування ID) або попросіть власника родини відкрити доступ до цієї служби.',
-    doenNl: 'Open een toegestane dienst (zoals Connect of ID-instellingen) of vraag de gezinseigenaar toegang tot deze dienst te verlenen.',
+    doenUk: 'Перейдіть до дозволеної служби (наприклад Родинний зв’язок або налаштування облікового запису) або попросіть власника родини відкрити доступ до цієї служби.',
+    doenNl: 'Open een toegestane dienst (zoals Gezinsverbinding of uw accountinstellingen) of vraag de gezinseigenaar toegang tot deze dienst te verlenen.',
   },
   ALLEEN_BEHEERDER_MAG_UITNODIGEN: {
     uk: 'Створювати родинні запрошення та змінювати перелік дозволених служб може лише власник або адміністратор сайту. Нічого не змінено.',
@@ -219,10 +219,10 @@ const VAST: Readonly<Record<string, WeigeringRegel>> = Object.freeze({
     doenNl: 'Schakel de toestemming voor verkeersrelais in op het tabblad «Familie en rollen» en herhaal de actie.',
   },
   CONNECT_DIENST_NIET_TOEGESTAAN: {
-    uk: 'Маршрути родинного Connect приймають запити лише з дозволених служб екосистеми. Нічого не змінено.',
-    nl: 'De routes van gezins-Connect nemen uitsluitend verzoeken aan vanuit toegestane ecosysteemdiensten. Er is niets gewijzigd.',
-    doenUk: 'Відкрийте кабінет Connect напряму та повторіть дію.',
-    doenNl: 'Open het Connect-overzicht rechtstreeks en herhaal de actie.',
+    uk: 'Маршрути служби «Родинний зв’язок» приймають запити лише з дозволених служб екосистеми. Нічого не змінено.',
+    nl: 'De routes van Gezinsverbinding nemen uitsluitend verzoeken aan vanuit toegestane ecosysteemdiensten. Er is niets gewijzigd.',
+    doenUk: 'Відкрийте кабінет Родинного зв’язку напряму та повторіть дію.',
+    doenNl: 'Open het overzicht van Gezinsverbinding rechtstreeks en herhaal de actie.',
   },
 });
 

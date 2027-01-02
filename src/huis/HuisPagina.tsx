@@ -76,7 +76,7 @@ const maakHuisPauzeBronId = () => {
 };
 const HUIS_CONNECT_WOORDEN = {
   uk: {
-    titel: 'Домашній вузол Connect і пріоритет оселі',
+    titel: 'Домашній вузол Родинного зв’язку й пріоритет оселі',
     verbonden: 'Вузол підключено · домашня лінія під захистом',
     gepauzeerd: 'Вузол на паузі · пріоритет оселі активний',
     nietVerbonden: 'Вузол не підключено · локальна пауза працює автономно',
@@ -86,14 +86,14 @@ const HUIS_CONNECT_WOORDEN = {
     standaardReden: 'Пріоритет домашньої лінії господаря',
     pauzeActie: 'Локальна пауза з пріоритетом дому',
     hervatActie: 'Відновити роботу вузла',
-    journaalKoppeling: 'Журнал вузла в Connect',
-    wachtrijMelding: 'У локальній черзі очікує синхронізації з API:',
-    opgeslagenSync: 'Вузол поставлено на паузу й синхронізовано з журналом Connect.',
-    hervatSync: 'Роботу домашнього вузла відновлено в журналі Connect.',
+    journaalKoppeling: 'Журнал вузла в Родинному зв’язку',
+    wachtrijMelding: 'У локальній черзі очікує синхронізації:',
+    opgeslagenSync: 'Вузол поставлено на паузу й синхронізовано з журналом Родинного зв’язку.',
+    hervatSync: 'Роботу домашнього вузла відновлено в журналі Родинного зв’язку.',
     opgeslagenLokaal: 'Локальну паузу збережено автономно. Вона передасться однією подією після відновлення API.',
   },
   nl: {
-    titel: 'Connect-thuisknooppunt en voorrang voor woning',
+    titel: 'Thuisknooppunt van Gezinsverbinding en voorrang voor woning',
     verbonden: 'Knooppunt verbonden · thuislijn beschermd',
     gepauzeerd: 'Knooppunt gepauzeerd · voorrang woning actief',
     nietVerbonden: 'Knooppunt niet verbonden · lokale pauze werkt zelfstandig',
@@ -103,10 +103,10 @@ const HUIS_CONNECT_WOORDEN = {
     standaardReden: 'Voorrang voor de thuislijn van de gastheer',
     pauzeActie: 'Lokale pauze met voorrang voor thuis',
     hervatActie: 'Knooppunt hervatten',
-    journaalKoppeling: 'Knooppuntlogboek in Connect',
-    wachtrijMelding: 'In lokale wachtrij voor API-synchronisatie:',
-    opgeslagenSync: 'Het knooppunt is gepauzeerd en gesynchroniseerd met het Connect-logboek.',
-    hervatSync: 'Het thuisknooppunt is hervat in het Connect-logboek.',
+    journaalKoppeling: 'Knooppuntlogboek in Gezinsverbinding',
+    wachtrijMelding: 'In lokale wachtrij voor synchronisatie:',
+    opgeslagenSync: 'Het knooppunt is gepauzeerd en gesynchroniseerd met het logboek van Gezinsverbinding.',
+    hervatSync: 'Het thuisknooppunt is hervat in het logboek van Gezinsverbinding.',
     opgeslagenLokaal: 'Lokale pauze zelfstandig bewaard. Wordt als één gebeurtenis verzonden zodra de API herstelt.',
   },
 } as const;

@@ -15,7 +15,7 @@ type Tr = (uk: string, nl: string) => string;
 export function itemNaam(item: string, lang: 'uk' | 'nl') {
   const o = ontleed(item), d = MENU_CATALOG.find((e) => e.id === o?.dienst);
   const dienst = d ? d[lang] : o?.dienst || item;
-  return o?.pagina ? `${serviceTabLabel(o.pagina, lang)} (${dienst})` : dienst;
+  return o?.pagina ? `${serviceTabLabel(o.pagina, lang, o.dienst)} (${dienst})` : dienst;
 }
 export default function MenuIndelingInstellingen({ tr }: { tr: Tr }) {
   const v = useZijbalkVoorkeuren(), lang: 'uk' | 'nl' = tr('uk', 'nl') === 'uk' ? 'uk' : 'nl';
