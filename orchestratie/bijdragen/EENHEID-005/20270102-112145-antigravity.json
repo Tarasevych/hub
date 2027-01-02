@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "EENHEID-005/20270102-112145-antigravity",
+  "taakId": "EENHEID-005",
+  "tijd": "2027-01-02T11:21:45.097Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Antigravity Desktop",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Виправлено чотири вади після випуску EENHEID-004: прибрано горизонтальну смугу та обрізання панелі сповіщень, усунено накладання тексту в кнопках з іконкою та текстом, зупинено фонове завантаження застарілих і дзеркальних оновлень та збережено справжній час створення сповіщень без хибного показу щойно.",
+    "nl": "Vier gebreken na uitgave EENHEID-004 hersteld: horizontale schuifbalk en afsnijding van het meldingenpaneel verwijderd, tekstoverlap in knoppen met pictogram en label opgelost, onnodig op de achtergrond ophalen of hervatten van verouderde of eigen spiegel-updates gestopt en de echte aanmaaktijd van meldingen bewaard zonder valse zojuist-weergave."
+  },
+  "waarom": {
+    "uk": "Власник зафіксував переповнення розгорнутих сповіщень на 61 піксель, накладання рядків у кнопці адміністрування входу, появу фіктивної плашки розгортання без активного оновлення та повторення давніх повідомлень як щойно створених.",
+    "nl": "De eigenaar meldde een horizontale overloop van 61 px in uitgevouwen meldingen, overlappende tekstregels op de beheerknop voor aanmelden, een spookbalk voor uitrol zonder actieve update en herhaling van oude meldingen met het label zojuist."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "EENHEID-004"
+    }
+  ],
+  "tak": "fix/eenheid-005-20270102-120000",
+  "pr": null,
+  "commits": [
+    "5c4f106ef7f26362ef4f81d744031e41031ad1c2"
+  ]
+}

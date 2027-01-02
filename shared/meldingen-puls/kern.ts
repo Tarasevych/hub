@@ -1061,14 +1061,20 @@ export function detecteerLiveVoortgang(
   stroom: readonly MeldingEcosysteemGebeurtenis[],
   lang: Taal,
   nu = Date.now(),
-  opties?: { actieveVersie?: string | null },
+  opties?: { actieveVersie?: string | null; geenActieveUitrolOpServer?: boolean },
 ): LiveVoortgangPilInfo | null {
   const versVensterMs = 45 * 60_000;
   const actieveVersie = String(opties?.actieveVersie || '').trim();
+  const geenUitrolOpServer = opties?.geenActieveUitrolOpServer === true;
   for (const g of stroom) {
     if (g.status === 'archief' || g.status === 'opgelost') continue;
     if (nu - g.bijgewerktOp > versVensterMs) continue;
     const gSoort = typeof g.meta?.soort === 'string' ? g.meta.soort : '';
+    const isUitrolGebeurtenis =
+      g.bron.startsWith('uitrol.')
+      || gSoort.startsWith('uitrol.')
+      || String(g.externeSleutel || '').startsWith('uitrol:');
+    if (geenUitrolOpServer && isUitrolGebeurtenis) continue;
     const isUitrolStart = g.bron === 'uitrol.gestart' || gSoort === 'uitrol.gestart';
     if (isUitrolStart && actieveVersie !== '') {
       const metaVersie = String(g.meta?.versie || '').trim() || (UITROL_VERSIE_RE.exec(g.titel)?.[1] ?? '');

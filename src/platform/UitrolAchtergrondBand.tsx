@@ -30,7 +30,28 @@ import './uitrol-achtergrond-band.css';
 const mb = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const UPDATES_URL = 'https://admin.tarasevych.com/updates';
 const PLEK_SLEUTEL = 'tsv:uitrol-band-plek:v1';
+const GEMELD_SLEUTEL = 'tsv:uitrol-band-gemeld:v1';
+const GEMELD_MAX = 120;
 const BEVESTIG_SECONDEN = 5;
+
+function leesGemeldeBandSleutels(): Set<string> {
+  try {
+    if (typeof localStorage === 'undefined') return new Set();
+    const raw = JSON.parse(localStorage.getItem(GEMELD_SLEUTEL) || '[]');
+    return Array.isArray(raw) ? new Set(raw.map(String).filter(Boolean)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function bewaarGemeldeBandSleutel(sleutel: string): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const lijst = [...leesGemeldeBandSleutels()].filter((k) => k !== sleutel);
+    lijst.push(sleutel);
+    localStorage.setItem(GEMELD_SLEUTEL, JSON.stringify(lijst.slice(-GEMELD_MAX)));
+  } catch { /* приватний режим */ }
+}
 
 export { begrensBandPlek, type BandPlek };
 
@@ -100,17 +121,18 @@ export default function UitrolAchtergrondBand() {
   useEffect(() => startUitrolAchtergrondPolling(), []);
 
   // UITROL-005 (Б5): живі сповіщення та оновлення дзвіночка на будь-якому маршруті (включно з /updates).
-  const gemeldGebeurtenissen = useRef<Set<string>>(new Set());
+  const gemeldGebeurtenissen = useRef<Set<string>>(leesGemeldeBandSleutels());
   const vorigeRunStaat = useRef<{ id: string; staat: string }>({ id: '', staat: '' });
   useEffect(() => {
     const srv = snap.server;
     if (!srv) return;
     const r = srv.run;
     const wachtVer = srv.laatsteWachtendVersie || '';
-    if ((srv.wachtend || 0) > 0 && wachtVer) {
+    if ((srv.wachtend || 0) > 0 && wachtVer && (!srv.actieveVersie || wachtVer > srv.actieveVersie)) {
       const wSleutel = `wacht:${wachtVer}`;
       if (!gemeldGebeurtenissen.current.has(wSleutel)) {
         gemeldGebeurtenissen.current.add(wSleutel);
+        bewaarGemeldeBandSleutel(wSleutel);
         emitCanonicalNotice({
           text: lang === 'uk' ? `Оновлення ${wachtVer} чекає схвалення` : `Update ${wachtVer} wacht op goedkeuring`,
           kind: 'info',
@@ -126,12 +148,16 @@ export default function UitrolAchtergrondBand() {
       }
     }
     if (r) {
-      const nieuwEinde = r.staat !== 'bezig' && (vorigeRunStaat.current.id === r.id && vorigeRunStaat.current.staat === 'bezig' || Date.now() - Date.parse(r.bijgewerkt) < 45_000);
+      const runBijgewerktMs = Date.parse(r.bijgewerkt);
+      const runEindeTijd = Number.isFinite(runBijgewerktMs) ? runBijgewerktMs : undefined;
+      const netKlaar = vorigeRunStaat.current.id === r.id && vorigeRunStaat.current.staat === 'bezig';
+      const nieuwEinde = r.staat !== 'bezig' && (netKlaar || (typeof runEindeTijd === 'number' && Date.now() - runEindeTijd < 45_000));
       vorigeRunStaat.current = { id: r.id, staat: r.staat };
       if (nieuwEinde) {
         const eindSleutel = `run:${r.id}:${r.staat}`;
         if (!gemeldGebeurtenissen.current.has(eindSleutel)) {
           gemeldGebeurtenissen.current.add(eindSleutel);
+          bewaarGemeldeBandSleutel(eindSleutel);
           const ok = r.staat === 'klaar';
           emitCanonicalNotice({
             text: ok
@@ -144,6 +170,7 @@ export default function UitrolAchtergrondBand() {
             subdomein: 'systeem',
             topic: `uitrol|run|${r.versie || r.id}`,
             meldingId: `uitrol:${eindSleutel}`,
+            ...(runEindeTijd ? { createdAt: runEindeTijd } : {}),
             dedupeSeconds: 120,
             link: { href: UPDATES_URL, label: lang === 'uk' ? 'Деталі' : 'Details' },
           });
@@ -151,7 +178,7 @@ export default function UitrolAchtergrondBand() {
         }
       }
     }
-  }, [lang, snap.server?.run?.id, snap.server?.run?.staat, snap.server?.wachtend, snap.server?.laatsteWachtendVersie]);
+  }, [lang, snap.server?.actieveVersie, snap.server?.run?.id, snap.server?.run?.staat, snap.server?.run?.bijgewerkt, snap.server?.wachtend, snap.server?.laatsteWachtendVersie]);
 
   // При зміні розміру екрана утримуємо переміщений боксик у видимих межах вікна.
   useEffect(() => {

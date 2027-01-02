@@ -185,8 +185,8 @@ export default function AanbiederCatalogus({
             )}
           </span>
           <a className='amv-knop is-klein' href={adminSsoAdres(lang)}>
-            <ExternalLink aria-hidden='true' />
-            {tr(lang, 'Керувати в admin/sso', 'Beheren in admin/sso')}
+            <ExternalLink size={14} aria-hidden='true' />
+            <span>{tr(lang, 'Керувати в admin/sso', 'Beheren in admin/sso')}</span>
           </a>
         </p>
       ) : null}

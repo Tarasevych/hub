@@ -56,7 +56,35 @@ import { berekenBelTeller } from '../shared/meldingen-groepering';
 import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '../shared/meldingen-puls/kern';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
-import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot, useUitrolAchtergrond } from './platform/uitrol-achtergrond-beheer';
+import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot, heeftActiefUitrolProces, useUitrolAchtergrond } from './platform/uitrol-achtergrond-beheer';
+
+const VERS_SERVER_TOAST_VENSTER_MS = 120_000;
+const SERVER_TOAST_GEZIEN_MAX = 600;
+const serverToastGezienSleutel = (scope: string): string => {
+  const basis = String(scope || '').split(':')[0].trim().toLowerCase() || 'anon';
+  return `tsv:server-toast-gezien:v1:${basis}`;
+};
+const leesServerToastGezien = (scope: string): Set<string> => {
+  try {
+    if (typeof localStorage === 'undefined') return new Set();
+    const raw = JSON.parse(localStorage.getItem(serverToastGezienSleutel(scope)) || '[]');
+    return Array.isArray(raw) ? new Set(raw.map(String).filter(Boolean)) : new Set();
+  } catch {
+    return new Set();
+  }
+};
+const bewaarServerToastGezien = (scope: string, extraIds: Iterable<string>): Set<string> => {
+  const huidig = leesServerToastGezien(scope);
+  const alles = [...new Set([...huidig, ...extraIds])];
+  const begrensd = alles.slice(Math.max(0, alles.length - SERVER_TOAST_GEZIEN_MAX));
+  const resultaat = new Set(begrensd);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(serverToastGezienSleutel(scope), JSON.stringify(begrensd));
+    }
+  } catch { /* приватний режим */ }
+  return resultaat;
+};
 
 declare const __MR_BOUW_VERSIE__: string;
 const INGEBOUWDE_PAGINA_VERSIE = typeof __MR_BOUW_VERSIE__ === 'string' && /^\d{8}-\d{6}$/.test(__MR_BOUW_VERSIE__) ? __MR_BOUW_VERSIE__ : '';
@@ -186,7 +214,8 @@ export default function CanonicalNotificationCenter(p: Props) {
   const recentePopups = useRef<RecentePopup[]>([]);
   const lastProp = useRef('');
   const unlocked = useRef(false);
-  const serverKnown = useRef<Set<string> | null>(null);
+  const priveServerKnown = useRef<Set<string> | null>(null);
+  const techServerKnown = useRef<Set<string> | null>(null);
   const bellRef = useRef<HTMLButtonElement | null>(null);
   const soundRef = useRef(sound);
   const propsRef = useRef(p);
@@ -417,6 +446,9 @@ export default function CanonicalNotificationCenter(p: Props) {
     const type = opties.type ?? notice.type ?? typeVanBron(notice.source);
     const kind: CanonicalNoticeKind = notice.kind || 'info';
     const nu = Date.now();
+    const gebeurtenisTijd = typeof notice.createdAt === 'number' && Number.isFinite(notice.createdAt) && notice.createdAt > 0
+      ? Math.min(notice.createdAt, nu)
+      : nu;
     const sectie = styleOf(notice.source || '', propsRef.current.lang).section;
     const basis = vk(type);
     // INTEG-001 (oude fout): «Не турбувати» beloofde «без звуку й спливних вікон», maar alleen het geluid zweeg. Nu ook geen pop-up
@@ -468,7 +500,7 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (notice.action) registerCanonicalNoticeAction(id, notice.action);
     if (!notice.transient) {
       saveRetained((rijen) => [{
-        id, text: tekst, kind, createdAt: nu, source: notice.source || '', read: false, ...(notice.action ? { heeftActie: true } : {}),
+        id, text: tekst, kind, createdAt: gebeurtenisTijd, source: notice.source || '', read: false, ...(notice.action ? { heeftActie: true } : {}),
         ...(notice.details?.length ? { details: normalizeDetails(notice.details) } : {}), ...(link ? { link } : {}),
         action: notice.action, actionExpiresAt: notice.actionExpiresAt, explain, groep, onderwerp: notice.topic, count: 1,
         ...(notice.context?.trim() ? { context: notice.context.trim().slice(0, 200) } : {}),
@@ -479,7 +511,7 @@ export default function CanonicalNotificationCenter(p: Props) {
       ? { ...voorkeur, seconden: Math.max(voorkeur.seconden || 0, 8) }
       : voorkeur;
     const next: Active = {
-      ...notice, type, text: tekst, explain, id, kind, createdAt: nu, expanded: false, origin, stil: !geluid,
+      ...notice, type, text: tekst, explain, id, kind, createdAt: gebeurtenisTijd, expanded: false, origin, stil: !geluid,
       levensduurMs: popupLevensduurMs(effectieveVoorkeur, tekst, explain, kind), serverId: opties.serverId,
       meldingId: notice.meldingId ?? (notice.transient ? (opties.serverId ? `s:${opties.serverId}` : undefined) : `l:${id}`),
     };
@@ -564,6 +596,9 @@ export default function CanonicalNotificationCenter(p: Props) {
     const huidig = aftelRef.current;
     if (!huidig) return;
     const nu = Date.now();
+    const gebeurtenisTijd = typeof notice.createdAt === 'number' && Number.isFinite(notice.createdAt) && notice.createdAt > 0
+      ? Math.min(notice.createdAt, nu)
+      : nu;
     const bijgewerkt = !gepauzeerd(huidig) && laatsteTikRef.current > 0
       ? tikAftelling(huidig, Math.max(0, nu - laatsteTikRef.current))
       : huidig;
@@ -647,6 +682,9 @@ export default function CanonicalNotificationCenter(p: Props) {
     const overMs = Math.max(0, aftelRef.current?.over ?? active.levensduurMs);
     const timer = window.setTimeout(() => {
       const nu = Date.now();
+    const gebeurtenisTijd = typeof notice.createdAt === 'number' && Number.isFinite(notice.createdAt) && notice.createdAt > 0
+      ? Math.min(notice.createdAt, nu)
+      : nu;
       const a = aftelRef.current;
       if (!a) return;
       const vorige = laatsteTikRef.current || nu;
@@ -731,7 +769,8 @@ export default function CanonicalNotificationCenter(p: Props) {
     const rows = readRows(p.scope);
     retainedRef.current = rows;
     setRetained(rows);
-    serverKnown.current = null;
+    priveServerKnown.current = null;
+    techServerKnown.current = null;
     opslagOk.current = true;
     /* Een ander tabblad (zelfde subdomein) wijzigde de lijst: meteen overnemen — gelezen, opgelost en verwijderd blijven zo gelijk. */
     const opOpslag = (event: StorageEvent) => {
@@ -815,10 +854,45 @@ export default function CanonicalNotificationCenter(p: Props) {
 
   // Nieuwe servermeldingen (of technische): geluid als een type dat mag; één pop-up met de titel als een type opduiken mag.
   useEffect(() => {
-    // INTEG-001: dezelfde servermelding kan in beide lijsten zitten; per id één keer (anders «+1» en twee keer geluid voor één melding).
-    const alle = uniekOpId([...(p.serverItems || []), ...(p.techItems || [])]).filter((item) => !item.read);
-    const unreadIds = new Set(alle.map((item) => item.id));
-    if (serverKnown.current === null) { serverKnown.current = unreadIds; return; }
+    const priveLijst = (p.serverItems || []).filter((item) => !item.read);
+    const techLijst = (p.techItems || []).filter((item) => !item.read);
+    const nu = Date.now();
+    const gezien = leesServerToastGezien(p.scope);
+    const nieuweGezien: string[] = [];
+
+    // Перший прихід даних для кожного з двох потоків (prive і tech) фіксуємо окремо, щоб запізнілий fetch одного не піднімав старі іншого.
+    const filterStroom = (lijst: CanonicalServerNotification[], knownRef: { current: Set<string> | null }): CanonicalServerNotification[] => {
+      const ids = new Set(lijst.map((item) => item.id));
+      if (knownRef.current === null) {
+        if (lijst.length === 0) return [];
+        knownRef.current = ids;
+        for (const item of lijst) {
+          if (!gezien.has(item.id)) nieuweGezien.push(item.id);
+        }
+        return [];
+      }
+      const added: CanonicalServerNotification[] = [];
+      for (const item of lijst) {
+        if (knownRef.current.has(item.id)) continue;
+        const isOud = typeof item.createdAt === 'number' && item.createdAt > 0 && nu - item.createdAt > VERS_SERVER_TOAST_VENSTER_MS;
+        if (isOud || gezien.has(item.id)) {
+          if (!gezien.has(item.id)) nieuweGezien.push(item.id);
+          continue;
+        }
+        nieuweGezien.push(item.id);
+        added.push(item);
+      }
+      knownRef.current = ids;
+      return added;
+    };
+
+    const nieuwUitBeide = uniekOpId([
+      ...filterStroom(priveLijst, priveServerKnown),
+      ...filterStroom(techLijst, techServerKnown),
+    ]);
+    if (nieuweGezien.length > 0) bewaarServerToastGezien(p.scope, nieuweGezien);
+
+    const alleUnread = uniekOpId([...priveLijst, ...techLijst]);
     const uitrolSnap = getUitrolAchtergrondSnapshot().server;
     const isVerouderdeUitrolWachtMelding = (item: CanonicalServerNotification): boolean => {
       if (item.kind !== 'uitrol') return false;
@@ -831,13 +905,12 @@ export default function CanonicalNotificationCenter(p: Props) {
       if (uitrolSnap.goedgekeurd?.some((g) => g.versie === v)) return true;
       return false;
     };
-    for (const item of alle) {
+    for (const item of alleUnread) {
       if (isVerouderdeUitrolWachtMelding(item)) {
         void propsRef.current.onReadServer?.(item.id);
       }
     }
-    const added = alle.filter((item) => !serverKnown.current?.has(item.id) && !isVerouderdeUitrolWachtMelding(item) && vk(soortInfo(item.kind).type).tonen);
-    serverKnown.current = unreadIds;
+    const added = nieuwUitBeide.filter((item) => !isVerouderdeUitrolWachtMelding(item) && vk(soortInfo(item.kind).type).tonen);
     if (!added.length) return;
     // IDENTITEIT-015: тихі години — некритичні нові серверні сповіщення не спливають і не звучать, лише рахуються для підсумку.
     const stilNuServer = stilNu(p.stil, new Date());
@@ -856,6 +929,7 @@ export default function CanonicalNotificationCenter(p: Props) {
         text: toon.length > 1 ? `${item.title} (+${toon.length - 1})` : item.title,
         kind: info.ernst === 'kritiek' ? 'warning' : 'info',
         source: dienst || 'server', transient: true, meldingId: `s:${item.id}`,
+        ...(item.createdAt > 0 ? { createdAt: item.createdAt } : {}),
         ...(info.type !== 'systeem' ? { context: t(...typeInfo(info.type).naam) } : {}),
         ...(item.message ? { explain: item.message } : {}),
         ...(item.link ? { link: { href: item.link, label: plek ? t(`Відкрити: ${plek}`, `Openen: ${plek}`) : t('Відкрити, де це виправити', 'Openen waar u het oplost') } } : {}),
@@ -863,7 +937,11 @@ export default function CanonicalNotificationCenter(p: Props) {
     } else if (klinkt) {
       playChime();
     }
-  }, [[...(p.serverItems || []), ...(p.techItems || [])].map((item) => `${item.id}:${item.read ? 1 : 0}`).join('|')]);
+  }, [
+    p.scope,
+    (p.serverItems || []).map((item) => `${item.id}:${item.read ? 1 : 0}`).join('|'),
+    (p.techItems || []).map((item) => `${item.id}:${item.read ? 1 : 0}`).join('|'),
+  ]);
 
   // Якщо під час показу спливного сповіщення «готовий до схвалення / чекає схвалення» власник уже схвалив цей випуск і почалося встановлення — негайно прибираємо застаріле спливне сповіщення.
   useEffect(() => {
@@ -1047,10 +1125,16 @@ export default function CanonicalNotificationCenter(p: Props) {
     const kandidaten = [INGEBOUWDE_PAGINA_VERSIE, uitServer, uitSignaal].filter((v) => /^\d{8}-\d{6}$/.test(v));
     return kandidaten.sort().pop() || '';
   }, [uitrolAchtergrond.server?.actieveVersie, paginaSignalen]);
-  const liveVoortgang = useMemo(
-    () => detecteerLiveVoortgang(eco.stroom, p.lang, Date.now(), bekendeActieveVersie ? { actieveVersie: bekendeActieveVersie } : undefined),
-    [eco.stroom, p.lang, bekendeActieveVersie],
-  );
+  const geenActieveUitrolOpServer = uitrolAchtergrond.server !== null && !heeftActiefUitrolProces(uitrolAchtergrond);
+  const liveVoortgang = useMemo(() => {
+    const basisOpt = bekendeActieveVersie ? { actieveVersie: bekendeActieveVersie } : undefined;
+    return detecteerLiveVoortgang(
+      eco.stroom,
+      p.lang,
+      Date.now(),
+      geenActieveUitrolOpServer ? { ...basisOpt, geenActieveUitrolOpServer: true } : basisOpt,
+    );
+  }, [eco.stroom, p.lang, bekendeActieveVersie, geenActieveUitrolOpServer]);
   useLayoutEffect(() => {
     zetActiefMeldingencentrum({
       actief: ecosysteemActief,

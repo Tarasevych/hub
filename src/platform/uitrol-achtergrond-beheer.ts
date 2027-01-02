@@ -721,8 +721,11 @@ export function startUitrolAchtergrondPolling(): () => void {
   const plan = () => {
     if (pollStop || !eigenaarUitrolToegestaan()) return;
     const snel = heeftActiefUitrolProces(snapshot);
+    const dienst = huidigeDienstUitHost(window.location.hostname);
+    const heeftWachtend = (snapshot.server?.wachtend || 0) > 0;
     const wachtCooldown = Math.max(0, pollVerbodenTot - Date.now());
-    const ms = Math.max(wachtCooldown, snel ? 4_000 : (document.hidden ? 90_000 : 45_000));
+    const rustMs = dienst === 'admin' ? (document.hidden ? 90_000 : 45_000) : (heeftWachtend ? 90_000 : 300_000);
+    const ms = Math.max(wachtCooldown, snel ? 4_000 : rustMs);
     window.clearTimeout(pollTimer);
     pollTimer = window.setTimeout(async () => {
       if (pollStop || !eigenaarUitrolToegestaan()) return;

@@ -24,6 +24,8 @@ export type CanonicalNoticeInput = {
   dedupeSeconds?: number;
   actionExpiresAt?: number;
   details?: CanonicalNoticeSection[];
+  /** Початкова мітка часу події (мс від епохи), якщо відома зі сервера, щоб не підміняти часом відкриття вкладки. */
+  createdAt?: number;
   /** Uitleg in gewone taal: wat de oorzaak is en wat de gebruiker nu kan doen. */
   explain?: string;
   /** Onderwerp van de actie (bv. dienst|soort|onderwerp). Een latere gelukte melding met hetzelfde onderwerp lost de eerdere mislukte op. */

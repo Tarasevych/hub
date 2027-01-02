@@ -6,7 +6,8 @@
 .amv :focus-visible, .amv-laag :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .amv button, .amv-laag button { font: inherit; color: inherit; cursor: pointer; }
 .amv button:disabled, .amv-laag button:disabled { opacity: .55; cursor: not-allowed; }
-.amv-melding { display: flex; gap: var(--ruimte-2); margin: 0; padding: 10px 12px; border-radius: var(--straal-m); font-size: var(--tekst-klein); }
+.amv-melding { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ruimte-2) var(--ruimte-3); margin: 0; padding: 10px 12px; border-radius: var(--straal-m); font-size: var(--tekst-klein); line-height: 1.45; }
+.amv-melding > span { flex: 1 1 240px; min-width: 0; }
 .amv-melding.is-info { background: var(--info-zacht); color: var(--info); }
 .amv-melding.is-fout { background: var(--fout-zacht); color: var(--fout); }
 .amv-laag { position: fixed; inset: 0; z-index: 230; background: var(--overlay); display: flex; justify-content: flex-end; color: var(--text); font-size: var(--tekst-klein); }
@@ -67,8 +68,8 @@
 .amv-staat.is-catalogus.is-ready { background: var(--info-zacht); color: var(--info); }
 .amv-staat.is-catalogus i { display: none; }
 /* —— knoppen: tik-hoogte volgt het token (44px op aanraakschermen). */
-.amv-knop { display: inline-flex; align-items: center; justify-content: center; gap: var(--ruimte-1); min-height: var(--tik-hoogte); padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); color: var(--text); font-size: var(--tekst-klein); font-weight: 650; text-decoration: none; }
-.amv-knop svg { width: 16px; height: 16px; }
+.amv-knop { display: inline-flex; align-items: center; justify-content: center; gap: var(--ruimte-1); flex-shrink: 0; max-width: 100%; box-sizing: border-box; min-height: var(--tik-hoogte); padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); color: var(--text); font-size: var(--tekst-klein); font-weight: 650; line-height: 1.25; text-decoration: none; }
+.amv-knop svg { width: 16px; height: 16px; flex: none; }
 .amv-knop:hover:not(:disabled) { border-color: var(--accent); }
 .amv-knop.is-hoofd { border-color: var(--accent); background: var(--accent); color: var(--accentText); }
 .amv-knop.is-gevaar { border-color: var(--fout); background: var(--fout-zacht); color: var(--fout); }

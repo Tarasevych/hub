@@ -224,7 +224,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
   // UITROL-002: hetzelfde archief (sha256 + grootte + versie) ligt nog op de server na een mislukte/verlopen/afgebroken poging → geen upload nodig.
   const hervatArchief = useMemo(() => (analyse && bestand && !analyse.info.problemen.length && !hervatMeta
     ? hervatKandidaat(data.voorstellen, { sha256: analyse.sha256, bytes: bestand.size, versie: analyse.info.versie }) : undefined), [data.voorstellen, analyse, bestand, hervatMeta]);
-  const hervatLijst = useMemo(() => hervatbareVoorstellen(data.voorstellen), [data.voorstellen]);
+  const hervatLijst = useMemo(() => hervatbareVoorstellen(data.voorstellen, actieveVersie), [data.voorstellen, actieveVersie]);
   // Компактність: свіжі зверху, не більше трьох, застарілі (понад 14 діб) не показуємо — їх можна прибрати вручну або вони зникнуть із сервера.
   const hervatZichtbaar = useMemo(() => {
     const t = (v: Voorstel) => Date.parse(v.bijgewerktOp || v.beslistOp || v.aangemaaktOp || '') || 0;
@@ -286,7 +286,7 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
       try {
         const info = await haalLaatsteGithubReleaseClient(context, { tag: (tagOverride ?? ghTag).trim() || undefined, forceer });
         setGhLaatste(info);
-        if (info.hervatOntvangst && info.hervatOntvangst.ontvangenBytes > 0) {
+        if (info.hervatOntvangst && info.hervatOntvangst.ontvangenBytes > 0 && (!info.versie || !actieveVersie || info.versie > actieveVersie)) {
           const tot = info.hervatOntvangst.totaalBytes || info.assetBytes || info.hervatOntvangst.ontvangenBytes;
           setGhAfgebrokenDeel({
             ontvangstId: info.hervatOntvangst.id,
@@ -296,6 +296,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
             ontvangenBytes: info.hervatOntvangst.ontvangenBytes,
             totaalBytes: tot,
           });
+        } else {
+          setGhAfgebrokenDeel(null);
         }
         return true;
       } catch (e) {
@@ -309,48 +311,51 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
     })();
     if (!tagOverride && !forceer) ghInFlightRef.current = { token, belofte };
     return belofte;
-  }, [context, ghTag]);
+  }, [context, ghTag, actieveVersie]);
 
-  // Початкове визначення доступних випусків на GitHub одразу при монтуванні (без штучної затримки 60 мс).
+  // Прибираємо застарілий .deel стан, якщо поточна версія сервера вже наздогнала або перегнала його.
+  useEffect(() => {
+    if (actieveVersie && ghAfgebrokenDeel?.versie && ghAfgebrokenDeel.versie <= actieveVersie) {
+      setGhAfgebrokenDeel(null);
+    }
+  }, [actieveVersie, ghAfgebrokenDeel?.versie]);
+
+  // Початкове визначення доступних випусків на GitHub виконуємо лише коли активна вкладка GitHub.
   const ghInitGedaan = useRef(false);
   useEffect(() => {
-    if (ghInitGedaan.current) return;
+    if (bronTab !== 'github' || ghInitGedaan.current) return;
     ghInitGedaan.current = true;
     void verversGhLaatste('', false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bronTab, verversGhLaatste]);
 
-  // UITROL-005 (Б1): після встановлення нової версії оновити ghLaatste, щоб не лишався старий кеш ✓ Встановлено.
+  // UITROL-005 (Б1): після встановлення нової версії оновити ghLaatste (лише на вкладці GitHub), щоб не лишався попередній стан ✓ Встановлено.
   const vorigeActieveVersie = useRef(actieveVersie);
   useEffect(() => {
     if (actieveVersie && vorigeActieveVersie.current && actieveVersie !== vorigeActieveVersie.current) {
       vorigeActieveVersie.current = actieveVersie;
-      void verversGhLaatste('', true);
+      if (bronTab === 'github') void verversGhLaatste('', true);
+      else ghInitGedaan.current = false;
       return;
     }
     if (actieveVersie) vorigeActieveVersie.current = actieveVersie;
-  }, [actieveVersie, verversGhLaatste]);
+  }, [actieveVersie, bronTab, verversGhLaatste]);
 
-  // Синхронізовано з єдиним координатором опитування сторінки (syncTick) та відновленням видимості вкладки — без окремого фонового setInterval.
+  // Без фонового 5-хв таймера на вкладках без потреби: оновлюємо лише на вкладці GitHub за координатором або при поверненні у видиму вкладку.
   const ghControleRef = useRef<number | null>(null);
   ghControleRef.current = ghControleTijd;
   const gecoordineerd = typeof syncTick === 'number';
   useEffect(() => {
-    if (gecoordineerd) return undefined;
+    if (gecoordineerd || bronTab !== 'github') return undefined;
     const bijTerugkeer = () => {
-      if (document.visibilityState === 'visible' && (!ghControleRef.current || Date.now() - ghControleRef.current > 120_000)) {
+      if (document.visibilityState === 'visible' && (!ghControleRef.current || Date.now() - ghControleRef.current > 300_000)) {
         void verversGhLaatste();
       }
     };
     document.addEventListener('visibilitychange', bijTerugkeer);
-    window.addEventListener('focus', bijTerugkeer);
-    const iv = window.setInterval(bijTerugkeer, 300_000);
     return () => {
-      window.clearInterval(iv);
       document.removeEventListener('visibilitychange', bijTerugkeer);
-      window.removeEventListener('focus', bijTerugkeer);
     };
-  }, [verversGhLaatste, gecoordineerd]);
+  }, [verversGhLaatste, gecoordineerd, bronTab]);
 
   const vorigGhSyncTick = useRef(syncTick);
   useEffect(() => {

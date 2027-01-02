@@ -363,6 +363,13 @@ async function ghApiJson(token: string | undefined, padUrl: string, forceer = fa
   return { status: res.status, data };
 }
 
+async function leesActieveVersieVanSysteem(): Promise<string> {
+  const standV = await import('./uitrol-bron')
+    .then((m) => m.huidigeStand({ vers: false }).then((s) => String(s.versie || '').trim()))
+    .catch(() => '');
+  return standV || releaseInfo().versie || '';
+}
+
 /** Витягує номер версії РРРРММДД-ГГХХСС та цільовий .tar.gz-архів із об'єкта випуску GitHub. */
 export function extraheerReleaseVersieEnAsset(release: Record<string, any> | null | undefined): {
   tag: string;
@@ -544,7 +551,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   const digestRaw = String(info.asset?.digest || '');
   const mDigest = /^sha256:([0-9a-f]{64})$/i.exec(digestRaw);
   const assetSha256 = (mDigest?.[1] || mSha?.[1] || '').toLowerCase();
-  const actieveVersie = releaseInfo().versie || '';
+  const actieveVersie = await leesActieveVersieVanSysteem();
   const nieuwsteInfo = gevonden.release ? extraheerReleaseVersieEnAsset(gevonden.release) : info;
   const hoogsteVersie = nieuwsteInfo.versie || info.versie;
 
@@ -569,7 +576,7 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
         ),
         info.versie
           ? sys().query(
-              `SELECT id, asset_bytes, status FROM app.uitrol_github_ontvangen
+              `SELECT id, asset_bytes, status, versie FROM app.uitrol_github_ontvangen
                 WHERE user_id = $1 AND repo = $2 AND (tag = $3 OR versie = $4)
                 ORDER BY bijgewerkt_op DESC LIMIT 3`,
               [invoer.eigenaarId, repo, info.tag, info.versie],
@@ -613,7 +620,13 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
       if (info.versie) {
         bestaandVoorstel = voorstelPerVersie.get(info.versie) || null;
       }
+      const hervatBlokkadeStatussen = new Set(['voorcontrole_mislukt', 'geweigerd', 'overgeslagen', 'gedownload', 'voorcontrole_ok']);
       for (const { r, oid, deelSt } of oStats) {
+        const rStatus = String(r.status || '').toLowerCase();
+        const rVersie = String(r.versie || info.versie || '').trim();
+        if (hervatBlokkadeStatussen.has(rStatus)) continue;
+        if (actieveVersie && rVersie && rVersie <= actieveVersie) continue;
+        if (actieveVersie && info.versie && info.versie <= actieveVersie) continue;
         if (deelSt && deelSt.isFile() && deelSt.size > 0) {
           hervatOntvangst = {
             id: oid,
@@ -1154,23 +1167,8 @@ export async function haalGithubReleaseOp(invoer: {
   const assets = Array.isArray(release.assets) ? (release.assets as Array<Record<string, any>>) : [];
   const asset = relInfo.asset;
 
+  // Поновлення .deel виконується виключно за явним hervatOntvangstId (без прихованого автопідхоплення старих обривів).
   let ontvangstId = String(invoer.bestaandeOntvangstId || '');
-  if (!ontvangstId && invoer.bron === 'handmatig') {
-    // Шукаємо попередній перерваний запис для цього самого випуску з наявним .deel-файлом, щоб продовжити з місця зупинки
-    const eerdere = await sys().query(
-      `SELECT id FROM app.uitrol_github_ontvangen
-        WHERE user_id = $1 AND repo = $2 AND tag = $3 AND status IN ('geannuleerd', 'fout', 'ontvangen')
-        ORDER BY bijgewerkt_op DESC LIMIT 3`,
-      [invoer.eigenaarId, repo, tag],
-    ).catch(() => ({ rows: [] as Array<{ id: string }> }));
-    for (const r of eerdere.rows) {
-      const st = await stat(path.join(voorstelDir(), `gh-${String(r.id)}.deel`)).catch(() => null);
-      if (st && st.isFile() && st.size > 0) {
-        ontvangstId = String(r.id);
-        break;
-      }
-    }
-  }
 
   const wasAchtergrondStart = Boolean(invoer.bestaandeOntvangstId);
   if (ontvangstId) {
@@ -1919,6 +1917,42 @@ export async function verwerkGithubUitrolWebhook(invoer: {
   if (prefix && !tag.startsWith(prefix)) {
     await updateLevering('tag-prefix-overgeslagen');
     return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'TAG_PREFIX_VERSCHILT' } };
+  }
+
+  // EENHEID-005: не підтягувати старі/вже встановлені релізи, власні дзеркала naInstallatie() та вже перевірені/відхилені версії.
+  const relInfo = extraheerReleaseVersieEnAsset(payload?.release);
+  const relVersie = relInfo.versie || extraheerReleaseVersieEnAsset({ tag_name: tag, assets: [] }).versie;
+  const actieveVersie = await leesActieveVersieVanSysteem();
+  if (actieveVersie && relVersie && relVersie <= actieveVersie) {
+    await updateLevering('overgeslagen:al-actief-of-ouder');
+    return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'AL_GEINSTALLEERD_OF_OUDER', versie: relVersie, actieveVersie } };
+  }
+  if (tag || relVersie) {
+    const [spiegelRes, klaarRunRes, verwerktVoorstelRes] = await Promise.all([
+      sys().query(
+        `SELECT 1 FROM app.uitrol_github_publicaties WHERE (tag = $1 AND $1 <> '') OR (versie = $2 AND $2 <> '') LIMIT 1`,
+        [tag, relVersie],
+      ).catch(() => ({ rows: [] as any[] })),
+      relVersie
+        ? sys().query(`SELECT 1 FROM app.uitrol_runs WHERE versie = $1 AND staat = 'klaar' LIMIT 1`, [relVersie]).catch(() => ({ rows: [] as any[] }))
+        : Promise.resolve({ rows: [] as any[] }),
+      relVersie
+        ? sys().query(
+            `SELECT 1 FROM app.uitrol_voorstellen
+              WHERE versie = $1 AND (status IN ('geinstalleerd', 'wacht-op-goedkeuring', 'goedgekeurd') OR uitkomst_code = 'VOORCONTROLE_MISLUKT')
+              LIMIT 1`,
+            [relVersie],
+          ).catch(() => ({ rows: [] as any[] }))
+        : Promise.resolve({ rows: [] as any[] }),
+    ]);
+    if (spiegelRes.rows[0] || klaarRunRes.rows[0]) {
+      await updateLevering('overgeslagen:eigen-spiegel');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'EIGEN_SPIEGEL_PUBLICATIE', tag, versie: relVersie } };
+    }
+    if (verwerktVoorstelRes.rows[0]) {
+      await updateLevering('overgeslagen:al-verwerkt');
+      return { ok: true, resultaat: { ok: true, overgeslagen: true, reden: 'AL_VERWERKT', versie: relVersie } };
+    }
   }
 
   if (matchedInst.webhook_auto_ophalen !== true) {

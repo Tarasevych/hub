@@ -207,31 +207,56 @@ export async function sluitUitrolGestartMeldingVoorRun(
 }
 
 export async function ruimVerouderdeUitrolGestartMeldingenOp(
-  invoer: { eigenaarId: string; afgerondeRunIds: readonly string[]; actieveVersie?: string | null },
+  invoer: { eigenaarId: string; afgerondeRunIds: readonly string[]; actieveVersie?: string | null; ookWeesStartZonderActief?: boolean },
   voerUit?: (userId: string, fn: (q: UitrolGestartOpruimQuery) => Promise<number>) => Promise<number>,
 ): Promise<number> {
   if (!invoer.eigenaarId) return 0;
   const sleutels = invoer.afgerondeRunIds.filter(Boolean).map((id) => `uitrol:run:${id}:gestart`);
   const actieveV = String(invoer.actieveVersie ?? releaseInfo().versie ?? '').trim();
-  if (!sleutels.length && !actieveV) return 0;
+  const weesOpruimen = invoer.ookWeesStartZonderActief === true;
+  if (!sleutels.length && !actieveV && !weesOpruimen) return 0;
   const runner = voerUit ?? ((uid, fn) => alsGebruiker(uid, (q) => fn(q as unknown as UitrolGestartOpruimQuery)));
   try {
     return await runner(invoer.eigenaarId, async (q) => {
-      const r = await q(
-        `UPDATE app.melding_ecosysteem_gebeurtenissen
-            SET status = 'opgelost',
-                bijgewerkt_op = GREATEST(bijgewerkt_op, now())
-          WHERE user_id = $1
-            AND ruimte = 'technisch'
-            AND status NOT IN ('opgelost', 'archief')
-            AND (bron = 'uitrol.gestart' OR COALESCE(meta->>'soort', '') = 'uitrol.gestart' OR externe_sleutel LIKE 'uitrol:run:%:gestart')
-            AND (
-              (cardinality($2::text[]) > 0 AND externe_sleutel = ANY($2::text[]))
-              OR ($3::text <> '' AND COALESCE(meta->>'versie', '') <> '' AND (meta->>'versie') <= $3::text)
-            )`,
-        [invoer.eigenaarId, sleutels, actieveV],
-      );
-      return Number(r.rowCount ?? 0);
+      let totaal = 0;
+      if (sleutels.length || actieveV) {
+        const r = await q(
+          `UPDATE app.melding_ecosysteem_gebeurtenissen
+              SET status = 'opgelost',
+                  bijgewerkt_op = GREATEST(bijgewerkt_op, now())
+            WHERE user_id = $1
+              AND ruimte = 'technisch'
+              AND status NOT IN ('opgelost', 'archief')
+              AND (bron = 'uitrol.gestart' OR COALESCE(meta->>'soort', '') = 'uitrol.gestart' OR externe_sleutel LIKE 'uitrol:run:%:gestart')
+              AND (
+                (cardinality($2::text[]) > 0 AND externe_sleutel = ANY($2::text[]))
+                OR ($3::text <> '' AND COALESCE(meta->>'versie', '') <> '' AND (meta->>'versie') <= $3::text)
+              )`,
+          [invoer.eigenaarId, sleutels, actieveV],
+        );
+        totaal += Number(r.rowCount ?? 0);
+      }
+      if (weesOpruimen) {
+        const rWees = await q(
+          `UPDATE app.melding_ecosysteem_gebeurtenissen
+              SET status = 'opgelost',
+                  bijgewerkt_op = GREATEST(bijgewerkt_op, now())
+            WHERE user_id = $1
+              AND ruimte = 'technisch'
+              AND status NOT IN ('opgelost', 'archief')
+              AND (
+                bron = 'uitrol.gestart'
+                OR COALESCE(meta->>'soort', '') = 'uitrol.gestart'
+                OR externe_sleutel LIKE 'uitrol:run:%:gestart'
+                OR externe_sleutel LIKE 'uitrol:github:ophalen:%'
+                OR bron = 'uitrol.wachtrij'
+              )
+              AND bijgewerkt_op < now() - interval '3 minutes'`,
+          [invoer.eigenaarId],
+        );
+        totaal += Number(rWees.rowCount ?? 0);
+      }
+      return totaal;
     });
   } catch (err) {
     console.warn('[uitrol-runs] ruimVerouderdeUitrolGestartMeldingenOp waarschuwing:', (err as Error).message);
@@ -433,10 +458,18 @@ async function synchroniseerEcht(force = false) {
           .then((r) => r.rows.map((x) => String(x.id)))
           .catch(() => afgerondeRuns);
         const samengevoegd = Array.from(new Set([...afgerondeRuns, ...nietBezigRows]));
+        let ghActief = false;
+        if (!nogBezig) {
+          try {
+            const ghMod = await import('./uitrol-github-ontvangen');
+            ghActief = ghMod.leesActieveGithubDownloads(eigId).length > 0;
+          } catch { ghActief = false; }
+        }
         await ruimVerouderdeUitrolGestartMeldingenOp({
           eigenaarId: eigId,
           afgerondeRunIds: samengevoegd,
           actieveVersie: releaseInfo().versie || '',
+          ookWeesStartZonderActief: !nogBezig && !ghActief,
         });
       }
     } catch {

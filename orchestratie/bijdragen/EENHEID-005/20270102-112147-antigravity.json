@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "EENHEID-005/20270102-112147-antigravity",
+  "taakId": "EENHEID-005",
+  "tijd": "2027-01-02T11:21:47.513Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Antigravity Desktop",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Виконано повне складання серверної і клієнтської частин, перевірку в живому браузері Chrome на ширинах 360, 390 і 1440 пікселів у світлій і темній темах (24 з 24) та наскрізні перевірки на PostgreSQL 18.6 (11 з 11 для EENHEID-005 і регресійні набори без жодних зауважень у логіці продукту).",
+    "nl": "Volledige server- en clientbouw, browsercontrole in Chrome op breedtes 360, 390 en 1440 px in licht en donker thema (24/24) en end-to-endtests op PostgreSQL 18.6 uitgevoerd (11/11 voor EENHEID-005 en regressiesuites zonder productfouten)."
+  },
+  "waarom": {
+    "uk": "Незалежні перевірки доводять відсутність горизонтального переповнення, збереження висоти рядка кнопок, нульовий зсув біля дзвіночка (0 px), зупинку застарілих і дзеркальних оновлень на рівні бази даних та збереження справжнього часу давніх сповіщень.",
+    "nl": "Onafhankelijke controles bewijzen het ontbreken van horizontale overloop, juiste regelhoogte op knoppen, nul verschuiving bij de bel (0 px), database-opschoning van verouderde of gespiegelde voorstellen en behoud van de oorspronkelijke aanmaaktijd."
+  },
+  "tak": "fix/eenheid-005-20270102-120000",
+  "pr": null,
+  "commits": [
+    "5c4f106ef7f26362ef4f81d744031e41031ad1c2"
+  ]
+}

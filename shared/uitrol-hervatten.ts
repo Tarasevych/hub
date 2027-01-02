@@ -78,13 +78,22 @@ export function hervatKandidaat<T extends HervatVoorstel>(voorstellen: readonly 
 }
 
 /** Alle voorstellen met een bewaard archief (voor de lijst «Невдалі спроби з архівом на сервері» als er nog geen bestand gekozen is). */
-export function hervatbareVoorstellen<T extends HervatVoorstel>(voorstellen: readonly T[]): T[] {
-  return voorstellen.filter((v) => v.pakketAanwezig === true && HERVAT_STATUSSEN.has(v.status));
+export function hervatbareVoorstellen<T extends HervatVoorstel>(voorstellen: readonly T[], actieveVersie = ''): T[] {
+  const actief = String(actieveVersie || '').trim();
+  return voorstellen.filter((v) => {
+    if (v.pakketAanwezig !== true || !HERVAT_STATUSSEN.has(v.status)) return false;
+    if (!actief) return true;
+    const ver = String(v.versie || '').trim();
+    if (ver && ver <= actief) return false;
+    if (String(v.uitkomstCode || '').toUpperCase() === 'VOORCONTROLE_MISLUKT') return false;
+    return true;
+  });
 }
 
 /** Найновіший завантажений на сервер архів, який уже лежить на сервері й готовий до повторної спроби без завантаження. */
 export function laatstGeladenHervatbaarVoorstel<T extends HervatVoorstel>(voorstellen: readonly T[], actieveVersie = ''): T | undefined {
-  const lijst = hervatbareVoorstellen(voorstellen).filter((v) => !actieveVersie || !v.versie || v.versie >= actieveVersie);
+  const actief = String(actieveVersie || '').trim();
+  const lijst = hervatbareVoorstellen(voorstellen, actief).filter((v) => !actief || !v.versie || v.versie > actief);
   return [...lijst].sort((a, b) => {
     const tA = Date.parse(a.bijgewerktOp || a.beslistOp || a.aangemaaktOp) || 0;
     const tB = Date.parse(b.bijgewerktOp || b.beslistOp || b.aangemaaktOp) || 0;

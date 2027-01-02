@@ -300,10 +300,13 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
       if (!baselined.current) { baselined.current = true; try { if (localStorage.getItem(READ_KEY(scopeRef.current)) === null) { const all = new Set(list.map((e) => e.id)); saveRead(scopeRef.current, all); setRead(all); } } catch { /* geen opslag */ } }
       const { lang: l, toast: say } = ref.current;
       if (known.current) {
+        const nuAct = Date.now();
         for (const e of list) {
           const before = known.current.get(e.id);
           if (before === e.status) continue;
           if (e.kind === 'site' && e.status !== 'failed') continue;
+          const gebeurtenisTijd = e.finishedAt ?? e.createdAt;
+          if (!before && gebeurtenisTijd > 0 && nuAct - gebeurtenisTijd > 120_000) continue;
           const title = activityTitle(e, l);
           const st = statusInfo(e.status, l);
           const onderwerp = `${e.source}|${e.kind}|${e.type}|${e.subject || ''}`;
@@ -314,16 +317,16 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
             const who = e.kind === 'tool' && e.subject ? e.subject : `${sourceLabel(e.source, l)}${e.kind === 'command' ? `, ${e.subject}` : ''}`;
             say({
               text: l === 'uk' ? `Очікує вашого рішення: ${title} (${who})` : `Wacht op uw beslissing: ${title} (${who})`,
-              explain: meldingUitleg({ groep: 'waiting', sectie: 'mcp', lang: l }), kind: 'warning', source: 'mcp', transient: true, link: activityLink(e, l), topic: onderwerp, meldingId, context,
+              explain: meldingUitleg({ groep: 'waiting', sectie: 'mcp', lang: l }), kind: 'warning', source: 'mcp', transient: true, link: activityLink(e, l), topic: onderwerp, meldingId, context, createdAt: gebeurtenisTijd,
             });
           } else if (e.kind === 'grant') {
             say({
-              text: title, kind: 'success', source: 'mcp', transient: true, meldingId, context, link: activityLink(e, l),
+              text: title, kind: 'success', source: 'mcp', transient: true, meldingId, context, link: activityLink(e, l), createdAt: gebeurtenisTijd,
               explain: l === 'uk' ? `«${e.subject || 'невідомий клієнт'}» має доступ. Якщо це підключали не ви — відкличте його в розділі «Агенти».` : `«${e.subject || 'onbekende klant'}» heeft toegang. Koppelde u dit niet zelf, trek het dan in onder Agenten.`,
             });
           } else if (st.group !== 'active' && st.group !== 'waiting') {
             const m = activiteitMeldingTekst(e, l);
-            say({ text: m.titel, explain: m.uitleg, kind: m.kind, source: m.bron, transient: true, link: m.link, topic: onderwerp, meldingId, context });
+            say({ text: m.titel, explain: m.uitleg, kind: m.kind, source: m.bron, transient: true, link: m.link, topic: onderwerp, meldingId, context, createdAt: gebeurtenisTijd });
           }
         }
       }

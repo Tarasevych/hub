@@ -1458,14 +1458,16 @@ export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): 
               uitkomst_code = 'INGEHAALD_DOOR_NIEUWERE',
               uitkomst = $2::jsonb,
               bijgewerkt_op = now()
-        WHERE status = 'wacht-op-goedkeuring'
-          AND versie < $1
+        WHERE (
+          (status = 'wacht-op-goedkeuring' AND versie <= $1)
+          OR (status = 'uploaden' AND versie <> '' AND versie <= $1 AND bijgewerkt_op < now() - interval '2 minutes')
+        )
         RETURNING id, versie, account_id`,
       [geinstalleerdeVersie, JSON.stringify({ uk, nl, ingehaaldDoor: geinstalleerdeVersie, tijd })],
     );
     for (const r of rows) {
-      await rm(pakketPad(String(r.id)), { force: true });
-      await rm(`${pakketPad(String(r.id))}.deel`, { force: true });
+      await rm(pakketPad(String(r.id)), { force: true }).catch(() => undefined);
+      await rm(`${pakketPad(String(r.id))}.deel`, { force: true }).catch(() => undefined);
       await wachtMeldingSluiten(r.versie);
       if (r.account_id) {
         const sl = `voorstel:${String(r.id)}`;
@@ -1482,6 +1484,54 @@ export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): 
         });
       }
     }
+    // EENHEID-005: видаляємо старі/непридатні архіви на диску для будь-яких HERVAT_STATUSSEN (зокрема 20270102-053251 / VOORCONTROLE_MISLUKT або <= активної версії).
+    const oudeHervat = await sys().query(
+      `SELECT id FROM app.uitrol_voorstellen
+        WHERE status = ANY($1::text[])
+          AND ((versie <> '' AND versie <= $2) OR (uitkomst_code = 'VOORCONTROLE_MISLUKT' AND bijgewerkt_op < now() - interval '6 hours'))`,
+      [[...HERVAT_STATUSSEN], geinstalleerdeVersie],
+    ).catch(() => ({ rows: [] as any[] }));
+    for (const r of oudeHervat.rows) {
+      await rm(pakketPad(String(r.id)), { force: true }).catch(() => undefined);
+      await rm(`${pakketPad(String(r.id))}.deel`, { force: true }).catch(() => undefined);
+    }
+    // Закриваємо завислі записи отримання з GitHub і видаляємо їхні .deel-файли.
+    const oudeGh = await sys().query(
+      `UPDATE app.uitrol_github_ontvangen
+          SET status = 'overgeslagen',
+              fout_code = CASE WHEN fout_code = '' THEN 'INGEHAALD_DOOR_NIEUWERE' ELSE fout_code END,
+              bijgewerkt_op = now()
+        WHERE status = 'ontvangen'
+          AND ((versie <> '' AND versie <= $1) OR aangemaakt_op < now() - interval '30 minutes')
+        RETURNING id`,
+      [geinstalleerdeVersie],
+    ).catch(() => ({ rows: [] as any[] }));
+    for (const r of oudeGh.rows) {
+      await rm(path.join(voorstelDir(), `gh-${String(r.id)}.deel`), { force: true }).catch(() => undefined);
+    }
+    // Узгоджуємо реєстр змін (app.uitrol_release_wijzigingen): версії <= активної не повинні зависати в 'wacht' (у межах CHECK міграції 0304).
+    await sys().query(
+      `UPDATE app.uitrol_release_wijzigingen w
+          SET status = CASE
+                WHEN w.versie = $1
+                  OR EXISTS (SELECT 1 FROM app.uitrol_runs r WHERE r.versie = w.versie AND r.staat = 'klaar')
+                  OR EXISTS (SELECT 1 FROM app.uitrol_voorstellen v WHERE v.versie = w.versie AND v.status = 'geinstalleerd')
+                THEN 'geinstalleerd'
+                WHEN EXISTS (SELECT 1 FROM app.uitrol_voorstellen v WHERE v.versie = w.versie AND v.status = 'afgewezen')
+                THEN 'afgewezen'
+                ELSE 'mislukt'
+              END,
+              geinstalleerd_op = CASE
+                WHEN w.versie = $1
+                  OR EXISTS (SELECT 1 FROM app.uitrol_runs r WHERE r.versie = w.versie AND r.staat = 'klaar')
+                  OR EXISTS (SELECT 1 FROM app.uitrol_voorstellen v WHERE v.versie = w.versie AND v.status = 'geinstalleerd')
+                THEN COALESCE(w.geinstalleerd_op, now())
+                ELSE w.geinstalleerd_op
+              END,
+              bijgewerkt_op = now()
+        WHERE w.status = 'wacht' AND w.versie <> '' AND w.versie <= $1`,
+      [geinstalleerdeVersie],
+    ).catch(() => undefined);
     return rows.map((r) => String(r.versie));
   } catch {
     return [];
@@ -1562,6 +1612,10 @@ export async function opruimenVoorstellen() {
   // is er meestal een nieuwere release). De rij blijft: de geschiedenis verandert niet, alleen `pakketAanwezig` wordt false.
   const oudeArchieven = await sys().query(`SELECT id FROM app.uitrol_voorstellen WHERE status = ANY($1::text[]) AND bijgewerkt_op < now() - make_interval(days => $2)`, [[...HERVAT_STATUSSEN], HERVAT_LIMIETEN.bewaarDagen]);
   for (const r of oudeArchieven.rows) await rm(pakketPad(String(r.id)), { force: true });
+  const actieveVersie = (await huidigeStand({ vers: false }).then((s) => s.versie).catch(() => '')) || releaseInfo().versie || '';
+  if (VERSIE.test(actieveVersie)) {
+    await sluitIngehaaldeVoorstellen(actieveVersie);
+  }
 }
 
 /**
@@ -2689,18 +2743,31 @@ export async function achtergrondStand(eigenaarId: string) {
 
   // UITROL-005 (А6): узгодити actieveVersie із поточною системою (huidigeStand -> releaseInfo fallback).
   const standVersie = await huidigeStand({ vers: false }).then((s) => s.versie).catch(() => '');
+  const actieveVersie = standVersie || releaseInfo().versie || '';
+  const nogNietActief = (versie: unknown) => {
+    const v = String(versie || '').trim();
+    return !actieveVersie || !v || v > actieveVersie;
+  };
+  const actiefGoedgekeurd = goedgekeurdRows.filter((r) => nogNietActief(r.versie));
+  const actiefUploads = uploadRows.filter((r) => nogNietActief(r.versie));
+  const actiefGithub = levendeGithubRows.filter((r) => {
+    const id = String(r.id);
+    const actief = actieveGhMap.get(id);
+    return nogNietActief(actief?.versie || r.versie);
+  });
+  const actiefWacht = wachtRows.filter((r) => nogNietActief(r.versie));
 
   return {
     nu: new Date().toISOString(),
-    actieveVersie: standVersie || releaseInfo().versie || '',
+    actieveVersie,
     run,
-    goedgekeurd: goedgekeurdRows.map((r) => ({
+    goedgekeurd: actiefGoedgekeurd.map((r) => ({
       id: String(r.id),
       versie: String(r.versie || ''),
       beslistOp: iso(r.beslist_op),
       beslistDoor: String(r.beslist_door || ''),
     })),
-    lopendeUploads: uploadRows.map((r) => {
+    lopendeUploads: actiefUploads.map((r) => {
       const bytes = Number(r.bytes || 0);
       const ontvangen = Number(r.ontvangen || 0);
       return {
@@ -2713,7 +2780,7 @@ export async function achtergrondStand(eigenaarId: string) {
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),
-    githubBezig: levendeGithubRows.map((r) => {
+    githubBezig: actiefGithub.map((r) => {
       const id = String(r.id);
       const actief = actieveGhMap.get(id);
       return {
@@ -2736,8 +2803,8 @@ export async function achtergrondStand(eigenaarId: string) {
         bijgewerktOp: iso(r.bijgewerkt_op),
       };
     }),
-    wachtend: wachtRows.length,
-    laatsteWachtendVersie: wachtRows[0] ? String(wachtRows[0].versie || '') : '',
+    wachtend: actiefWacht.length,
+    laatsteWachtendVersie: actiefWacht[0] ? String(actiefWacht[0].versie || '') : '',
   };
 }
 
