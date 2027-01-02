@@ -9,8 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2027-01-02T11:01:18.365Z",
-  "bijgewerkt": "2027-01-02T11:01:18.366Z",
+  "bijgewerkt": "2027-01-02T11:27:18.268Z",
   "omschrijving": "Виправлення 4 вад сповіщень, накладання кнопок та фонових оновлень",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20270102-112717",
+  "releaseSha256": "1f22f7cf7c3c859ebc7b4798aa52742727156429f7ce982053f72be373a0cfe0",
+  "releaseCommit": "d7c5abdcccf4f5788eaf93f83f06040eaf5aa119",
+  "releaseZip": "mijn-ruimte-20270102-112717-antigravity-overdracht.zip"
 }
